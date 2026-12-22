@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { api, can, session, SessionUser } from '@/lib/api';
 import { isPortalUser } from '@/lib/portal';
 import { isFieldUser } from '@/lib/field';
+import { Button, Input } from '@/components/ui';
 
 /** Always on top, outside the groups. */
 const QUICK = [
@@ -165,7 +166,7 @@ export default function Shell({ children, title }: { children: React.ReactNode; 
     <div className="shell">
       <nav className="side" ref={side}>
         <div className="brand">Courier Admin</div>
-        <input className="nav-search" placeholder="Find a menu…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input className="nav-search" placeholder="Find a menu…" value={q} onChange={(e) => setQ(e.target.value)} />
         {!q && QUICK.filter((i) => can(i.perm)).map((i) => (
           <Link key={i.href} href={i.href} className={`quick ${active(i.href) ? 'on' : ''}`}>{i.label}</Link>
         ))}
@@ -183,9 +184,9 @@ export default function Shell({ children, title }: { children: React.ReactNode; 
           };
           return (
             <div key={g.group} className={`nav-group${open ? ' open' : ''}${here ? ' here' : ''}`}>
-              <button type="button" className="group" onClick={toggle} aria-expanded={open}>
+              <Button type="button" className="group" onClick={toggle} aria-expanded={open}>
                 <span>{g.group}</span><span className="count">{items.length}</span><span className="chev">{open ? '▾' : '▸'}</span>
-              </button>
+              </Button>
               {open && items.map((i) => (
                 <Link key={i.href} href={i.href} className={active(i.href) ? 'on' : ''}>
                   {i.label}
@@ -199,9 +200,9 @@ export default function Shell({ children, title }: { children: React.ReactNode; 
           <br />
           <span className="muted">{user.role}</span>
           <br />
-          <button className="link" style={{ color: '#9cc8e8', marginTop: 6 }} onClick={async () => { await api('/auth/logout', { method: 'POST' }).catch(() => undefined); session.clear(); router.replace('/login'); }}>
+          <Button variant="link" style={{ color: '#9cc8e8', marginTop: 6 }} onClick={async () => { await api('/auth/logout', { method: 'POST' }).catch(() => undefined); session.clear(); router.replace('/login'); }}>
             Log out
-          </button>
+          </Button>
         </div>
       </nav>
       <main className="main">{children}</main>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ReportTabs from '@/components/ReportTabs';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { can, fmt, openFile } from '@/lib/api';
 import { istToday, monthStart, qs } from '@/lib/reports';
 
@@ -24,41 +24,41 @@ export default function AwbProfit() {
     <Shell title="AWB-wise profit">
       <h1>Reports</h1>
       <ReportTabs />
-      <div className="panel row">
-        <label>From<input type="date" value={f.from} onChange={set('from')} /></label>
-        <label>To<input type="date" value={f.to} onChange={set('to')} /></label>
-        <label>Show<select value={f.lossOnly} onChange={set('lossOnly')}><option value="">All AWBs</option><option value="true">Loss only</option></select></label>
+      <Card className="row">
+        <Label>From<Input type="date" value={f.from} onChange={set('from')} /></Label>
+        <Label>To<Input type="date" value={f.to} onChange={set('to')} /></Label>
+        <Label>Show<NativeSelect value={f.lossOnly} onChange={set('lossOnly')}><option value="">All AWBs</option><option value="true">Loss only</option></NativeSelect></Label>
         <div className="spacer" />
-        {can('reports:export') && <button onClick={() => act.run(() => openFile(`/reports/awb-profit.csv?${query}`, `awb-profit-${f.from}-${f.to}.csv`))}>Export CSV</button>}
-      </div>
+        {can('reports:export') && <Button onClick={() => act.run(() => openFile(`/reports/awb-profit.csv?${query}`, `awb-profit-${f.from}-${f.to}.csv`))}>Export CSV</Button>}
+      </Card>
       <ErrorBox error={r.error || act.error} />
       {t && (
         <div className="grid3" style={{ marginBottom: 16 }}>
-          <div className="panel kpi"><span className="muted">AWBs</span><b>{t.awbs}</b></div>
-          <div className="panel kpi"><span className="muted">Sale</span><b>₹ {fmt.money(t.sale)}</b></div>
-          <div className="panel kpi"><span className="muted">Cost</span><b>₹ {fmt.money(t.cost)}</b></div>
-          <div className="panel kpi"><span className="muted">Profit</span><b className={Number(t.profit) < 0 ? 'neg' : ''}>₹ {fmt.money(t.profit)} ({t.marginPct}%)</b></div>
-          <div className="panel kpi"><span className="muted">Loss AWBs</span><b className={t.loss ? 'neg' : ''}>{t.loss}</b></div>
-          <div className="panel kpi"><span className="muted">Actual cost known</span><b>{t.actual} / {t.awbs}</b></div>
+          <Card className="kpi"><span className="muted">AWBs</span><b>{t.awbs}</b></Card>
+          <Card className="kpi"><span className="muted">Sale</span><b>₹ {fmt.money(t.sale)}</b></Card>
+          <Card className="kpi"><span className="muted">Cost</span><b>₹ {fmt.money(t.cost)}</b></Card>
+          <Card className="kpi"><span className="muted">Profit</span><b className={Number(t.profit) < 0 ? 'neg' : ''}>₹ {fmt.money(t.profit)} ({t.marginPct}%)</b></Card>
+          <Card className="kpi"><span className="muted">Loss AWBs</span><b className={t.loss ? 'neg' : ''}>{t.loss}</b></Card>
+          <Card className="kpi"><span className="muted">Actual cost known</span><b>{t.actual} / {t.awbs}</b></Card>
         </div>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>AWB</th><th>Date</th><th>Customer</th><th>Service</th><th>Vendor</th><th>Dest</th><th className="r">Chg wt</th><th className="r">Vendor wt</th><th className="r">Sale</th><th className="r">Cost</th><th>Cost from</th><th className="r">Profit</th><th className="r">%</th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Service</TableHead><TableHead>Vendor</TableHead><TableHead>Dest</TableHead><TableHead className="r">Chg wt</TableHead><TableHead className="r">Vendor wt</TableHead><TableHead className="r">Sale</TableHead><TableHead className="r">Cost</TableHead><TableHead>Cost from</TableHead><TableHead className="r">Profit</TableHead><TableHead className="r">%</TableHead></TableRow></TableHeader>
+          <TableBody>
             {rows.map((x) => (
-              <tr key={x.id}>
-                <td><Link href={`/shipments/${x.awbNo}`}>{x.awbNo}</Link></td>
-                <td>{fmt.date(x.bookingDate)}</td><td>{x.customer}</td><td>{x.service}</td><td>{x.vendor}</td><td>{x.dest}</td>
-                <td className="r">{Number(x.weight)}</td><td className="r">{x.vendorWeight ? Number(x.vendorWeight) : '–'}</td>
-                <td className="r">{fmt.money(x.sale)}</td><td className="r">{x.cost ? fmt.money(x.cost) : '–'}</td><td>{FROM[x.costFrom] ?? x.costFrom}</td>
-                <td className={`r ${Number(x.profit) < 0 ? 'neg' : ''}`}>{x.profit !== null ? fmt.money(x.profit) : '–'}</td><td className="r">{x.marginPct ?? '–'}</td>
-              </tr>
+              <TableRow key={x.id}>
+                <TableCell><Link href={`/shipments/${x.awbNo}`}>{x.awbNo}</Link></TableCell>
+                <TableCell>{fmt.date(x.bookingDate)}</TableCell><TableCell>{x.customer}</TableCell><TableCell>{x.service}</TableCell><TableCell>{x.vendor}</TableCell><TableCell>{x.dest}</TableCell>
+                <TableCell className="r">{Number(x.weight)}</TableCell><TableCell className="r">{x.vendorWeight ? Number(x.vendorWeight) : '–'}</TableCell>
+                <TableCell className="r">{fmt.money(x.sale)}</TableCell><TableCell className="r">{x.cost ? fmt.money(x.cost) : '–'}</TableCell><TableCell>{FROM[x.costFrom] ?? x.costFrom}</TableCell>
+                <TableCell className={`r ${Number(x.profit) < 0 ? 'neg' : ''}`}>{x.profit !== null ? fmt.money(x.profit) : '–'}</TableCell><TableCell className="r">{x.marginPct ?? '–'}</TableCell>
+              </TableRow>
             ))}
-            {!rows.length && !r.loading && <tr><td colSpan={13} className="muted">No AWBs in this period.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!rows.length && !r.loading && <TableRow><TableCell colSpan={13} className="muted">No AWBs in this period.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

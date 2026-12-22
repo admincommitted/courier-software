@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
@@ -27,44 +27,44 @@ export default function MasterEvents() {
     <Shell title="Master tracking events">
       <h1>Master tracking events</h1>
       <form className="panel row compact" onSubmit={(e) => { e.preventDefault(); setMasterNo(term.trim().toUpperCase()); }}>
-        <label style={{ minWidth: 260 }}>Master / MAWB no.<input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="e.g. 176-12345675" required /></label>
-        <button className="primary">Search</button>
+        <Label style={{ minWidth: 260 }}>Master / MAWB no.<Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="e.g. 176-12345675" required /></Label>
+        <Button type="submit" variant="primary">Search</Button>
         <span className="muted">An event added here goes on every AWB of that master (AWB MAWB no. or its manifest's MAWB).</span>
       </form>
       <ErrorBox error={data.error || act.error} />
       {d && (
         <div className="fr" style={{ gridTemplateColumns: '1fr 1fr' }}>
-          <div className="panel">
+          <Card>
             <h2>Events on {d.masterNo}</h2>
             {can('tracking:create') && (
               <form className="row" onSubmit={add} style={{ marginBottom: 10 }}>
-                <label>Event date & time<input type="datetime-local" value={f.eventAt} onChange={(e) => setF({ ...f, eventAt: e.target.value })} required /></label>
-                <label style={{ flex: 1, minWidth: 200 }}>Event description<input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} required minLength={2} maxLength={300} placeholder="Arrived at destination airport" /></label>
-                <label>Location<input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} style={{ width: 120 }} /></label>
-                <button className="primary" disabled={act.busy || !d.awbs.length}>Submit</button>
+                <Label>Event date & time<Input type="datetime-local" value={f.eventAt} onChange={(e) => setF({ ...f, eventAt: e.target.value })} required /></Label>
+                <Label style={{ flex: 1, minWidth: 200 }}>Event description<Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} required minLength={2} maxLength={300} placeholder="Arrived at destination airport" /></Label>
+                <Label>Location<Input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} style={{ width: 120 }} /></Label>
+                <Button type="submit" variant="primary" disabled={act.busy || !d.awbs.length}>Submit</Button>
               </form>
             )}
-            <table className="dense">
-              <thead><tr><th>Event date/time</th><th>Description</th><th>Location</th><th className="r">AWBs</th><th>Added</th><th></th></tr></thead>
-              <tbody>
+            <Table className="dense">
+              <TableHeader><TableRow><TableHead>Event date/time</TableHead><TableHead>Description</TableHead><TableHead>Location</TableHead><TableHead className="r">AWBs</TableHead><TableHead>Added</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableBody>
                 {d.events.map((e: any) => (
-                  <tr key={e.id}><td>{fmt.dateTime(e.eventAt)}</td><td>{e.description}</td><td>{e.location ?? ''}</td><td className="r">{e.awbCount}</td><td>{fmt.dateTime(e.createdAt)}</td><td>{can('tracking:delete') && <button className="link danger" onClick={() => remove(e.id)}>Remove</button>}</td></tr>
+                  <TableRow key={e.id}><TableCell>{fmt.dateTime(e.eventAt)}</TableCell><TableCell>{e.description}</TableCell><TableCell>{e.location ?? ''}</TableCell><TableCell className="r">{e.awbCount}</TableCell><TableCell>{fmt.dateTime(e.createdAt)}</TableCell><TableCell>{can('tracking:delete') && <Button variant="link-danger" onClick={() => remove(e.id)}>Remove</Button>}</TableCell></TableRow>
                 ))}
-                {!d.events.length && <tr><td colSpan={6} className="muted">No events yet.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <div className="panel">
+                {!d.events.length && <TableRow><TableCell colSpan={6} className="muted">No events yet.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </Card>
+          <Card>
             <h2>{d.awbs.length} AWBs on this master</h2>
             {!!d.manifests.length && <div className="muted" style={{ marginBottom: 6 }}>Manifests: {d.manifests.map((m: any) => <Link key={m.id} href={`/manifests/${m.id}`} style={{ marginRight: 8 }}>{m.manifestNo}{m.flightNo ? ` (${m.flightNo})` : ''}</Link>)}</div>}
             <div className="table-scroll" style={{ maxHeight: 480 }}>
-              <table className="dense">
-                <thead><tr><th>AWB</th><th>Destination</th><th>Status</th></tr></thead>
-                <tbody>{d.awbs.map((s: any) => <tr key={s.id}><td><Link href={`/shipments/${s.id}`}>{s.awbNo}</Link></td><td>{s.destCountry}</td><td><Badge value={s.status} /></td></tr>)}
-                  {!d.awbs.length && <tr><td colSpan={3} className="muted">No AWBs carry this master no.</td></tr>}</tbody>
-              </table>
+              <Table className="dense">
+                <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Destination</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+                <TableBody>{d.awbs.map((s: any) => <TableRow key={s.id}><TableCell><Link href={`/shipments/${s.id}`}>{s.awbNo}</Link></TableCell><TableCell>{s.destCountry}</TableCell><TableCell><Badge value={s.status} /></TableCell></TableRow>)}
+                  {!d.awbs.length && <TableRow><TableCell colSpan={3} className="muted">No AWBs carry this master no.</TableCell></TableRow>}</TableBody>
+              </Table>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </Shell>

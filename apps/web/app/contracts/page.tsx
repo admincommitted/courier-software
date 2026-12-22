@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import HistoryButton from '@/components/History';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 type Slab = { fromWeight: string; toWeight: string; type: string; rate: string; step: string };
@@ -74,89 +74,89 @@ export default function Contracts() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Rate contracts</h1>
         <div className="spacer" />
-        {can('contracts:create') && <button className="primary" onClick={() => { setShowForm(true); setEditId(null); setF(blank); setX(blankX); }}>New contract</button>}
+        {can('contracts:create') && <Button variant="primary" onClick={() => { setShowForm(true); setEditId(null); setF(blank); setX(blankX); }}>New contract</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {showForm && (
         <form className="panel" onSubmit={save}>
           <h2>{editId ? 'Edit contract' : 'New contract'}</h2>
           <div className="grid4">
-            <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
-            <label>Kind<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} disabled={!!editId}><option value="CUSTOMER">Sale (customer)</option><option value="VENDOR">Purchase (vendor)</option></select></label>
-            {f.kind === 'CUSTOMER' && <label>Customer (blank = general tariff)<select value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value })}><option value="">General tariff</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>}
-            <label>Service<select value={f.serviceId} onChange={(e) => setF({ ...f, serviceId: e.target.value })} required><option value="">Select…</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select></label>
-            <label>Destination zone<select value={f.destZoneId} onChange={(e) => setF({ ...f, destZoneId: e.target.value })} required><option value="">Select…</option>{zones.data?.map((z) => <option key={z.id} value={z.id}>{z.code} · {z.name}</option>)}</select></label>
-            <label>Basis<select value={f.basis} onChange={(e) => setF({ ...f, basis: e.target.value })}><option value="WEIGHT">Weight-wise</option><option value="BOX">Box-wise</option></select></label>
-            <label>Minimum freight<input type="number" min="0" step="0.01" value={f.minFreight} onChange={(e) => setF({ ...f, minFreight: e.target.value })} /></label>
-            <label>FSC % (blank = vendor FSC)<input type="number" min="0" step="0.01" value={f.fscPercent} onChange={(e) => setF({ ...f, fscPercent: e.target.value })} /></label>
-            <label>Effective from<input type="date" value={f.effectiveFrom} onChange={(e) => setF({ ...f, effectiveFrom: e.target.value })} required /></label>
-            <label>Effective to<input type="date" value={f.effectiveTo} onChange={(e) => setF({ ...f, effectiveTo: e.target.value })} /></label>
-            <label>Contract type<select value={x.contractType} onChange={sx('contractType')}><option value="">Normal</option><option value="SPECIAL">Special</option><option value="SPOT">Spot</option><option value="PROMO">Promo</option></select></label>
-            <label>Weight unit<select value={x.weightUnit} onChange={sx('weightUnit')}><option value="KG">KG</option><option value="LB">LB</option></select></label>
-            <label>Calculation method<select value={x.calcMethod} onChange={sx('calcMethod')}><option value="">Slab-wise</option><option value="PER_KG">Per kg</option><option value="FLAT">Flat</option><option value="BOX">Box-wise</option></select></label>
-            <label>TAT (days)<input type="number" min={0} value={x.tatDays} onChange={sx('tatDays')} /></label>
+            <Label>Name<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Label>
+            <Label>Kind<NativeSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} disabled={!!editId}><option value="CUSTOMER">Sale (customer)</option><option value="VENDOR">Purchase (vendor)</option></NativeSelect></Label>
+            {f.kind === 'CUSTOMER' && <Label>Customer (blank = general tariff)<NativeSelect value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value })}><option value="">General tariff</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>}
+            <Label>Service<NativeSelect value={f.serviceId} onChange={(e) => setF({ ...f, serviceId: e.target.value })} required><option value="">Select…</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</NativeSelect></Label>
+            <Label>Destination zone<NativeSelect value={f.destZoneId} onChange={(e) => setF({ ...f, destZoneId: e.target.value })} required><option value="">Select…</option>{zones.data?.map((z) => <option key={z.id} value={z.id}>{z.code} · {z.name}</option>)}</NativeSelect></Label>
+            <Label>Basis<NativeSelect value={f.basis} onChange={(e) => setF({ ...f, basis: e.target.value })}><option value="WEIGHT">Weight-wise</option><option value="BOX">Box-wise</option></NativeSelect></Label>
+            <Label>Minimum freight<Input type="number" min="0" step="0.01" value={f.minFreight} onChange={(e) => setF({ ...f, minFreight: e.target.value })} /></Label>
+            <Label>FSC % (blank = vendor FSC)<Input type="number" min="0" step="0.01" value={f.fscPercent} onChange={(e) => setF({ ...f, fscPercent: e.target.value })} /></Label>
+            <Label>Effective from<Input type="date" value={f.effectiveFrom} onChange={(e) => setF({ ...f, effectiveFrom: e.target.value })} required /></Label>
+            <Label>Effective to<Input type="date" value={f.effectiveTo} onChange={(e) => setF({ ...f, effectiveTo: e.target.value })} /></Label>
+            <Label>Contract type<NativeSelect value={x.contractType} onChange={sx('contractType')}><option value="">Normal</option><option value="SPECIAL">Special</option><option value="SPOT">Spot</option><option value="PROMO">Promo</option></NativeSelect></Label>
+            <Label>Weight unit<NativeSelect value={x.weightUnit} onChange={sx('weightUnit')}><option value="KG">KG</option><option value="LB">LB</option></NativeSelect></Label>
+            <Label>Calculation method<NativeSelect value={x.calcMethod} onChange={sx('calcMethod')}><option value="">Slab-wise</option><option value="PER_KG">Per kg</option><option value="FLAT">Flat</option><option value="BOX">Box-wise</option></NativeSelect></Label>
+            <Label>TAT (days)<Input type="number" min={0} value={x.tatDays} onChange={sx('tatDays')} /></Label>
           </div>
           <h2 style={{ marginTop: 12 }}>Applies to (blank = any)</h2>
           <div className="grid4">
-            <label>Product<select value={x.productCode} onChange={sx('productCode')}><option value="">Any</option>{(products.data ?? []).map((p: any) => <option key={p.id} value={p.code}>{p.code} · {p.name}</option>)}</select></label>
-            <label>Origin hub<select value={x.originHubId} onChange={sx('originHubId')}><option value="">Any</option>{(hubs.data ?? []).map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-            <label>Origin zone<select value={x.originZoneId} onChange={sx('originZoneId')}><option value="">Any</option>{zones.data?.map((z) => <option key={z.id} value={z.id}>{z.code}</option>)}</select></label>
-            <label>Origin states<input placeholder="comma separated" value={x.originStates} onChange={sx('originStates')} /></label>
-            <label>Destination states<input placeholder="comma separated" value={x.destStates} onChange={sx('destStates')} /></label>
-            <label>Destination cities<input placeholder="comma separated" value={x.destCities} onChange={sx('destCities')} /></label>
-            <label>Destination pincodes<input placeholder="comma separated" value={x.destPincodes} onChange={sx('destPincodes')} /></label>
-            <label>Destination hub code<input value={x.destHubCode} onChange={sx('destHubCode')} /></label>
+            <Label>Product<NativeSelect value={x.productCode} onChange={sx('productCode')}><option value="">Any</option>{(products.data ?? []).map((p: any) => <option key={p.id} value={p.code}>{p.code} · {p.name}</option>)}</NativeSelect></Label>
+            <Label>Origin hub<NativeSelect value={x.originHubId} onChange={sx('originHubId')}><option value="">Any</option>{(hubs.data ?? []).map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+            <Label>Origin zone<NativeSelect value={x.originZoneId} onChange={sx('originZoneId')}><option value="">Any</option>{zones.data?.map((z) => <option key={z.id} value={z.id}>{z.code}</option>)}</NativeSelect></Label>
+            <Label>Origin states<Input placeholder="comma separated" value={x.originStates} onChange={sx('originStates')} /></Label>
+            <Label>Destination states<Input placeholder="comma separated" value={x.destStates} onChange={sx('destStates')} /></Label>
+            <Label>Destination cities<Input placeholder="comma separated" value={x.destCities} onChange={sx('destCities')} /></Label>
+            <Label>Destination pincodes<Input placeholder="comma separated" value={x.destPincodes} onChange={sx('destPincodes')} /></Label>
+            <Label>Destination hub code<Input value={x.destHubCode} onChange={sx('destHubCode')} /></Label>
           </div>
           {f.kind === 'CUSTOMER' && (
             <div className="grid4" style={{ marginTop: 8 }}>
-              <label>Airline<input value={x.airline} onChange={sx('airline')} /></label>
-              <label>Flight<input value={x.flightNo} onChange={sx('flightNo')} /></label>
-              <label>Incoterm<input value={x.incoterm} onChange={(e) => setX({ ...x, incoterm: e.target.value.toUpperCase() })} /></label>
-              <label>Notes<input value={x.notes} onChange={sx('notes')} /></label>
+              <Label>Airline<Input value={x.airline} onChange={sx('airline')} /></Label>
+              <Label>Flight<Input value={x.flightNo} onChange={sx('flightNo')} /></Label>
+              <Label>Incoterm<Input value={x.incoterm} onChange={(e) => setX({ ...x, incoterm: e.target.value.toUpperCase() })} /></Label>
+              <Label>Notes<Input value={x.notes} onChange={sx('notes')} /></Label>
             </div>
           )}
-          <label style={{ marginTop: 8 }}>Remarks<input value={x.remarks} onChange={sx('remarks')} /></label>
+          <Label style={{ marginTop: 8 }}>Remarks<Input value={x.remarks} onChange={sx('remarks')} /></Label>
           <h2 style={{ marginTop: 16 }}>Slabs</h2>
           <p className="muted">FLAT = fixed price in the slab · PER_KG = rate × weight · ADDITIONAL = price at slab start + rate for every step (e.g. 0.5 kg).</p>
-          <table>
-            <thead><tr><th>Above (kg)</th><th>Up to (kg)</th><th>Type</th><th>Rate</th><th>Step (kg)</th><th></th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>Above (kg)</TableHead><TableHead>Up to (kg)</TableHead><TableHead>Type</TableHead><TableHead>Rate</TableHead><TableHead>Step (kg)</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {slabs.map((s, i) => (
-                <tr key={i}>
-                  <td><input type="number" step="0.001" min="0" value={s.fromWeight} onChange={(e) => setSlab(i, 'fromWeight', e.target.value)} style={{ width: 90 }} required /></td>
-                  <td><input type="number" step="0.001" min="0" value={s.toWeight} onChange={(e) => setSlab(i, 'toWeight', e.target.value)} style={{ width: 90 }} required /></td>
-                  <td><select value={s.type} onChange={(e) => setSlab(i, 'type', e.target.value)}><option>FLAT</option><option>ADDITIONAL</option><option>PER_KG</option></select></td>
-                  <td><input type="number" step="0.01" min="0" value={s.rate} onChange={(e) => setSlab(i, 'rate', e.target.value)} style={{ width: 110 }} required /></td>
-                  <td>{s.type === 'ADDITIONAL' && <input type="number" step="0.001" min="0.001" value={s.step} onChange={(e) => setSlab(i, 'step', e.target.value)} style={{ width: 80 }} />}</td>
-                  <td>{slabs.length > 1 && <button type="button" className="link" onClick={() => setSlabs(slabs.filter((_, j) => j !== i))}>Remove</button>}</td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell><Input type="number" step="0.001" min="0" value={s.fromWeight} onChange={(e) => setSlab(i, 'fromWeight', e.target.value)} style={{ width: 90 }} required /></TableCell>
+                  <TableCell><Input type="number" step="0.001" min="0" value={s.toWeight} onChange={(e) => setSlab(i, 'toWeight', e.target.value)} style={{ width: 90 }} required /></TableCell>
+                  <TableCell><NativeSelect value={s.type} onChange={(e) => setSlab(i, 'type', e.target.value)}><option>FLAT</option><option>ADDITIONAL</option><option>PER_KG</option></NativeSelect></TableCell>
+                  <TableCell><Input type="number" step="0.01" min="0" value={s.rate} onChange={(e) => setSlab(i, 'rate', e.target.value)} style={{ width: 110 }} required /></TableCell>
+                  <TableCell>{s.type === 'ADDITIONAL' && <Input type="number" step="0.001" min="0.001" value={s.step} onChange={(e) => setSlab(i, 'step', e.target.value)} style={{ width: 80 }} />}</TableCell>
+                  <TableCell>{slabs.length > 1 && <Button type="button" variant="link" onClick={() => setSlabs(slabs.filter((_, j) => j !== i))}>Remove</Button>}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 10 }}>
-            <button type="button" onClick={addSlab}>Add slab</button>
+            <Button type="button" onClick={addSlab}>Add slab</Button>
             <div className="spacer" />
-            <button type="button" onClick={() => setShowForm(false)}>Close</button>
-            <button className="primary" disabled={act.busy}>Save contract</button>
+            <Button type="button" onClick={() => setShowForm(false)}>Close</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>Save contract</Button>
           </div>
         </form>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>Name</th><th>Kind</th><th>Customer / vendor</th><th>Service</th><th>Zone</th><th>Basis</th><th className="r">Min freight</th><th>Effective</th><th></th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Kind</TableHead><TableHead>Customer / vendor</TableHead><TableHead>Service</TableHead><TableHead>Zone</TableHead><TableHead>Basis</TableHead><TableHead className="r">Min freight</TableHead><TableHead>Effective</TableHead><TableHead></TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((c) => (
-              <tr key={c.id}>
-                <td>{c.name}</td><td>{c.kind === 'CUSTOMER' ? 'Sale' : 'Purchase'}</td>
-                <td>{c.customer?.name ?? c.vendor?.name ?? <span className="muted">General tariff</span>}</td>
-                <td>{c.service.code}</td><td>{c.destZone.code}</td><td>{c.basis}</td><td className="r">{fmt.money(c.minFreight)}</td>
-                <td>{fmt.date(c.effectiveFrom)}{c.effectiveTo ? ` – ${fmt.date(c.effectiveTo)}` : ' onwards'}</td>
-                <td className="nowrap">{can('contracts:update') && <button className="link" onClick={() => edit(c.id)}>Edit</button>}<HistoryButton entity="contract" id={c.id} title={`Contract ${c.name ?? ''}`} /></td>
-              </tr>
+              <TableRow key={c.id}>
+                <TableCell>{c.name}</TableCell><TableCell>{c.kind === 'CUSTOMER' ? 'Sale' : 'Purchase'}</TableCell>
+                <TableCell>{c.customer?.name ?? c.vendor?.name ?? <span className="muted">General tariff</span>}</TableCell>
+                <TableCell>{c.service.code}</TableCell><TableCell>{c.destZone.code}</TableCell><TableCell>{c.basis}</TableCell><TableCell className="r">{fmt.money(c.minFreight)}</TableCell>
+                <TableCell>{fmt.date(c.effectiveFrom)}{c.effectiveTo ? ` – ${fmt.date(c.effectiveTo)}` : ' onwards'}</TableCell>
+                <TableCell className="nowrap">{can('contracts:update') && <Button variant="link" onClick={() => edit(c.id)}>Edit</Button>}<HistoryButton entity="contract" id={c.id} title={`Contract ${c.name ?? ''}`} /></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const blank = () => ({ kind: 'CREDIT', customerId: '', invoiceId: '', noteDate: new Date().toISOString().slice(0, 10), taxableAmount: '', reason: '', category: '', awbNo: '' });
@@ -40,37 +40,37 @@ export default function Notes() {
         <form className="panel" onSubmit={save}>
           <h2>New note</h2>
           <div className="row">
-            <label>Type<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="CREDIT">Credit note (reduce amount)</option><option value="DEBIT">Debit note (extra charge)</option></select></label>
-            <label>Customer<select value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value, invoiceId: '' })} required><option value="">Select…</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <label>Against invoice<select value={f.invoiceId} onChange={(e) => setF({ ...f, invoiceId: e.target.value })}><option value="">— none —</option>{invoices.map((i) => <option key={i.id} value={i.id}>{i.invoiceNo} · ₹ {fmt.money(i.total)}</option>)}</select></label>
-            <label>Against AWB<input value={f.awbNo} onChange={(e) => setF({ ...f, awbNo: e.target.value.toUpperCase() })} placeholder="AWB / forwarding no." style={{ width: 150 }} /></label>
-            <label>Category<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value, reason: f.reason || e.target.value })}><option value="">—</option>{(reasons.data ?? []).map((r: any) => <option key={r.id} value={r.name}>{r.name}</option>)}</select></label>
-            <label>Date<input type="date" value={f.noteDate} onChange={(e) => setF({ ...f, noteDate: e.target.value })} required /></label>
-            <label>Taxable amount<input type="number" step="0.01" min="0.01" value={f.taxableAmount} onChange={(e) => setF({ ...f, taxableAmount: e.target.value })} required /></label>
-            <label style={{ flex: 1, minWidth: 220 }}>Reason<input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} required minLength={3} placeholder="e.g. weight correction on CC00000012" /></label>
+            <Label>Type<NativeSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="CREDIT">Credit note (reduce amount)</option><option value="DEBIT">Debit note (extra charge)</option></NativeSelect></Label>
+            <Label>Customer<NativeSelect value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value, invoiceId: '' })} required><option value="">Select…</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+            <Label>Against invoice<NativeSelect value={f.invoiceId} onChange={(e) => setF({ ...f, invoiceId: e.target.value })}><option value="">— none —</option>{invoices.map((i) => <option key={i.id} value={i.id}>{i.invoiceNo} · ₹ {fmt.money(i.total)}</option>)}</NativeSelect></Label>
+            <Label>Against AWB<Input value={f.awbNo} onChange={(e) => setF({ ...f, awbNo: e.target.value.toUpperCase() })} placeholder="AWB / forwarding no." style={{ width: 150 }} /></Label>
+            <Label>Category<NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value, reason: f.reason || e.target.value })}><option value="">—</option>{(reasons.data ?? []).map((r: any) => <option key={r.id} value={r.name}>{r.name}</option>)}</NativeSelect></Label>
+            <Label>Date<Input type="date" value={f.noteDate} onChange={(e) => setF({ ...f, noteDate: e.target.value })} required /></Label>
+            <Label>Taxable amount<Input type="number" step="0.01" min="0.01" value={f.taxableAmount} onChange={(e) => setF({ ...f, taxableAmount: e.target.value })} required /></Label>
+            <Label style={{ flex: 1, minWidth: 220 }}>Reason<Input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} required minLength={3} placeholder="e.g. weight correction on CC00000012" /></Label>
           </div>
           <p className="muted">GST is added on top (about ₹ {fmt.money(gst)} at 18%); against an invoice it follows that invoice&apos;s CGST/SGST or IGST.</p>
           <ErrorBox error={act.error} />
-          <button className="primary" disabled={act.busy}>Save note</button>
+          <Button type="submit" variant="primary" disabled={act.busy}>Save note</Button>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <ErrorBox error={list.error} />
-        <table>
-          <thead><tr><th>Note</th><th>Type</th><th>Date</th><th>Customer</th><th>Note type</th><th>Invoice / AWB</th><th>Category</th><th>Reason</th><th className="r">Taxable</th><th className="r">GST</th><th className="r">Total</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Note</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Note type</TableHead><TableHead>Invoice / AWB</TableHead><TableHead>Category</TableHead><TableHead>Reason</TableHead><TableHead className="r">Taxable</TableHead><TableHead className="r">GST</TableHead><TableHead className="r">Total</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((n) => (
-              <tr key={n.id}>
-                <td>{n.noteNo}</td><td><Badge value={n.kind === 'CREDIT' ? 'CREDIT_NOTE' : 'DEBIT_NOTE'} /></td><td>{fmt.date(n.noteDate)}</td>
-                <td><Link href={`/accounts/ledger/${n.customerId}`}>{n.customer.name}</Link></td><td>{n.invoiceId ? 'Against invoice' : n.awbNo ? 'Against AWB' : 'General'}</td><td>{n.invoice?.invoiceNo ?? n.awbNo ?? '–'}</td><td>{n.category ?? ''}</td><td>{n.reason}</td>
-                <td className="r">{fmt.money(n.taxableAmount)}</td><td className="r">{fmt.money(Number(n.cgst) + Number(n.sgst) + Number(n.igst))}</td><td className="r">{fmt.money(n.total)}</td>
-                <td><Badge value={n.status} /></td>
-                <td>{can('accounts:delete') && n.status === 'ACTIVE' && <button className="link" onClick={() => cancel(n.id)}>Cancel</button>}</td>
-              </tr>
+              <TableRow key={n.id}>
+                <TableCell>{n.noteNo}</TableCell><TableCell><Badge value={n.kind === 'CREDIT' ? 'CREDIT_NOTE' : 'DEBIT_NOTE'} /></TableCell><TableCell>{fmt.date(n.noteDate)}</TableCell>
+                <TableCell><Link href={`/accounts/ledger/${n.customerId}`}>{n.customer.name}</Link></TableCell><TableCell>{n.invoiceId ? 'Against invoice' : n.awbNo ? 'Against AWB' : 'General'}</TableCell><TableCell>{n.invoice?.invoiceNo ?? n.awbNo ?? '–'}</TableCell><TableCell>{n.category ?? ''}</TableCell><TableCell>{n.reason}</TableCell>
+                <TableCell className="r">{fmt.money(n.taxableAmount)}</TableCell><TableCell className="r">{fmt.money(Number(n.cgst) + Number(n.sgst) + Number(n.igst))}</TableCell><TableCell className="r">{fmt.money(n.total)}</TableCell>
+                <TableCell><Badge value={n.status} /></TableCell>
+                <TableCell>{can('accounts:delete') && n.status === 'ACTIVE' && <Button variant="link" onClick={() => cancel(n.id)}>Cancel</Button>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

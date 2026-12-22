@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 export default function DrsList() {
@@ -28,19 +28,19 @@ export default function DrsList() {
       <ErrorBox error={act.error || list.error} />
       {manager && (
         <form className="panel row" onSubmit={create}>
-          <label>Hub<select value={f.hubId} onChange={(e) => setF({ ...f, hubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-          <label>Delivery person<select value={f.deliveryBoyId} onChange={(e) => setF({ ...f, deliveryBoyId: e.target.value })} required><option value="">Select…</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.role.name})</option>)}</select></label>
-          <label>Date<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></label>
-          <label>Vehicle<input value={f.vehicleNo} onChange={(e) => setF({ ...f, vehicleNo: e.target.value.toUpperCase() })} style={{ width: 130 }} /></label>
-          <button className="primary" disabled={act.busy}>New DRS</button>
+          <Label>Hub<NativeSelect value={f.hubId} onChange={(e) => setF({ ...f, hubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+          <Label>Delivery person<NativeSelect value={f.deliveryBoyId} onChange={(e) => setF({ ...f, deliveryBoyId: e.target.value })} required><option value="">Select…</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.role.name})</option>)}</NativeSelect></Label>
+          <Label>Date<Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Label>
+          <Label>Vehicle<Input value={f.vehicleNo} onChange={(e) => setF({ ...f, vehicleNo: e.target.value.toUpperCase() })} style={{ width: 130 }} /></Label>
+          <Button type="submit" variant="primary" disabled={act.busy}>New DRS</Button>
         </form>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>DRS</th><th>Date</th><th>Hub</th><th>Delivery person</th><th className="r">AWBs</th><th>Status</th></tr></thead>
-          <tbody>{list.data?.map((d) => <tr key={d.id}><td><Link href={`/drs/${d.id}`}>{d.drsNo}</Link></td><td>{fmt.date(d.date)}</td><td>{d.hub.code}</td><td>{d.deliveryBoy.name}</td><td className="r">{d._count.items}</td><td><Badge value={d.status} /></td></tr>)}</tbody>
-        </table>
-      </div>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>DRS</TableHead><TableHead>Date</TableHead><TableHead>Hub</TableHead><TableHead>Delivery person</TableHead><TableHead className="r">AWBs</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>{list.data?.map((d) => <TableRow key={d.id}><TableCell><Link href={`/drs/${d.id}`}>{d.drsNo}</Link></TableCell><TableCell>{fmt.date(d.date)}</TableCell><TableCell>{d.hub.code}</TableCell><TableCell>{d.deliveryBoy.name}</TableCell><TableCell className="r">{d._count.items}</TableCell><TableCell><Badge value={d.status} /></TableCell></TableRow>)}</TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

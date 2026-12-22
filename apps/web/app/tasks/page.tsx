@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, session } from '@/lib/api';
 import { PRIORITIES } from '@/lib/crm';
 
@@ -30,39 +30,39 @@ export default function Tasks() {
       <h1>Tasks</h1>
       {can('crm:create') && (
         <form className="panel row" onSubmit={save}>
-          <label style={{ flex: 2, minWidth: 240 }}>Task<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required minLength={2} placeholder="e.g. Collect cheque from Kapoor Textiles" /></label>
-          <label>For<select value={f.assignedToId} onChange={(e) => setF({ ...f, assignedToId: e.target.value })}><option value="">Me</option>{staff.data?.filter((u) => u.id !== me).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-          <label>Due<input type="datetime-local" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></label>
-          <label>Priority<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
-          <button className="primary" disabled={act.busy}>Add task</button>
+          <Label style={{ flex: 2, minWidth: 240 }}>Task<Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required minLength={2} placeholder="e.g. Collect cheque from Kapoor Textiles" /></Label>
+          <Label>For<NativeSelect value={f.assignedToId} onChange={(e) => setF({ ...f, assignedToId: e.target.value })}><option value="">Me</option>{staff.data?.filter((u) => u.id !== me).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Label>
+          <Label>Due<Input type="datetime-local" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></Label>
+          <Label>Priority<NativeSelect value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</NativeSelect></Label>
+          <Button type="submit" variant="primary" disabled={act.busy}>Add task</Button>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 10, alignItems: 'center' }}>
-          <button className={view === 'mine' ? 'primary' : ''} onClick={() => setView('mine')}>My tasks</button>
-          <button className={view === 'given' ? 'primary' : ''} onClick={() => setView('given')}>Given by me</button>
-          {can('crm:update') && <button className={view === 'all' ? 'primary' : ''} onClick={() => setView('all')}>Everyone</button>}
+          <Button variant={view === 'mine' ? 'primary' : 'default'} onClick={() => setView('mine')}>My tasks</Button>
+          <Button variant={view === 'given' ? 'primary' : 'default'} onClick={() => setView('given')}>Given by me</Button>
+          {can('crm:update') && <Button variant={view === 'all' ? 'primary' : 'default'} onClick={() => setView('all')}>Everyone</Button>}
           <div className="spacer" />
-          <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
+          <Label style={{ flexDirection: 'row', alignItems: 'center' }}><Input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</Label>
         </div>
         <ErrorBox error={list.error ?? act.error} />
-        <table>
-          <thead><tr><th>Task</th><th>For</th><th>Due</th><th>Priority</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Task</TableHead><TableHead>For</TableHead><TableHead>Due</TableHead><TableHead>Priority</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((t) => (
-              <tr key={t.id}>
-                <td>{t.title}{t.description && <div className="muted">{t.description}</div>}</td><td>{t.assignedTo.name}</td>
-                <td className={t.overdue ? 'overdue' : ''}>{t.dueAt ? fmt.dateTime(t.dueAt) : '–'}</td><td><Badge value={t.priority} /></td><td><Badge value={t.status} /></td>
-                <td>
-                  {t.status === 'TODO' && <button className="link" onClick={() => setStatus(t.id, 'IN_PROGRESS')}>Start</button>}{' '}
-                  {(t.status === 'TODO' || t.status === 'IN_PROGRESS') && <button className="link" onClick={() => setStatus(t.id, 'DONE')}>Done</button>}
-                </td>
-              </tr>
+              <TableRow key={t.id}>
+                <TableCell>{t.title}{t.description && <div className="muted">{t.description}</div>}</TableCell><TableCell>{t.assignedTo.name}</TableCell>
+                <TableCell className={t.overdue ? 'overdue' : ''}>{t.dueAt ? fmt.dateTime(t.dueAt) : '–'}</TableCell><TableCell><Badge value={t.priority} /></TableCell><TableCell><Badge value={t.status} /></TableCell>
+                <TableCell>
+                  {t.status === 'TODO' && <Button variant="link" onClick={() => setStatus(t.id, 'IN_PROGRESS')}>Start</Button>}{' '}
+                  {(t.status === 'TODO' || t.status === 'IN_PROGRESS') && <Button variant="link" onClick={() => setStatus(t.id, 'DONE')}>Done</Button>}
+                </TableCell>
+              </TableRow>
             ))}
-            {!list.data?.length && <tr><td colSpan={6} className="muted">No tasks.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!list.data?.length && <TableRow><TableCell colSpan={6} className="muted">No tasks.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

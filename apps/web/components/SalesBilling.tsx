@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 type Line = { code: string; name: string; amount: string; applyFsc: boolean; taxable: boolean };
@@ -111,65 +111,65 @@ export default function SalesBilling({ s, onSaved }: { s: any; onSaved: (s: any)
       {s.salesOverride && !editing && <p className="chg-hint">Sales billing changed by hand{s.salesEditedAt ? ` on ${fmt.dateTime(s.salesEditedAt)}` : ''}. Contract freight was ₹ {fmt.money(base.freight)}.</p>}
       {editing && (
         <div className="bill-edit">
-          <label>Freight (manual)<input type="number" min={0} step="0.01" value={f.freight} placeholder={fmt.money(base.freight)} onChange={set('freight')} disabled={!!f.grandTotal} /></label>
-          <label>Freight per kg<input type="number" min={0} step="0.01" value={f.freightPerKg} placeholder="–" onChange={set('freightPerKg')} disabled={!!f.freight || !!f.grandTotal} /></label>
-          <label>FSC %<input type="number" min={0} max={100} step="0.01" value={f.fscPercent} placeholder={String(base.fscPercent)} onChange={set('fscPercent')} /></label>
-          <label>Discount %<input type="number" min={0} max={100} step="0.01" value={f.discountPercent} placeholder="0" onChange={set('discountPercent')} /></label>
-          <label>Discount ₹<input type="number" min={0} step="0.01" value={f.discountAmount} placeholder="0" onChange={set('discountAmount')} /></label>
-          <label>Grand total (reverse)<input type="number" min={0} step="0.01" value={f.grandTotal} placeholder="–" onChange={set('grandTotal')} title="Total incl. GST the customer should pay; freight is worked back from it" /></label>
+          <Label>Freight (manual)<Input type="number" min={0} step="0.01" value={f.freight} placeholder={fmt.money(base.freight)} onChange={set('freight')} disabled={!!f.grandTotal} /></Label>
+          <Label>Freight per kg<Input type="number" min={0} step="0.01" value={f.freightPerKg} placeholder="–" onChange={set('freightPerKg')} disabled={!!f.freight || !!f.grandTotal} /></Label>
+          <Label>FSC %<Input type="number" min={0} max={100} step="0.01" value={f.fscPercent} placeholder={String(base.fscPercent)} onChange={set('fscPercent')} /></Label>
+          <Label>Discount %<Input type="number" min={0} max={100} step="0.01" value={f.discountPercent} placeholder="0" onChange={set('discountPercent')} /></Label>
+          <Label>Discount ₹<Input type="number" min={0} step="0.01" value={f.discountAmount} placeholder="0" onChange={set('discountAmount')} /></Label>
+          <Label>Grand total (reverse)<Input type="number" min={0} step="0.01" value={f.grandTotal} placeholder="–" onChange={set('grandTotal')} title="Total incl. GST the customer should pay; freight is worked back from it" /></Label>
         </div>
       )}
 
-      <table className="bill">
-        <tbody>
-          <tr><td>Chargeable weight</td><td className="r">{fmt.kg(s.chargeableWeight)}</td></tr>
-          <tr><td>Freight{sale?.minFreightApplied && !s.salesOverride ? ' (minimum)' : ''}</td><td className="r">{fmt.money(v('freight'))}</td></tr>
-          <tr><td>Fuel surcharge ({Number(shown ? shown.fscPercent : s.rateBreakup?.billing?.fscPercent ?? sale?.fscPercent ?? 0)}%)</td><td className="r">{fmt.money(v('fuelSurcharge'))}</td></tr>
+      <Table className="bill">
+        <TableBody>
+          <TableRow><TableCell>Chargeable weight</TableCell><TableCell className="r">{fmt.kg(s.chargeableWeight)}</TableCell></TableRow>
+          <TableRow><TableCell>Freight{sale?.minFreightApplied && !s.salesOverride ? ' (minimum)' : ''}</TableCell><TableCell className="r">{fmt.money(v('freight'))}</TableCell></TableRow>
+          <TableRow><TableCell>Fuel surcharge ({Number(shown ? shown.fscPercent : s.rateBreakup?.billing?.fscPercent ?? sale?.fscPercent ?? 0)}%)</TableCell><TableCell className="r">{fmt.money(v('fuelSurcharge'))}</TableCell></TableRow>
           {!editing && lines.map((c: any, i: number) => (
-            <tr key={i}><td>{c.name}{c.taxable === false ? <span className="muted"> · outside GST</span> : ''}</td><td className="r">{fmt.money(c.amount)}</td></tr>
+            <TableRow key={i}><TableCell>{c.name}{c.taxable === false ? <span className="muted"> · outside GST</span> : ''}</TableCell><TableCell className="r">{fmt.money(c.amount)}</TableCell></TableRow>
           ))}
-          {editing && Number(v('otherCharges') ?? 0) > 0 && <tr><td>Charges (below)</td><td className="r">{fmt.money(v('otherCharges'))}</td></tr>}
-          {Number(v('discount') ?? 0) > 0 && <tr><td>Discount</td><td className="r">– {fmt.money(v('discount'))}</td></tr>}
-          <tr className="b"><td>Taxable value</td><td className="r">{fmt.money(v('taxableAmount'))}</td></tr>
-          <tr><td>GST {gstRate}%</td><td className="r">{fmt.money(shown ? shown.gst : Number(s.taxableAmount) * gstRate / 100)}</td></tr>
-          {Number(v('nonTaxableAmount') ?? 0) > 0 && <tr><td>Charges outside GST</td><td className="r">{fmt.money(v('nonTaxableAmount'))}</td></tr>}
-          <tr className="b total"><td>Grand total</td><td className="r">₹ {fmt.money(grand)}</td></tr>
-        </tbody>
-      </table>
+          {editing && Number(v('otherCharges') ?? 0) > 0 && <TableRow><TableCell>Charges (below)</TableCell><TableCell className="r">{fmt.money(v('otherCharges'))}</TableCell></TableRow>}
+          {Number(v('discount') ?? 0) > 0 && <TableRow><TableCell>Discount</TableCell><TableCell className="r">– {fmt.money(v('discount'))}</TableCell></TableRow>}
+          <TableRow className="b"><TableCell>Taxable value</TableCell><TableCell className="r">{fmt.money(v('taxableAmount'))}</TableCell></TableRow>
+          <TableRow><TableCell>GST {gstRate}%</TableCell><TableCell className="r">{fmt.money(shown ? shown.gst : Number(s.taxableAmount) * gstRate / 100)}</TableCell></TableRow>
+          {Number(v('nonTaxableAmount') ?? 0) > 0 && <TableRow><TableCell>Charges outside GST</TableCell><TableCell className="r">{fmt.money(v('nonTaxableAmount'))}</TableCell></TableRow>}
+          <TableRow className="b total"><TableCell>Grand total</TableCell><TableCell className="r">₹ {fmt.money(grand)}</TableCell></TableRow>
+        </TableBody>
+      </Table>
 
       {editing && (
         <>
           <h3 className="sub">Charges</h3>
-          <table className="dims bill-lines">
-            <thead><tr><th>Charge</th><th>Amount</th><th>FSC</th><th>GST</th><th /></tr></thead>
-            <tbody>
+          <Table className="dims bill-lines">
+            <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead>Amount</TableHead><TableHead>FSC</TableHead><TableHead>GST</TableHead><TableHead /></TableRow></TableHeader>
+            <TableBody>
               {f.charges.map((c, i) => (
-                <tr key={i}>
-                  <td>{c.name} <span className="muted">{c.code}</span></td>
-                  <td><input type="number" min={0} step="0.01" value={c.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
-                  <td><input type="checkbox" checked={c.applyFsc} onChange={(e) => setLine(i, { applyFsc: e.target.checked })} /></td>
-                  <td><input type="checkbox" checked={c.taxable} onChange={(e) => setLine(i, { taxable: e.target.checked })} /></td>
-                  <td><button type="button" className="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</button></td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell>{c.name} <span className="muted">{c.code}</span></TableCell>
+                  <TableCell><Input type="number" min={0} step="0.01" value={c.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></TableCell>
+                  <TableCell><Input type="checkbox" checked={c.applyFsc} onChange={(e) => setLine(i, { applyFsc: e.target.checked })} /></TableCell>
+                  <TableCell><Input type="checkbox" checked={c.taxable} onChange={(e) => setLine(i, { taxable: e.target.checked })} /></TableCell>
+                  <TableCell><Button type="button" variant="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</Button></TableCell>
+                </TableRow>
               ))}
-              {!f.charges.length && <tr><td colSpan={5} className="muted">No extra charges</td></tr>}
-            </tbody>
-          </table>
+              {!f.charges.length && <TableRow><TableCell colSpan={5} className="muted">No extra charges</TableCell></TableRow>}
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 6 }}>
-            <select value="" onChange={(e) => addCharge(e.target.value)} aria-label="Add charge">
+            <NativeSelect value="" onChange={(e) => addCharge(e.target.value)} aria-label="Add charge">
               <option value="">+ Add charge…</option>
               {masters.data?.filter((m) => m.active).map((m) => <option key={m.code} value={m.code}>{m.name} ({m.code})</option>)}
-            </select>
+            </NativeSelect>
           </div>
         </>
       )}
 
       {editable && (
         <div className="row" style={{ marginTop: 10 }}>
-          {!editing && <button type="button" onClick={() => setEditing(true)}>Edit sales billing</button>}
-          {editing && <button type="button" className="primary" disabled={act.busy} onClick={save}>Save</button>}
-          {editing && <button type="button" onClick={() => { setEditing(false); setF(toForm(s)); }}>Cancel</button>}
-          {s.salesOverride && <button type="button" disabled={act.busy} onClick={reset}>Back to contract rate</button>}
+          {!editing && <Button type="button" onClick={() => setEditing(true)}>Edit sales billing</Button>}
+          {editing && <Button type="button" variant="primary" disabled={act.busy} onClick={save}>Save</Button>}
+          {editing && <Button type="button" onClick={() => { setEditing(false); setF(toForm(s)); }}>Cancel</Button>}
+          {s.salesOverride && <Button type="button" disabled={act.busy} onClick={reset}>Back to contract rate</Button>}
         </div>
       )}
       {s.invoice && <p className="muted">Invoiced: change the amount with a credit / debit note.</p>}
@@ -212,49 +212,49 @@ export function BookingSalesBilling({ sale, value: f, onChange: setF }: { sale: 
     <div className="billing-tab">
       <ErrorBox error={preview.error} />
       <div className="bill-edit">
-        <label>Freight (manual)<input type="number" min={0} step="0.01" value={f.freight} placeholder={fmt.money(base.freight)} onChange={set('freight')} disabled={!!f.grandTotal} /></label>
-        <label>Freight per kg<input type="number" min={0} step="0.01" value={f.freightPerKg} placeholder="–" onChange={set('freightPerKg')} disabled={!!f.freight || !!f.grandTotal} /></label>
-        <label>FSC %<input type="number" min={0} max={100} step="0.01" value={f.fscPercent} placeholder={String(base.fscPercent)} onChange={set('fscPercent')} /></label>
-        <label>Discount %<input type="number" min={0} max={100} step="0.01" value={f.discountPercent} placeholder="0" onChange={set('discountPercent')} /></label>
-        <label>Discount ₹<input type="number" min={0} step="0.01" value={f.discountAmount} placeholder="0" onChange={set('discountAmount')} /></label>
-        <label>Grand total (reverse)<input type="number" min={0} step="0.01" value={f.grandTotal} placeholder="–" onChange={set('grandTotal')} /></label>
+        <Label>Freight (manual)<Input type="number" min={0} step="0.01" value={f.freight} placeholder={fmt.money(base.freight)} onChange={set('freight')} disabled={!!f.grandTotal} /></Label>
+        <Label>Freight per kg<Input type="number" min={0} step="0.01" value={f.freightPerKg} placeholder="–" onChange={set('freightPerKg')} disabled={!!f.freight || !!f.grandTotal} /></Label>
+        <Label>FSC %<Input type="number" min={0} max={100} step="0.01" value={f.fscPercent} placeholder={String(base.fscPercent)} onChange={set('fscPercent')} /></Label>
+        <Label>Discount %<Input type="number" min={0} max={100} step="0.01" value={f.discountPercent} placeholder="0" onChange={set('discountPercent')} /></Label>
+        <Label>Discount ₹<Input type="number" min={0} step="0.01" value={f.discountAmount} placeholder="0" onChange={set('discountAmount')} /></Label>
+        <Label>Grand total (reverse)<Input type="number" min={0} step="0.01" value={f.grandTotal} placeholder="–" onChange={set('grandTotal')} /></Label>
       </div>
       {f.charges.length > 0 && (
-        <table className="dims bill-lines">
-          <thead><tr><th>Charge</th><th>Amount</th><th>FSC</th><th>GST</th><th /></tr></thead>
-          <tbody>
+        <Table className="dims bill-lines">
+          <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead>Amount</TableHead><TableHead>FSC</TableHead><TableHead>GST</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {f.charges.map((c, i) => (
-              <tr key={i}>
-                <td>{c.name}</td>
-                <td><input type="number" min={0} step="0.01" value={c.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
-                <td><input type="checkbox" checked={c.applyFsc} onChange={(e) => setLine(i, { applyFsc: e.target.checked })} /></td>
-                <td><input type="checkbox" checked={c.taxable} onChange={(e) => setLine(i, { taxable: e.target.checked })} /></td>
-                <td><button type="button" className="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</button></td>
-              </tr>
+              <TableRow key={i}>
+                <TableCell>{c.name}</TableCell>
+                <TableCell><Input type="number" min={0} step="0.01" value={c.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></TableCell>
+                <TableCell><Input type="checkbox" checked={c.applyFsc} onChange={(e) => setLine(i, { applyFsc: e.target.checked })} /></TableCell>
+                <TableCell><Input type="checkbox" checked={c.taxable} onChange={(e) => setLine(i, { taxable: e.target.checked })} /></TableCell>
+                <TableCell><Button type="button" variant="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</Button></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
       <div className="row" style={{ margin: '6px 0' }}>
-        <select value="" onChange={(e) => addCharge(e.target.value)} aria-label="Add charge">
+        <NativeSelect value="" onChange={(e) => addCharge(e.target.value)} aria-label="Add charge">
           <option value="">+ Add charge…</option>
           {masters.data?.filter((m) => m.active).map((m) => <option key={m.code} value={m.code}>{m.name} ({m.code})</option>)}
-        </select>
-        {used && <button type="button" className="link" onClick={() => setF(emptySalesForm())}>Back to contract rate</button>}
+        </NativeSelect>
+        {used && <Button type="button" variant="link" onClick={() => setF(emptySalesForm())}>Back to contract rate</Button>}
       </div>
       {calc && (
-        <table className="bill">
-          <tbody>
-            <tr><td>Freight</td><td className="r">{fmt.money(calc.freight)}</td></tr>
-            <tr><td>Fuel surcharge ({Number(calc.fscPercent)}%)</td><td className="r">{fmt.money(calc.fuelSurcharge)}</td></tr>
-            {Number(calc.otherCharges) > 0 && <tr><td>Other charges</td><td className="r">{fmt.money(calc.otherCharges)}</td></tr>}
-            {Number(calc.discount) > 0 && <tr><td>Discount</td><td className="r">– {fmt.money(calc.discount)}</td></tr>}
-            <tr className="b"><td>Taxable value</td><td className="r">{fmt.money(calc.taxableAmount)}</td></tr>
-            <tr><td>GST</td><td className="r">{fmt.money(calc.gst)}</td></tr>
-            {Number(calc.nonTaxableAmount) > 0 && <tr><td>Charges outside GST</td><td className="r">{fmt.money(calc.nonTaxableAmount)}</td></tr>}
-            <tr className="b total"><td>Grand total</td><td className="r">₹ {fmt.money(calc.grandTotal)}</td></tr>
-          </tbody>
-        </table>
+        <Table className="bill">
+          <TableBody>
+            <TableRow><TableCell>Freight</TableCell><TableCell className="r">{fmt.money(calc.freight)}</TableCell></TableRow>
+            <TableRow><TableCell>Fuel surcharge ({Number(calc.fscPercent)}%)</TableCell><TableCell className="r">{fmt.money(calc.fuelSurcharge)}</TableCell></TableRow>
+            {Number(calc.otherCharges) > 0 && <TableRow><TableCell>Other charges</TableCell><TableCell className="r">{fmt.money(calc.otherCharges)}</TableCell></TableRow>}
+            {Number(calc.discount) > 0 && <TableRow><TableCell>Discount</TableCell><TableCell className="r">– {fmt.money(calc.discount)}</TableCell></TableRow>}
+            <TableRow className="b"><TableCell>Taxable value</TableCell><TableCell className="r">{fmt.money(calc.taxableAmount)}</TableCell></TableRow>
+            <TableRow><TableCell>GST</TableCell><TableCell className="r">{fmt.money(calc.gst)}</TableCell></TableRow>
+            {Number(calc.nonTaxableAmount) > 0 && <TableRow><TableCell>Charges outside GST</TableCell><TableCell className="r">{fmt.money(calc.nonTaxableAmount)}</TableCell></TableRow>}
+            <TableRow className="b total"><TableCell>Grand total</TableCell><TableCell className="r">₹ {fmt.money(calc.grandTotal)}</TableCell></TableRow>
+          </TableBody>
+        </Table>
       )}
     </div>
   );

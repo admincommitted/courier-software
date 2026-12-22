@@ -7,19 +7,16 @@
  *   npm run db:seed -- --sync-roles   (after an upgrade that adds permissions)
  */
 import 'dotenv/config';
-import { prismaAdapter } from '../src/prisma/adapter';
 import * as bcrypt from 'bcryptjs';
-import { DEFAULT_ROLES } from '../src/auth/permissions';
-import { DEFAULT_CHARGES } from '../src/rates/default-charges';
-import { PrismaClient } from '../src/generated/prisma/client';
-
-const prisma = new PrismaClient({ adapter: prismaAdapter() });
+import { prisma, toJson } from '../src/lib/prisma';
+import { DEFAULT_ROLES } from '../src/modules/auth/permissions';
+import { DEFAULT_CHARGES } from '../src/modules/rates/default-charges';
 
 async function main() {
   for (const [name, r] of Object.entries(DEFAULT_ROLES)) {
     await prisma.role.upsert({
       where: { name },
-      create: { name, description: r.description, permissions: r.permissions, system: true },
+      create: { name, description: r.description, permissions: toJson(r.permissions), system: true },
       update: {}, // never overwrite roles edited in the app
     });
   }
@@ -33,9 +30,10 @@ async function main() {
     for (const [name, r] of Object.entries(DEFAULT_ROLES)) {
       const role = await prisma.role.findUnique({ where: { name } });
       if (!role?.system) continue;
-      const missing = r.permissions.filter((p) => !role.permissions.includes(p));
+      const current: string[] = Array.isArray(role.permissions) ? role.permissions : [];
+      const missing = r.permissions.filter((p) => !current.includes(p));
       if (missing.length) {
-        await prisma.role.update({ where: { id: role.id }, data: { permissions: [...role.permissions, ...missing] } });
+        await prisma.role.update({ where: { id: role.id }, data: { permissions: toJson([...current, ...missing]) } });
         console.log(`${name}: +${missing.length} permissions`);
       }
     }
@@ -104,7 +102,7 @@ async function demo() {
     update: {},
   });
   for (const svc of Object.values(s)) {
-    const vendorId = (await prisma.service.findUniqueOrThrow({ where: { id: svc } })).vendorId;
+    const vendorId = (await prisma.service.findUniqueOrThrow({ where: { id: svc }, select: { vendorId: true } })).vendorId;
     await prisma.fuelSurcharge.create({ data: { vendorId, percent: 20, effectiveFrom: new Date('2026-01-01') } }).catch(() => undefined);
     const exists = await prisma.rateContract.findFirst({ where: { serviceId: svc, destZoneId: zone.id } });
     if (exists) continue;

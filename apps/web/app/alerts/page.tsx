@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 import { CHANNEL_LABEL, RECIPIENT_LABEL } from '@/lib/alerts';
 import { qs } from '@/lib/reports';
@@ -26,67 +26,67 @@ export default function AlertLog() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Alerts</h1>
         <div className="spacer" />
-        <Link href="/alerts/templates" className="btn">Message templates</Link>
-        {edit && <button className="primary" disabled={act.busy} onClick={() => act.run(async () => { await api('/notifications/run', { method: 'POST' }); await reload(); })}>{act.busy ? 'Sending…' : 'Send pending now'}</button>}
+        <ButtonLink href="/alerts/templates" look="btn">Message templates</ButtonLink>
+        {edit && <Button variant="primary" disabled={act.busy} onClick={() => act.run(async () => { await api('/notifications/run', { method: 'POST' }); await reload(); })}>{act.busy ? 'Sending…' : 'Send pending now'}</Button>}
       </div>
       <ErrorBox error={act.error || list.error || status.error} />
       <AlertDashboard />
       {status.data && (
         <div className="grid4" style={{ marginBottom: 16 }}>
           {status.data.channels.map((c: any) => (
-            <div key={c.channel} className="panel kpi">
+            <Card key={c.channel} className="kpi">
               <span className="muted">{CHANNEL_LABEL[c.channel]}</span>
               <b style={{ fontSize: 18 }} className={c.on ? '' : 'neg'}>{!c.on ? 'Off' : c.testMode ? 'Test mode' : `On (${c.driver})`}</b>
-            </div>
+            </Card>
           ))}
-          <div className="panel kpi">
+          <Card className="kpi">
             <span className="muted">Last 24 hours</span>
             <b style={{ fontSize: 18 }}>{status.data.last24h.SENT ?? 0} sent · {status.data.last24h.FAILED ?? 0} failed · {status.data.last24h.QUEUED ?? 0} waiting</b>
-          </div>
+          </Card>
         </div>
       )}
       {status.data?.channels.some((c: any) => !c.on || c.testMode) && (
         <p className="muted" style={{ marginTop: -6 }}>Channels in test mode record messages here but do not send them. Switching a channel on needs the provider account set up on the server.</p>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 10 }}>
-          <input placeholder="AWB, email or mobile" value={f.q} onChange={set('q')} style={{ width: 240 }} />
-          <select value={f.channel} onChange={set('channel')}><option value="">All channels</option>{Object.entries(CHANNEL_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select value={f.status} onChange={set('status')}><option value="">All results</option>{['SENT', 'QUEUED', 'FAILED', 'SKIPPED'].map((s) => <option key={s}>{s}</option>)}</select>
+          <Input placeholder="AWB, email or mobile" value={f.q} onChange={set('q')} style={{ width: 240 }} />
+          <NativeSelect value={f.channel} onChange={set('channel')}><option value="">All channels</option>{Object.entries(CHANNEL_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect>
+          <NativeSelect value={f.status} onChange={set('status')}><option value="">All results</option>{['SENT', 'QUEUED', 'FAILED', 'SKIPPED'].map((s) => <option key={s}>{s}</option>)}</NativeSelect>
         </div>
-        <table>
-          <thead><tr><th>When</th><th>Alert</th><th>Channel</th><th>To</th><th>AWB</th><th>Result</th><th></th></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Alert</TableHead><TableHead>Channel</TableHead><TableHead>To</TableHead><TableHead>AWB</TableHead><TableHead>Result</TableHead><TableHead></TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.items.map((n) => (
               <Fragment key={n.id}>
-                <tr key={n.id} onClick={() => setOpen(open === n.id ? null : n.id)} style={{ cursor: 'pointer' }}>
-                  <td>{fmt.dateTime(n.createdAt)}</td>
-                  <td>{n.event.replace(/_/g, ' ').toLowerCase().replace(/^./, (c: string) => c.toUpperCase())}<div className="muted" style={{ fontSize: 12 }}>{RECIPIENT_LABEL[n.recipient]}</div></td>
-                  <td>{CHANNEL_LABEL[n.channel]}</td>
-                  <td>{n.to}</td>
-                  <td>{n.awbNo && <Link href={`/shipments/${n.awbNo}`} onClick={(e) => e.stopPropagation()}>{n.awbNo}</Link>}</td>
-                  <td><Badge value={n.status} />{n.error && <div className="muted" style={{ fontSize: 12, maxWidth: 260 }}>{n.error}</div>}</td>
-                  <td>{edit && n.status === 'FAILED' && <button className="link" onClick={(e) => { e.stopPropagation(); void act.run(async () => { await api(`/notifications/${n.id}/retry`, { method: 'POST' }); await reload(); }); }}>Send again</button>}</td>
-                </tr>
+                <TableRow key={n.id} onClick={() => setOpen(open === n.id ? null : n.id)} style={{ cursor: 'pointer' }}>
+                  <TableCell>{fmt.dateTime(n.createdAt)}</TableCell>
+                  <TableCell>{n.event.replace(/_/g, ' ').toLowerCase().replace(/^./, (c: string) => c.toUpperCase())}<div className="muted" style={{ fontSize: 12 }}>{RECIPIENT_LABEL[n.recipient]}</div></TableCell>
+                  <TableCell>{CHANNEL_LABEL[n.channel]}</TableCell>
+                  <TableCell>{n.to}</TableCell>
+                  <TableCell>{n.awbNo && <Link href={`/shipments/${n.awbNo}`} onClick={(e) => e.stopPropagation()}>{n.awbNo}</Link>}</TableCell>
+                  <TableCell><Badge value={n.status} />{n.error && <div className="muted" style={{ fontSize: 12, maxWidth: 260 }}>{n.error}</div>}</TableCell>
+                  <TableCell>{edit && n.status === 'FAILED' && <Button variant="link" onClick={(e) => { e.stopPropagation(); void act.run(async () => { await api(`/notifications/${n.id}/retry`, { method: 'POST' }); await reload(); }); }}>Send again</Button>}</TableCell>
+                </TableRow>
                 {open === n.id && (
-                  <tr key={n.id + '-body'}><td colSpan={7} style={{ background: '#f8fafc' }}>
+                  <TableRow key={n.id + '-body'}><TableCell colSpan={7} style={{ background: '#f8fafc' }}>
                     {n.subject && <b>{n.subject}<br /></b>}
                     <div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{n.body}</div>
                     <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Attempts {n.attempts}{n.sentAt ? ` · sent ${fmt.dateTime(n.sentAt)}` : ''}{n.providerRef ? ` · ref ${n.providerRef}` : ''}</div>
-                  </td></tr>
+                  </TableCell></TableRow>
                 )}
               </Fragment>
             ))}
-            {list.data && !list.data.items.length && <tr><td colSpan={7} className="muted">No alerts yet.</td></tr>}
-          </tbody>
-        </table>
+            {list.data && !list.data.items.length && <TableRow><TableCell colSpan={7} className="muted">No alerts yet.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
         {pages > 1 && (
           <div className="row" style={{ marginTop: 10 }}>
             <span className="muted">{list.data?.total} messages</span><div className="spacer" />
-            <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+            <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><span>Page {page} of {pages}</span><Button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
           </div>
         )}
-      </div>
+      </Card>
     </Shell>
   );
 }

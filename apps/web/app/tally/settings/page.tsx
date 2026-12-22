@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 const LEDGERS = [
@@ -42,7 +42,7 @@ export default function TallySettings() {
     if (r) { parties.setData(r as any); setMsg('Party ledger names saved.'); }
   }
   const field = (k: string, label: string, value: string, onChange: (v: string) => void) => (
-    <label key={k}>{label}<input value={value} required disabled={!edit} onChange={(e) => onChange(e.target.value)} /></label>
+    <Label key={k}>{label}<Input value={value} required disabled={!edit} onChange={(e) => onChange(e.target.value)} /></Label>
   );
 
   return (
@@ -50,12 +50,12 @@ export default function TallySettings() {
       <h1>Tally ledger names</h1>
       <p className="muted" style={{ marginTop: -8 }}>Names must match the ledgers and voucher types in your Tally company exactly. Party ledgers you leave blank use the customer / vendor name.</p>
       <ErrorBox error={act.error || settings.error || parties.error} />
-      {msg && <div className="panel" style={{ background: '#e9f7ef', borderColor: '#b7e2c6', padding: 10 }}>{msg}</div>}
+      {msg && <Card style={{ background: '#e9f7ef', borderColor: '#b7e2c6', padding: 10 }}>{msg}</Card>}
       {s && (
         <form className="panel" onSubmit={saveLedgers}>
           <div className="row" style={{ alignItems: 'flex-end', marginBottom: 12 }}>
-            <label>Company<select value={companyId} onChange={(e) => { setCompanyId(e.target.value); setS(null); }}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <label style={{ minWidth: 320 }}>Company name in Tally<input value={s.tallyCompany} disabled={!edit} placeholder="Blank = the company open in Tally" onChange={(e) => setS({ ...s, tallyCompany: e.target.value })} /></label>
+            <Label>Company<NativeSelect value={companyId} onChange={(e) => { setCompanyId(e.target.value); setS(null); }}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+            <Label style={{ minWidth: 320 }}>Company name in Tally<Input value={s.tallyCompany} disabled={!edit} placeholder="Blank = the company open in Tally" onChange={(e) => setS({ ...s, tallyCompany: e.target.value })} /></Label>
             {!settings.data?.saved && <span className="chip">Default names, not saved yet</span>}
           </div>
           <h3 className="sec-title">Ledgers</h3>
@@ -64,35 +64,35 @@ export default function TallySettings() {
           <div className="grid3" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>{MODES.map((m) => field('b' + m, m, s.bankLedgers[m], (v) => setS({ ...s, bankLedgers: { ...s.bankLedgers, [m]: v } })))}</div>
           <h3 className="sec-title" style={{ marginTop: 16 }}>Voucher types</h3>
           <div className="grid3" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' }}>{VTYPES.map(([k, l]) => field('t' + k, l, s.voucherTypes[k], (v) => setS({ ...s, voucherTypes: { ...s.voucherTypes, [k]: v } })))}</div>
-          {edit && <div className="row" style={{ marginTop: 12 }}><div className="spacer" /><button className="primary" disabled={act.busy}>Save ledger names</button></div>}
+          {edit && <div className="row" style={{ marginTop: 12 }}><div className="spacer" /><Button type="submit" variant="primary" disabled={act.busy}>Save ledger names</Button></div>}
         </form>
       )}
       {parties.data && (
-        <div className="panel">
+        <Card>
           <div className="row" style={{ marginBottom: 10 }}>
             <h3 className="sec-title" style={{ margin: 0 }}>Party ledgers</h3>
             <div className="spacer" />
-            {edit && <button className="primary" disabled={act.busy} onClick={saveParties}>Save party names</button>}
+            {edit && <Button variant="primary" disabled={act.busy} onClick={saveParties}>Save party names</Button>}
           </div>
           <div className="grid2">
             {(['customers', 'vendors'] as const).map((kind) => (
-              <table key={kind}>
-                <thead><tr><th>{kind === 'customers' ? 'Customer' : 'Vendor'}</th><th>Ledger name in Tally</th></tr></thead>
-                <tbody>
+              <Table key={kind}>
+                <TableHeader><TableRow><TableHead>{kind === 'customers' ? 'Customer' : 'Vendor'}</TableHead><TableHead>Ledger name in Tally</TableHead></TableRow></TableHeader>
+                <TableBody>
                   {parties.data![kind].map((x: any) => {
                     const key = (kind === 'customers' ? 'c:' : 'v:') + x.id;
                     return (
-                      <tr key={x.id}>
-                        <td>{x.code}<div className="muted" style={{ fontSize: 12 }}>{x.name}</div></td>
-                        <td><input value={names[key] ?? ''} placeholder={x.name} disabled={!edit} onChange={(e) => setNames({ ...names, [key]: e.target.value })} style={{ width: '100%' }} /></td>
-                      </tr>
+                      <TableRow key={x.id}>
+                        <TableCell>{x.code}<div className="muted" style={{ fontSize: 12 }}>{x.name}</div></TableCell>
+                        <TableCell><Input value={names[key] ?? ''} placeholder={x.name} disabled={!edit} onChange={(e) => setNames({ ...names, [key]: e.target.value })} style={{ width: '100%' }} /></TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             ))}
           </div>
-        </div>
+        </Card>
       )}
     </Shell>
   );

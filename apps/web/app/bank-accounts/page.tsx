@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,67 +36,67 @@ export default function BankAccounts() {
       <div className="row" style={{ marginBottom: 8 }}>
         <h1 style={{ margin: 0 }}>Bank accounts & bank ledger</h1>
         <div className="spacer" />
-        {can('accounts:create') && <button className="primary" onClick={() => setF({ companyId: companies.data?.[0]?.id ?? '', name: '', accountNo: '', ifsc: '', branch: '', openingBalance: '0', openingDate: today(), active: true })}>New bank account</button>}
+        {can('accounts:create') && <Button variant="primary" onClick={() => setF({ companyId: companies.data?.[0]?.id ?? '', name: '', accountNo: '', ifsc: '', branch: '', openingBalance: '0', openingDate: today(), active: true })}>New bank account</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {f && (
         <form className="panel" onSubmit={save}>
           <h2>{f.id ? 'Edit bank account' : 'New bank account'}</h2>
           <div className="grid4">
-            <label>Company *<select required disabled={!!f.id} value={f.companyId} onChange={(e) => setF({ ...f, companyId: e.target.value })}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <label>Bank name *<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="HDFC current / Cash in hand" /></label>
-            <label>Account no. *<input required value={f.accountNo} onChange={(e) => setF({ ...f, accountNo: e.target.value })} /></label>
-            <label>IFSC<input value={f.ifsc ?? ''} onChange={(e) => setF({ ...f, ifsc: e.target.value.toUpperCase() })} /></label>
-            <label>Branch<input value={f.branch ?? ''} onChange={(e) => setF({ ...f, branch: e.target.value })} /></label>
-            <label>Opening balance<input type="number" step="0.01" value={f.openingBalance} onChange={(e) => setF({ ...f, openingBalance: e.target.value })} /></label>
-            <label>Opening date *<input type="date" required value={String(f.openingDate).slice(0, 10)} onChange={(e) => setF({ ...f, openingDate: e.target.value })} /></label>
+            <Label>Company *<NativeSelect required disabled={!!f.id} value={f.companyId} onChange={(e) => setF({ ...f, companyId: e.target.value })}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+            <Label>Bank name *<Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="HDFC current / Cash in hand" /></Label>
+            <Label>Account no. *<Input required value={f.accountNo} onChange={(e) => setF({ ...f, accountNo: e.target.value })} /></Label>
+            <Label>IFSC<Input value={f.ifsc ?? ''} onChange={(e) => setF({ ...f, ifsc: e.target.value.toUpperCase() })} /></Label>
+            <Label>Branch<Input value={f.branch ?? ''} onChange={(e) => setF({ ...f, branch: e.target.value })} /></Label>
+            <Label>Opening balance<Input type="number" step="0.01" value={f.openingBalance} onChange={(e) => setF({ ...f, openingBalance: e.target.value })} /></Label>
+            <Label>Opening date *<Input type="date" required value={String(f.openingDate).slice(0, 10)} onChange={(e) => setF({ ...f, openingDate: e.target.value })} /></Label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
-            <label className="check-inline"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</label>
+            <Label className="check-inline"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</Label>
             <div className="spacer" />
-            <button type="button" onClick={() => setF(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy}>Save</button>
+            <Button type="button" onClick={() => setF(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
           </div>
         </form>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>Company</th><th>Bank name</th><th>Bank account no.</th><th>IFSC</th><th className="num">Available balance</th><th>Status</th><th /></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Company</TableHead><TableHead>Bank name</TableHead><TableHead>Bank account no.</TableHead><TableHead>IFSC</TableHead><TableHead className="num">Available balance</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {(list.data ?? []).map((a) => (
-              <tr key={a.id} className={sel === a.id ? 'selected' : ''}>
-                <td>{a.companyCode}</td><td>{a.name}</td><td>{a.accountNo}</td><td>{a.ifsc ?? ''}</td><td className="num"><b>{fmt.money(a.balance)}</b></td>
-                <td>{a.active ? 'Active' : 'Inactive'}</td>
-                <td className="nowrap"><button className="link" onClick={() => setSel(a.id)}>Ledger</button>{can('accounts:update') && <button className="link" onClick={() => setF({ ...a })}>Edit</button>}</td>
-              </tr>
+              <TableRow key={a.id} className={sel === a.id ? 'selected' : ''}>
+                <TableCell>{a.companyCode}</TableCell><TableCell>{a.name}</TableCell><TableCell>{a.accountNo}</TableCell><TableCell>{a.ifsc ?? ''}</TableCell><TableCell className="num"><b>{fmt.money(a.balance)}</b></TableCell>
+                <TableCell>{a.active ? 'Active' : 'Inactive'}</TableCell>
+                <TableCell className="nowrap"><Button variant="link" onClick={() => setSel(a.id)}>Ledger</Button>{can('accounts:update') && <Button variant="link" onClick={() => setF({ ...a })}>Edit</Button>}</TableCell>
+              </TableRow>
             ))}
-            {!!list.data?.length && <tr><td colSpan={4}><b>Total</b></td><td className="num"><b>{fmt.money(total)}</b></td><td colSpan={2} /></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!!list.data?.length && <TableRow><TableCell colSpan={4}><b>Total</b></TableCell><TableCell className="num"><b>{fmt.money(total)}</b></TableCell><TableCell colSpan={2} /></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
       {led.data && (
-        <div className="panel">
+        <Card>
           <div className="row" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>{led.data.account.name} {led.data.account.accountNo}</h2>
             <div className="spacer" />
-            <label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-            <button onClick={() => window.print()}>Print</button>
+            <Label>From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Label>
+            <Label>To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Label>
+            <Button onClick={() => window.print()}>Print</Button>
           </div>
-          <table>
-            <thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Particulars</th><th className="num">In</th><th className="num">Out</th><th className="num">Balance</th></tr></thead>
-            <tbody>
-              <tr><td colSpan={6}>Opening</td><td className="num">{fmt.money(led.data.opening)}</td></tr>
+          <Table>
+            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Type</TableHead><TableHead>Ref</TableHead><TableHead>Particulars</TableHead><TableHead className="num">In</TableHead><TableHead className="num">Out</TableHead><TableHead className="num">Balance</TableHead></TableRow></TableHeader>
+            <TableBody>
+              <TableRow><TableCell colSpan={6}>Opening</TableCell><TableCell className="num">{fmt.money(led.data.opening)}</TableCell></TableRow>
               {led.data.rows.map((r: any) => (
-                <tr key={r.type + r.id}>
-                  <td>{fmt.date(r.date)}</td><td>{r.type.replace('_', ' ').toLowerCase()}</td><td>{r.ref}</td><td>{r.narration ?? ''}</td>
-                  <td className="num">{Number(r.debit) ? fmt.money(r.debit) : ''}</td><td className="num">{Number(r.credit) ? fmt.money(r.credit) : ''}</td><td className="num">{fmt.money(r.balance)}</td>
-                </tr>
+                <TableRow key={r.type + r.id}>
+                  <TableCell>{fmt.date(r.date)}</TableCell><TableCell>{r.type.replace('_', ' ').toLowerCase()}</TableCell><TableCell>{r.ref}</TableCell><TableCell>{r.narration ?? ''}</TableCell>
+                  <TableCell className="num">{Number(r.debit) ? fmt.money(r.debit) : ''}</TableCell><TableCell className="num">{Number(r.credit) ? fmt.money(r.credit) : ''}</TableCell><TableCell className="num">{fmt.money(r.balance)}</TableCell>
+                </TableRow>
               ))}
-              <tr><td colSpan={4}><b>Closing</b></td><td className="num">{fmt.money(led.data.totalDebit)}</td><td className="num">{fmt.money(led.data.totalCredit)}</td><td className="num"><b>{fmt.money(led.data.closing)}</b></td></tr>
-            </tbody>
-          </table>
-        </div>
+              <TableRow><TableCell colSpan={4}><b>Closing</b></TableCell><TableCell className="num">{fmt.money(led.data.totalDebit)}</TableCell><TableCell className="num">{fmt.money(led.data.totalCredit)}</TableCell><TableCell className="num"><b>{fmt.money(led.data.closing)}</b></TableCell></TableRow>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </Shell>
   );

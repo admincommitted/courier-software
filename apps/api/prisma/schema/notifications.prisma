@@ -1,0 +1,50 @@
+/// One message text per event, channel and recipient. Edited from the admin; inactive ones are not sent.
+model NotificationTemplate {
+  id                 String   @id @default(cuid())
+  event              String // AWB_BOOKED, OUT_FOR_DELIVERY, DELIVERED, INVOICE_RAISED ...
+  channel            String // enum NotifyChannel
+  recipient          String // CUSTOMER | CONSIGNEE | SHIPPER
+  active             Boolean  @default(false)
+  subject            String?  @db.NVarChar(Max) // email only
+  body               String   @db.NVarChar(Max) // text with {{placeholders}}
+  // SMS DLT template id / WhatsApp approved template name. Variables are sent in the order they appear in body.
+  providerTemplateId String?  @db.NVarChar(Max)
+  updatedAt          DateTime @updatedAt
+  updatedById        String?  @db.NVarChar(Max)
+
+  @@unique([event, channel, recipient])
+}
+
+/// Outbox: every message we decided to send, with its result.
+model Notification {
+  id            String    @id @default(cuid())
+  event         String    @db.NVarChar(Max)
+  channel       String // enum NotifyChannel
+  recipient     String    @db.NVarChar(Max)
+  to            String    @db.NVarChar(Max)
+  subject       String?   @db.NVarChar(Max)
+  body          String    @db.NVarChar(Max)
+  params        String?   @db.NVarChar(Max) // ordered variables for provider templates
+  status        String    @default("QUEUED") // enum NotifyStatus
+  error         String?   @db.NVarChar(Max)
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  providerRef   String?   @db.NVarChar(Max)
+  // Same event never goes twice to the same person on the same channel.
+  dedupeKey     String    @unique
+  templateId    String?   @db.NVarChar(Max)
+  shipmentId    String?
+  customerId    String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+  @@index([shipmentId])
+  @@index([customerId, createdAt])
+}
+
+/// Where the alert scanner has read up to, per source.
+model NotificationCursor {
+  key String   @id
+  at  DateTime
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useApi } from '@/components/ui';
+import { Alert, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { can, fmt } from '@/lib/api';
 
 export type AuditRow = {
@@ -35,13 +35,13 @@ const brief = (o: Record<string, unknown>) =>
 export function ChangeList({ r }: { r: Pick<AuditRow, 'changes' | 'created' | 'deleted' | 'details'> }) {
   if (r.changes.length) {
     return (
-      <table className="changes">
-        <tbody>
+      <Table className="changes">
+        <TableBody>
           {r.changes.map((c) => (
-            <tr key={c.field}><td className="f">{fieldLabel(c.field)}</td><td className="old">{show(c.from)}</td><td className="arrow">→</td><td className="new">{show(c.to)}</td></tr>
+            <TableRow key={c.field}><TableCell className="f">{fieldLabel(c.field)}</TableCell><TableCell className="old">{show(c.from)}</TableCell><TableCell className="arrow">→</TableCell><TableCell className="new">{show(c.to)}</TableCell></TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     );
   }
   if (r.deleted) return <span className="muted">Deleted record: {brief(r.deleted)}</span>;
@@ -53,21 +53,21 @@ export function ChangeList({ r }: { r: Pick<AuditRow, 'changes' | 'created' | 'd
 /** Table of log rows, newest first. */
 export function HistoryTable({ rows, showRecord = false }: { rows: AuditRow[]; showRecord?: boolean }) {
   return (
-    <table className="history">
-      <thead><tr><th style={{ width: 140 }}>When</th><th style={{ width: 130 }}>By</th>{showRecord && <th>Record</th>}<th style={{ width: 140 }}>Action</th><th>Changes (old → new)</th></tr></thead>
-      <tbody>
+    <Table className="history">
+      <TableHeader><TableRow><TableHead style={{ width: 140 }}>When</TableHead><TableHead style={{ width: 130 }}>By</TableHead>{showRecord && <TableHead>Record</TableHead>}<TableHead style={{ width: 140 }}>Action</TableHead><TableHead>Changes (old → new)</TableHead></TableRow></TableHeader>
+      <TableBody>
         {rows.map((r) => (
-          <tr key={r.id}>
-            <td className="nowrap">{fmt.dateTime(r.at)}</td>
-            <td>{r.by}</td>
-            {showRecord && <td><div>{r.record}</div><div className="muted small">{r.entityLabel}</div></td>}
-            <td><b>{actionLabel(r.action)}</b></td>
-            <td><ChangeList r={r} /></td>
-          </tr>
+          <TableRow key={r.id}>
+            <TableCell className="nowrap">{fmt.dateTime(r.at)}</TableCell>
+            <TableCell>{r.by}</TableCell>
+            {showRecord && <TableCell><div>{r.record}</div><div className="muted small">{r.entityLabel}</div></TableCell>}
+            <TableCell><b>{actionLabel(r.action)}</b></TableCell>
+            <TableCell><ChangeList r={r} /></TableCell>
+          </TableRow>
         ))}
-        {!rows.length && <tr><td colSpan={showRecord ? 5 : 4} className="muted">No history yet</td></tr>}
-      </tbody>
-    </table>
+        {!rows.length && <TableRow><TableCell colSpan={showRecord ? 5 : 4} className="muted">No history yet</TableCell></TableRow>}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -85,19 +85,19 @@ export default function HistoryButton({ entity, id, title, label = 'History' }: 
   if (!canSeeHistory(entity)) return null;
   return (
     <>
-      <button type="button" className="link" onClick={() => setOpen(true)}>{label}</button>
+      <Button type="button" variant="link" onClick={() => setOpen(true)}>{label}</Button>
       {open && (
         <div className="modal-back" onClick={() => setOpen(false)}>
-          <div className="panel modal" role="dialog" aria-label="History" onClick={(e) => e.stopPropagation()}>
+          <Card className="modal" role="dialog" aria-label="History" onClick={(e) => e.stopPropagation()}>
             <div className="row" style={{ marginBottom: 6 }}>
               <h2 style={{ margin: 0 }}>History · {title ?? data?.entityLabel ?? entity}</h2>
               <div className="spacer" />
-              <button type="button" onClick={() => setOpen(false)}>Close</button>
+              <Button type="button" onClick={() => setOpen(false)}>Close</Button>
             </div>
-            {error && <div className="error">{error}</div>}
+            {error && <Alert variant="error">{error}</Alert>}
             {loading && !data && <p className="muted">Loading…</p>}
             {data && <HistoryTable rows={data.rows} />}
-          </div>
+          </Card>
         </div>
       )}
     </>

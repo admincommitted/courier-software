@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { session } from '@/lib/api';
 import { cachedWork, flush, loadWork, queue, withQueued } from '@/lib/field';
+import { Button } from '@/components/ui';
 
 interface FieldCtx {
   work: any | null;
@@ -101,7 +102,7 @@ export default function FieldShell({ title, back, children }: { title: string; b
       <header className="f-top">
         {back ? <Link href={back} className="f-back" aria-label="Back">‹</Link> : <span className="f-logo">CC</span>}
         <div className="f-title">{title}</div>
-        <button className="f-refresh" onClick={() => void f.refresh()} disabled={f.busy} aria-label="Refresh">{f.busy ? '…' : '↻'}</button>
+        <Button className="f-refresh" onClick={() => void f.refresh()} disabled={f.busy} aria-label="Refresh">{f.busy ? '…' : '↻'}</Button>
       </header>
       {!f.online && <div className="f-banner off">No network. You can keep working; results are saved on the phone.</div>}
       {f.pending > 0 && <div className="f-banner wait">{f.pending} result{f.pending > 1 ? 's' : ''} saved on phone, will send when network is back.</div>}

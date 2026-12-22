@@ -1,0 +1,105 @@
+/*
+ * Base look: elements (inputs, buttons, tables, headings) and the classes the components in components/ui replace
+ * (.panel, .badge, .error, .notice, a.button, a.btn, .tabs). Loaded in @layer base, so:
+ *   - Tailwind classes of the components win over these (they carry the same values),
+ *   - the page styles in app.css (not in a layer) still win over both, as before.
+ */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1c2430;
+  --muted: #667085;
+  --line: #e3e6eb;
+  --brand: #0f5c8c;
+  --brand-ink: #ffffff;
+  --ok: #1a7f4b;
+  --warn: #a15c00;
+  --bad: #b42318;
+  --radius: 6px;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 20px; margin: 0 0 16px; font-weight: 600; }
+h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+input, select, textarea { font: inherit; color: var(--text); padding: 7px 9px; border: 1px solid #cfd4dc; border-radius: var(--radius); background: #fff; min-width: 0; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #9cc8e8; border-color: var(--brand); }
+button { font: inherit; padding: 7px 14px; border-radius: var(--radius); border: 1px solid #cfd4dc; background: #fff; cursor: pointer; }
+button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+button.danger { color: var(--bad); border-color: #f0c2bd; }
+button:disabled { opacity: .55; cursor: default; }
+button.link { border: 0; background: none; color: var(--brand); padding: 0; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafbfc; }
+td.r, th.r { text-align: right; }
+tr:hover td { background: #fafcff; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #eef1f5; color: #344054; }
+.badge.DELIVERED, .badge.PICKED, .badge.RECEIVED { background: #e3f4ea; color: var(--ok); }
+.badge.CANCELLED, .badge.RTO, .badge.UNDELIVERED, .badge.FAILED { background: #fde8e6; color: var(--bad); }
+.badge.ON_HOLD { background: #fff1dc; color: var(--warn); }
+.badge.IN_TRANSIT, .badge.OUT_FOR_DELIVERY, .badge.MANIFESTED, .badge.DISPATCHED { background: #e4f0fa; color: var(--brand); }
+
+.error { color: var(--bad); background: #fdf0ef; border: 1px solid #f5c9c4; padding: 8px 12px; border-radius: var(--radius); margin-bottom: 12px; }
+.notice { color: #0b4a6f; background: #eaf4fb; border: 1px solid #c3dff2; padding: 8px 12px; border-radius: var(--radius); margin-bottom: 12px; }
+.badge.MATCHED, .badge.ACTIVE { background: #e3f4ea; color: var(--ok); }
+.badge.HIGHER, .badge.NOT_FOUND, .badge.DUPLICATE { background: #fde8e6; color: var(--bad); }
+.badge.LOWER, .badge.NO_COST { background: #fff1dc; color: var(--warn); }
+.badge.CREDIT_NOTE, .badge.RECEIPT, .badge.PAYMENT { background: #e3f4ea; color: var(--ok); }
+.badge.INVOICE, .badge.BILL, .badge.DEBIT_NOTE { background: #e4f0fa; color: var(--brand); }
+tfoot td { font-weight: 600; background: #fafbfc; }
+/* Colourful headings */
+h1 { color: #0b3b5c; display: flex; align-items: center; gap: 10px; }
+h1::before { content: ''; flex: none; width: 5px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, #18a7a0, #0f5c8c); }
+h2 { color: var(--brand); display: flex; align-items: center; gap: 8px; }
+h2::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #18a7a0; }
+th { background: #eaf3fa; color: #0b4a73; border-bottom: 2px solid #cfe3f2; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+a.button { display: inline-block; padding: 7px 14px; border-radius: var(--radius); border: 1px solid #cfd4dc; background: #fff; color: var(--text); }
+a.button:hover { text-decoration: none; background: #f6f9fc; }
+.badge.OPEN, .badge.NEW, .badge.TODO { background: #e4f0fa; color: var(--brand); }
+.badge.IN_PROGRESS, .badge.CONTACTED, .badge.QUOTED, .badge.NEGOTIATION { background: #efe9fb; color: #5b3fb0; }
+.badge.WAITING_CUSTOMER { background: #fff1dc; color: var(--warn); }
+.badge.RESOLVED, .badge.WON, .badge.DONE { background: #e3f4ea; color: var(--ok); }
+.badge.CLOSED { background: #eef1f5; color: #344054; }
+.badge.LOST { background: #fde8e6; color: var(--bad); }
+.badge.URGENT { background: #b42318; color: #fff; }
+.badge.HIGH { background: #fde8e6; color: var(--bad); }
+.badge.MEDIUM { background: #fff1dc; color: var(--warn); }
+.badge.LOW { background: #eef1f5; color: #344054; }
+a.button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+a.btn { display: inline-block; padding: 7px 14px; border-radius: var(--radius); border: 1px solid #cfd4dc; background: #fff; color: var(--text); }
+a.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+a.btn:hover { text-decoration: none; filter: brightness(.97); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+.tabs a { padding: 8px 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.tabs a:hover { color: var(--brand); text-decoration: none; }
+.tabs a.on { color: var(--brand); border-bottom-color: #18a7a0; }
+.badge.SENT { background: #e3f4ea; color: var(--ok); }
+.badge.QUEUED { background: #eaf2fb; color: #0f5c8c; }
+.badge.SKIPPED { background: #fff1dc; color: var(--warn); }
+.badge.READY { background: #e4f0fa; color: var(--brand); }
+.badge.FILED { background: #efe9fb; color: #5b3fa3; }
+.badge.CLEARED { background: #e3f4ea; color: var(--ok); }
+.badge.HELD { background: #fff1dc; color: var(--warn); }
+.badge.DRAFT { background: #f2f4f7; color: #667085; }
+.badge.PENDING { background: #fff1dc; color: var(--warn); }
+.badge.SHORT { background: #fde8e6; color: var(--bad); }
+.badge.W-RECHARGE { background: #e3f4ea; color: var(--ok); }
+.badge.W-DEBIT { background: #e4f0fa; color: var(--brand); }
+.badge.W-REFUND { background: #f1ecff; color: #5b3fc0; }
+.badge.W-ADJUST { background: #fff1dc; color: var(--warn); }
+.badge.LOW { background: #fde8e6; color: var(--bad); }
+.badge.PAID { background: #e3f4ea; color: var(--ok); }
+.badge.CREATED { background: #eef1f5; color: #344054; }
+.notice.warn { color: #7a4b00; background: #fff6e5; border-color: #f3d9a4; }
+a.button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.badge.SUBMITTED { background: #e8f0fb; color: #2b5d9b; }
+.badge.PARTIAL { background: #fff1dc; color: var(--warn); }

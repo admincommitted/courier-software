@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction } from '@/components/ui';
+import { Alert, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction } from '@/components/ui';
 import { api, openFile } from '@/lib/api';
 
 export default function BulkImport() {
@@ -24,33 +24,33 @@ export default function BulkImport() {
   return (
     <Shell title="Bulk import">
       <h1>Bulk AWB import</h1>
-      <div className="panel">
-        <p>Upload a CSV with one AWB per row. <button className="link" onClick={() => act.run(() => openFile('/shipments/import/template', 'awb-import-template.csv'))}>Download the template</button> (Excel: Save As → CSV UTF-8). Leave <code>awb_no</code> blank to auto-number. Rates are applied from the contracts, same as a manual booking.</p>
+      <Card>
+        <p>Upload a CSV with one AWB per row. <Button variant="link" onClick={() => act.run(() => openFile('/shipments/import/template', 'awb-import-template.csv'))}>Download the template</Button> (Excel: Save As → CSV UTF-8). Leave <code>awb_no</code> blank to auto-number. Rates are applied from the contracts, same as a manual booking.</p>
         <div className="row">
-          <label>CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} /></label>
-          <button disabled={!csv || act.busy} onClick={() => run(true)}>Check only</button>
-          <button className="primary" disabled={!csv || act.busy} onClick={() => run(false)}>{act.busy ? 'Working…' : 'Import'}</button>
+          <Label>CSV file<Input type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} /></Label>
+          <Button disabled={!csv || act.busy} onClick={() => run(true)}>Check only</Button>
+          <Button variant="primary" disabled={!csv || act.busy} onClick={() => run(false)}>{act.busy ? 'Working…' : 'Import'}</Button>
           {fileName && <span className="muted">{fileName}</span>}
         </div>
-      </div>
+      </Card>
       <ErrorBox error={act.error} />
       {res && (
-        <div className="panel">
+        <Card>
           <h2>{res.dryRun ? 'Check result' : 'Imported'}: {res.ok} OK, {res.failed} with errors (of {res.total})</h2>
-          {res.dryRun && res.failed === 0 && <div className="notice">All rows look fine. Click Import to book them.</div>}
-          <table>
-            <thead><tr><th>Row</th><th>Result</th><th>AWB / error</th></tr></thead>
-            <tbody>
+          {res.dryRun && res.failed === 0 && <Alert>All rows look fine. Click Import to book them.</Alert>}
+          <Table>
+            <TableHeader><TableRow><TableHead>Row</TableHead><TableHead>Result</TableHead><TableHead>AWB / error</TableHead></TableRow></TableHeader>
+            <TableBody>
               {res.results.map((r: any) => (
-                <tr key={r.row}>
-                  <td>{r.row}</td>
-                  <td>{r.ok ? 'OK' : <span style={{ color: 'var(--bad)' }}>Error</span>}</td>
-                  <td>{r.ok ? (r.awbNo && !res.dryRun ? <Link href={`/shipments/${r.awbNo}`}>{r.awbNo}</Link> : r.awbNo ?? 'auto number') : r.error}</td>
-                </tr>
+                <TableRow key={r.row}>
+                  <TableCell>{r.row}</TableCell>
+                  <TableCell>{r.ok ? 'OK' : <span style={{ color: 'var(--bad)' }}>Error</span>}</TableCell>
+                  <TableCell>{r.ok ? (r.awbNo && !res.dryRun ? <Link href={`/shipments/${r.awbNo}`}>{r.awbNo}</Link> : r.awbNo ?? 'auto number') : r.error}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </Shell>
   );

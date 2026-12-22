@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const FLAGS = [
@@ -53,53 +53,53 @@ export default function Charges() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Charge master</h1>
         <div className="spacer" />
-        {canAdd && <button onClick={defaults}>Add common charges</button>}
+        {canAdd && <Button onClick={defaults}>Add common charges</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {(canAdd || (canEdit && editId)) && (
         <form className="panel" onSubmit={save}>
           <h2>{editId ? `Edit ${f.code}` : 'New charge'}</h2>
           <div className="grid4">
-            <label>Code<input required maxLength={20} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></label>
-            <label>Name<input required maxLength={100} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label>Basis<select value={f.basis} onChange={(e) => setF({ ...f, basis: e.target.value })}>{Object.entries(BASIS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-            <label>Default amount<input type="number" min={0} step="0.01" value={f.defaultAmount} onChange={(e) => setF({ ...f, defaultAmount: e.target.value })} /></label>
-            <label>SAC<input maxLength={10} value={f.sac} onChange={(e) => setF({ ...f, sac: e.target.value })} /></label>
+            <Label>Code<Input required maxLength={20} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Label>
+            <Label>Name<Input required maxLength={100} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Label>
+            <Label>Basis<NativeSelect value={f.basis} onChange={(e) => setF({ ...f, basis: e.target.value })}>{Object.entries(BASIS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
+            <Label>Default amount<Input type="number" min={0} step="0.01" value={f.defaultAmount} onChange={(e) => setF({ ...f, defaultAmount: e.target.value })} /></Label>
+            <Label>SAC<Input maxLength={10} value={f.sac} onChange={(e) => setF({ ...f, sac: e.target.value })} /></Label>
           </div>
           <div className="checks" style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '4px 12px' }}>
             {FLAGS.map(([k, l]) => (
-              <label key={k} className="check"><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{l}</label>
+              <Label key={k} className="check"><Input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{l}</Label>
             ))}
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             <div className="spacer" />
-            {editId && <button type="button" onClick={() => { setEditId(null); setF(blank); }}>Cancel</button>}
-            <button className="primary" disabled={act.busy}>{editId ? 'Save' : 'Add charge'}</button>
+            {editId && <Button type="button" onClick={() => { setEditId(null); setF(blank); }}>Cancel</Button>}
+            <Button type="submit" variant="primary" disabled={act.busy}>{editId ? 'Save' : 'Add charge'}</Button>
           </div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder="Search code or name" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} />
+          <Input placeholder="Search code or name" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} />
           <span className="muted">{rows.length} charges</span>
         </div>
-        <table>
-          <thead><tr><th>Code</th><th>Name</th><th>Basis</th><th className="r">Default</th><th>SAC</th><th>FSC sale / buy</th><th>GST</th><th>Manual</th><th>Default</th><th>In invoice</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Basis</TableHead><TableHead className="r">Default</TableHead><TableHead>SAC</TableHead><TableHead>FSC sale / buy</TableHead><TableHead>GST</TableHead><TableHead>Manual</TableHead><TableHead>Default</TableHead><TableHead>In invoice</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {rows.map((c) => (
-              <tr key={c.id} className={c.active ? '' : 'muted'}>
-                <td><b>{c.code}</b></td><td>{c.name}</td><td>{BASIS[c.basis] ?? c.basis}</td><td className="r">{fmt.money(c.defaultAmount)}</td>
-                <td>{c.sac ?? '–'}</td><td>{c.applyFsc ? 'Yes' : '–'} / {c.applyFscPurchase ? 'Yes' : '–'}</td><td>{c.taxable ? 'Yes' : 'Outside GST'}</td>
-                <td>{c.isManual ? 'Yes' : '–'}</td><td>{c.isDefault ? 'Yes' : '–'}</td><td>{c.hideInInvoice ? 'Hidden' : 'Shown'}</td><td>{c.active ? 'Active' : 'Off'}</td>
-                <td>
-                  {canEdit && <button className="link" onClick={() => { setEditId(c.id); setF({ ...blank, ...Object.fromEntries(FLAGS.map(([k]) => [k, c[k]])), code: c.code, name: c.name, basis: c.basis, defaultAmount: String(c.defaultAmount), sac: c.sac ?? '' }); window.scrollTo(0, 0); }}>Edit</button>}
-                  {canEdit && <> · <button className="link" onClick={() => toggle(c)}>{c.active ? 'Switch off' : 'Switch on'}</button></>}
-                </td>
-              </tr>
+              <TableRow key={c.id} className={c.active ? '' : 'muted'}>
+                <TableCell><b>{c.code}</b></TableCell><TableCell>{c.name}</TableCell><TableCell>{BASIS[c.basis] ?? c.basis}</TableCell><TableCell className="r">{fmt.money(c.defaultAmount)}</TableCell>
+                <TableCell>{c.sac ?? '–'}</TableCell><TableCell>{c.applyFsc ? 'Yes' : '–'} / {c.applyFscPurchase ? 'Yes' : '–'}</TableCell><TableCell>{c.taxable ? 'Yes' : 'Outside GST'}</TableCell>
+                <TableCell>{c.isManual ? 'Yes' : '–'}</TableCell><TableCell>{c.isDefault ? 'Yes' : '–'}</TableCell><TableCell>{c.hideInInvoice ? 'Hidden' : 'Shown'}</TableCell><TableCell>{c.active ? 'Active' : 'Off'}</TableCell>
+                <TableCell>
+                  {canEdit && <Button variant="link" onClick={() => { setEditId(c.id); setF({ ...blank, ...Object.fromEntries(FLAGS.map(([k]) => [k, c[k]])), code: c.code, name: c.name, basis: c.basis, defaultAmount: String(c.defaultAmount), sac: c.sac ?? '' }); window.scrollTo(0, 0); }}>Edit</Button>}
+                  {canEdit && <> · <Button variant="link" onClick={() => toggle(c)}>{c.active ? 'Switch off' : 'Switch on'}</Button></>}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

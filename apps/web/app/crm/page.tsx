@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Shell from '@/components/Shell';
-import { ErrorBox, useApi } from '@/components/ui';
+import { Card, ErrorBox, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { fmt } from '@/lib/api';
 
 const STAGES = ['NEW', 'CONTACTED', 'QUOTED', 'NEGOTIATION'];
@@ -29,39 +29,39 @@ export default function CrmDashboard() {
             <Link href="/tasks" className="panel tile ON_HOLD"><div className="muted">Tasks overdue</div><div className="stat">{s.tasks.overdue}</div></Link>
           </div>
           <div className="grid2">
-            <div className="panel">
+            <Card>
               <h2>Sales pipeline</h2>
               <div className="pipeline">
                 {STAGES.map((k) => <Link key={k} href={`/inquiries?status=${k}`}><div><b>{s.inquiries.byStage[k]}</b>{k.charAt(0) + k.slice(1).toLowerCase()}</div></Link>)}
               </div>
               <p>Expected business in pipeline: <b>₹ {fmt.money(s.inquiries.pipelineValue)}</b> / month</p>
               <p className="muted">Last 90 days: {s.inquiries.won90} won, {s.inquiries.lost90} lost{s.inquiries.conversionRate90 !== null ? ` · ${s.inquiries.conversionRate90}% conversion` : ''}</p>
-            </div>
-            <div className="panel">
+            </Card>
+            <Card>
               <h2>Complaints by type (30 days)</h2>
               <div className="bars">
                 {cats.length ? cats.sort((a, b) => b[1] - a[1]).map(([k, n]) => (
                   <div key={k}><span>{k.replace(/_/g, ' ')}</span><span className="bar" style={{ width: `${(n / max) * 100}%` }} /><b>{n}</b></div>
                 )) : <p className="muted">No complaints in the last 30 days.</p>}
               </div>
-            </div>
+            </Card>
           </div>
-          <div className="panel">
+          <Card>
             <h2>My follow-ups today</h2>
-            <table>
-              <thead><tr><th>Time</th><th>Mode</th><th>About</th><th>Phone</th><th>Purpose</th></tr></thead>
-              <tbody>
+            <Table>
+              <TableHeader><TableRow><TableHead>Time</TableHead><TableHead>Mode</TableHead><TableHead>About</TableHead><TableHead>Phone</TableHead><TableHead>Purpose</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {today.data?.map((f) => (
-                  <tr key={f.id}>
-                    <td>{new Date(f.dueAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td><td>{f.mode}</td>
-                    <td>{f.inquiry ? <Link href={`/inquiries/${f.inquiry.id}`}>{f.inquiry.companyName}</Link> : f.ticket ? <Link href={`/tickets/${f.ticket.id}`}>{f.ticket.ticketNo}</Link> : f.customer?.name}</td>
-                    <td>{f.inquiry?.phone ?? f.customer?.phone}</td><td>{f.purpose}</td>
-                  </tr>
+                  <TableRow key={f.id}>
+                    <TableCell>{new Date(f.dueAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</TableCell><TableCell>{f.mode}</TableCell>
+                    <TableCell>{f.inquiry ? <Link href={`/inquiries/${f.inquiry.id}`}>{f.inquiry.companyName}</Link> : f.ticket ? <Link href={`/tickets/${f.ticket.id}`}>{f.ticket.ticketNo}</Link> : f.customer?.name}</TableCell>
+                    <TableCell>{f.inquiry?.phone ?? f.customer?.phone}</TableCell><TableCell>{f.purpose}</TableCell>
+                  </TableRow>
                 ))}
-                {!today.data?.length && <tr><td colSpan={5} className="muted">Nothing planned for today.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+                {!today.data?.length && <TableRow><TableCell colSpan={5} className="muted">Nothing planned for today.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </Card>
         </>
       )}
     </Shell>

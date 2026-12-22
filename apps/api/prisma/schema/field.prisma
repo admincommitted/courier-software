@@ -1,0 +1,37 @@
+model FieldCash {
+  id         String        @id @default(cuid())
+  // Id made by the phone, so an entry re-sent after a network drop is saved once.
+  clientRef  String        @unique
+  userId     String
+  kind       String // enum FieldCashKind
+  mode       String        @default("CASH") // enum FieldCashMode
+  amount     Decimal       @db.Decimal(12, 2)
+  awbNo      String?       @db.NVarChar(Max)
+  pickupId   String?       @db.NVarChar(Max)
+  drsItemId  String?       @db.NVarChar(Max)
+  note       String?       @db.NVarChar(Max)
+  handoverId String?
+  handover   CashHandover? @relation(fields: [handoverId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt  DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([handoverId])
+}
+
+model CashHandover {
+  id           String      @id @default(cuid())
+  handoverNo   String      @unique
+  userId       String
+  amount       Decimal     @db.Decimal(12, 2)
+  // PENDING until someone in the office counts it; SHORT when less was received.
+  status       String      @default("PENDING") // PENDING | RECEIVED | SHORT
+  receivedAmt  Decimal?    @db.Decimal(12, 2)
+  receivedById String?     @db.NVarChar(Max)
+  receivedAt   DateTime?
+  remarks      String?     @db.NVarChar(Max)
+  createdAt    DateTime    @default(now())
+  entries      FieldCash[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}

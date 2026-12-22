@@ -4,7 +4,7 @@ import { useState } from 'react';
 import PermissionMatrix, { Catalog } from '@/components/PermissionMatrix';
 import Shell from '@/components/Shell';
 import UsersTabs from '@/components/UsersTabs';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 /** Roles with the same Create / Update / View / Delete / History / Export / Import matrix as ITD. */
@@ -32,23 +32,23 @@ export default function Roles() {
       <UsersTabs />
       <ErrorBox error={act.error || roles.error} />
       <div className="fr" style={{ gridTemplateColumns: '260px 1fr' }}>
-        <div className="panel">
-          <table className="dense">
-            <thead><tr><th>Role</th><th className="r">Users</th></tr></thead>
-            <tbody>{roles.data?.map((r) => <tr key={r.id} className={sel?.id === r.id ? 'sel' : ''} onClick={() => open(r)} style={{ cursor: 'pointer' }}><td>{r.name}</td><td className="r">{r._count.users}</td></tr>)}</tbody>
-          </table>
-          {can('roles:create') && <div className="row" style={{ marginTop: 10 }}><input placeholder="New role name" value={newName} onChange={(e) => setNewName(e.target.value)} style={{ flex: 1 }} /><button disabled={!newName.trim()} onClick={create}>Add</button></div>}
-        </div>
-        <div className="panel" style={{ minWidth: 0 }}>
+        <Card>
+          <Table className="dense">
+            <TableHeader><TableRow><TableHead>Role</TableHead><TableHead className="r">Users</TableHead></TableRow></TableHeader>
+            <TableBody>{roles.data?.map((r) => <TableRow key={r.id} className={sel?.id === r.id ? 'sel' : ''} onClick={() => open(r)} style={{ cursor: 'pointer' }}><TableCell>{r.name}</TableCell><TableCell className="r">{r._count.users}</TableCell></TableRow>)}</TableBody>
+          </Table>
+          {can('roles:create') && <div className="row" style={{ marginTop: 10 }}><Input placeholder="New role name" value={newName} onChange={(e) => setNewName(e.target.value)} style={{ flex: 1 }} /><Button disabled={!newName.trim()} onClick={create}>Add</Button></div>}
+        </Card>
+        <Card style={{ minWidth: 0 }}>
           {!sel && <span className="muted">Pick a role to see or change its rights.</span>}
           {sel && catalog.data && (
             <>
               <div className="row" style={{ marginBottom: 8 }}><h2 style={{ margin: 0 }}>{sel.name}</h2>{sel.description && <span className="muted">{sel.description}</span>}<div className="spacer" />{msg && <span className="ok">{msg}</span>}
-                {can('roles:update') && sel.name !== 'Superadmin' && <button className="primary" disabled={act.busy} onClick={save}>Save rights</button>}</div>
+                {can('roles:update') && sel.name !== 'Superadmin' && <Button variant="primary" disabled={act.busy} onClick={save}>Save rights</Button>}</div>
               <PermissionMatrix catalog={catalog.data} base={list} mode="role" disabled={!can('roles:update') || sel.name === 'Superadmin'} onChange={(v) => setList(v.list ?? list)} />
             </>
           )}
-        </div>
+        </Card>
       </div>
     </Shell>
   );

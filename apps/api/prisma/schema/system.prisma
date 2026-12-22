@@ -1,0 +1,27 @@
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?  @db.NVarChar(Max)
+  entity    String
+  entityId  String
+  action    String   @db.NVarChar(Max)
+  data      String?  @db.NVarChar(Max)
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
+
+/// Saved custom report (ITD Report Master): chosen columns + filter switches, who may run it.
+model SavedReport {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  columns     String   @db.NVarChar(Max) // string[] of column keys, in order
+  filters     String   @default("{}") @db.NVarChar(Max) // switches: { unbilled: true, undelivered: true ... }
+  roles       String   @default("[]") @db.NVarChar(Max) // role names allowed to run it; [] = everyone with reports:view
+  portal      Boolean  @default(false) // customers can run it on the portal (own AWBs, no cost columns)
+  active      Boolean  @default(true)
+  // ITD extras: { fixedColumns: [{ name, value }] } (constant columns at the end of the export)
+  settings    String   @default("{}") @db.NVarChar(Max)
+  createdById String?  @db.NVarChar(Max)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

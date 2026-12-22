@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import FieldShell, { useField } from '@/components/FieldShell';
 import { addressLine, compressPhoto, DELIVERY_FAIL_REASONS, inr, mapsUrl, queue, queueCash, RELATIONS, telUrl, toPayAmount } from '@/lib/field';
+import { Button, Input, Label } from '@/components/ui';
 
 export default function FieldDelivery() {
   const { id } = useParams<{ id: string }>();
@@ -72,8 +73,8 @@ export default function FieldDelivery() {
     <div className="f-cash">
       <div className="f-row"><b>Freight collected</b><span className="f-small">Due {inr(due)}</span></div>
       <div className="f-row" style={{ gap: 8, marginTop: 6 }}>
-        <input inputMode="decimal" value={cashAmt} onChange={(e) => setCashAmt(e.target.value.replace(/[^\d.]/g, ''))} aria-label="Amount collected" placeholder={String(due)} style={{ flex: 1 }} />
-        <div className="f-chips" style={{ margin: 0 }}>{(['CASH', 'UPI'] as const).map((m) => <button key={m} type="button" className={`f-chip ${cashMode === m ? 'on' : ''}`} onClick={() => setCashMode(m)}>{m === 'CASH' ? 'Cash' : 'UPI'}</button>)}</div>
+        <Input inputMode="decimal" value={cashAmt} onChange={(e) => setCashAmt(e.target.value.replace(/[^\d.]/g, ''))} aria-label="Amount collected" placeholder={String(due)} style={{ flex: 1 }} />
+        <div className="f-chips" style={{ margin: 0 }}>{(['CASH', 'UPI'] as const).map((m) => <Button key={m} type="button" className={`f-chip ${cashMode === m ? 'on' : ''}`} onClick={() => setCashMode(m)}>{m === 'CASH' ? 'Cash' : 'UPI'}</Button>)}</div>
       </div>
       {cashMode === 'UPI' && <div className="f-small">UPI goes straight to the company account; nothing to hand over.</div>}
     </div>
@@ -82,7 +83,7 @@ export default function FieldDelivery() {
   const photoInput = (
     <div className="f-photo">
       {photo ? <img src={photo} alt="POD" /> : <span className="f-muted">Photo of signed copy / parcel with receiver</span>}
-      <label className="f-btn">{photo ? 'Retake' : '📷 Take POD photo'}<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pickPhoto(e.target.files?.[0])} /></label>
+      <Label className="f-btn">{photo ? 'Retake' : '📷 Take POD photo'}<Input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void pickPhoto(e.target.files?.[0])} /></Label>
     </div>
   );
 
@@ -114,7 +115,7 @@ export default function FieldDelivery() {
           <b className="f-cod">Cash entry missing</b>
           {cashInput}
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn ok" onClick={save}>Save amount</button></div>
+          <div className="f-actions"><Button className="f-btn ok" onClick={save}>Save amount</Button></div>
         </div>
       )}
 
@@ -123,36 +124,36 @@ export default function FieldDelivery() {
           <b>POD photo missing</b>
           {photoInput}
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn ok" disabled={!photo} onClick={save}>Upload photo</button></div>
+          <div className="f-actions"><Button className="f-btn ok" disabled={!photo} onClick={save}>Upload photo</Button></div>
         </div>
       )}
 
       {open && !msg && !mode && (
         <div className="f-big-actions">
-          <button className="f-btn ok big" onClick={() => { setMode('delivered'); setReceiver(c.name ?? ''); if (toPay) setCashAmt(due.toFixed(2)); }}>Delivered</button>
-          <button className="f-btn bad big" onClick={() => setMode('failed')}>Not delivered</button>
+          <Button className="f-btn ok big" onClick={() => { setMode('delivered'); setReceiver(c.name ?? ''); if (toPay) setCashAmt(due.toFixed(2)); }}>Delivered</Button>
+          <Button className="f-btn bad big" onClick={() => setMode('failed')}>Not delivered</Button>
         </div>
       )}
 
       {open && !msg && mode === 'delivered' && (
         <div className="f-card static">
-          <label>Received by<input value={receiver} onChange={(e) => setReceiver(e.target.value)} /></label>
-          {it.otpRequired && <label>Delivery OTP (ask the receiver)<input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} /></label>}
-          {it.codDue && <label className="inline-check"><input type="checkbox" checked={codOk} onChange={(e) => setCodOk(e.target.checked)} /> COD received: {inr(Number(it.codDue))}</label>}
-          <div className="f-chips" style={{ marginTop: 8 }}>{RELATIONS.map((r) => <button key={r} type="button" className={`f-chip ${relation === r ? 'on' : ''}`} onClick={() => setRelation(r)}>{r}</button>)}</div>
+          <Label>Received by<Input value={receiver} onChange={(e) => setReceiver(e.target.value)} /></Label>
+          {it.otpRequired && <Label>Delivery OTP (ask the receiver)<Input inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} /></Label>}
+          {it.codDue && <Label className="inline-check"><Input type="checkbox" checked={codOk} onChange={(e) => setCodOk(e.target.checked)} /> COD received: {inr(Number(it.codDue))}</Label>}
+          <div className="f-chips" style={{ marginTop: 8 }}>{RELATIONS.map((r) => <Button key={r} type="button" className={`f-chip ${relation === r ? 'on' : ''}`} onClick={() => setRelation(r)}>{r}</Button>)}</div>
           {toPay && cashInput}
           {f.work.canUploadPod && photoInput}
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn" onClick={() => setMode(null)}>Back</button><button className="f-btn ok" onClick={save}>Save delivery</button></div>
+          <div className="f-actions"><Button className="f-btn" onClick={() => setMode(null)}>Back</Button><Button className="f-btn ok" onClick={save}>Save delivery</Button></div>
         </div>
       )}
 
       {open && !msg && mode === 'failed' && (
         <div className="f-card static">
-          <div className="f-chips">{DELIVERY_FAIL_REASONS.map((r) => <button key={r} type="button" className={`f-chip ${reason === r ? 'on' : ''}`} onClick={() => setReason(r)}>{r}</button>)}</div>
-          <label style={{ marginTop: 10 }}>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or type the reason" /></label>
+          <div className="f-chips">{DELIVERY_FAIL_REASONS.map((r) => <Button key={r} type="button" className={`f-chip ${reason === r ? 'on' : ''}`} onClick={() => setReason(r)}>{r}</Button>)}</div>
+          <Label style={{ marginTop: 10 }}>Reason<Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or type the reason" /></Label>
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn" onClick={() => setMode(null)}>Back</button><button className="f-btn bad" onClick={save}>Save</button></div>
+          <div className="f-actions"><Button className="f-btn" onClick={() => setMode(null)}>Back</Button><Button className="f-btn bad" onClick={save}>Save</Button></div>
         </div>
       )}
     </FieldShell>

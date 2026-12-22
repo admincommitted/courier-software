@@ -11,7 +11,7 @@ import SettingsForm, { Group } from '@/components/SettingsForm';
 import HistoryButton from '@/components/History';
 import Shell from '@/components/Shell';
 import SwitchGrid from '@/components/SwitchGrid';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 /** ITD Customer master form, split into the same tabs: general, contacts & billing, booking rules, portal, rates, alerts, logins. */
@@ -176,36 +176,36 @@ export default function CustomerForm() {
       </div>
       <ErrorBox error={form.error} />
       <div className="tabs-inline">
-        {TABS.map((t) => <button key={t} type="button" className={tab === t ? 'on' : ''} disabled={!id && t !== 'General'} onClick={() => setTab(t)}>{t}</button>)}
+        {TABS.map((t) => <Button key={t} type="button" className={tab === t ? 'on' : ''} disabled={!id && t !== 'General'} onClick={() => setTab(t)}>{t}</Button>)}
       </div>
       {tab === 'General' && (
-        <div className="panel compact">
+        <Card className="compact">
           <form className="sf" onSubmit={saveBasic}>
             <fieldset disabled={!edit}>
               <legend>Basic details</legend>
               <div className="form-grid">
                 {BASIC.map(([k, label]) => (
-                  <label key={k}>{label}<input type={k === 'lutValidTill' ? 'date' : k === 'creditLimit' ? 'number' : 'text'} value={k === 'lutValidTill' ? (f[k] ?? '').slice(0, 10) : (f[k] ?? '')} required={label.endsWith('*')} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+                  <Label key={k}>{label}<Input type={k === 'lutValidTill' ? 'date' : k === 'creditLimit' ? 'number' : 'text'} value={k === 'lutValidTill' ? (f[k] ?? '').slice(0, 10) : (f[k] ?? '')} required={label.endsWith('*')} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Label>
                 ))}
-                <label>Billing company<select value={f.billingCompanyId ?? ''} onChange={(e) => setF({ ...f, billingCompanyId: e.target.value })}><option value="">–</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-                <label>Status<select value={f.active === 'false' ? 'false' : 'true'} onChange={(e) => setF({ ...f, active: e.target.value })}><option value="true">Active</option><option value="false">Inactive</option></select></label>
+                <Label>Billing company<NativeSelect value={f.billingCompanyId ?? ''} onChange={(e) => setF({ ...f, billingCompanyId: e.target.value })}><option value="">–</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+                <Label>Status<NativeSelect value={f.active === 'false' ? 'false' : 'true'} onChange={(e) => setF({ ...f, active: e.target.value })}><option value="true">Active</option><option value="false">Inactive</option></NativeSelect></Label>
               </div>
             </fieldset>
             <ErrorBox error={act.error} />
-            {edit && <div className="row"><div className="spacer" /><button className="primary" disabled={act.busy}>{id ? 'Save basic details' : 'Create customer'}</button></div>}
+            {edit && <div className="row"><div className="spacer" /><Button type="submit" variant="primary" disabled={act.busy}>{id ? 'Save basic details' : 'Create customer'}</Button></div>}
           </form>
           {id && <SettingsForm groups={MAIN} value={form.data?.main ?? null} path={`/customers/${id}/form/main`} canEdit={can('customers:update')} />}
-        </div>
+        </Card>
       )}
-      {id && tab === 'Contacts & billing' && <div className="panel compact"><SettingsForm groups={PROFILE} value={form.data?.profile ?? null} path={`/customers/${id}/form/profile`} canEdit={can('customers:update')} /></div>}
-      {id && tab === 'Booking rules' && <div className="panel compact"><SettingsForm groups={BOOKING} value={form.data?.booking ?? null} path={`/customers/${id}/form/booking`} canEdit={can('customers:update')} /></div>}
-      {id && tab === 'Portal' && <><div className="panel compact"><SettingsForm groups={PORTAL} value={form.data?.portal ?? null} path={`/customers/${id}/form/portal`} canEdit={can('customers:update')} /></div><CustomerKyc id={id} /></>}
-      {id && tab === 'SMS / WhatsApp / email / other' && <div className="panel compact"><SwitchGrid kind="customer" value={form.data?.switches} canEdit={can('customers:update')} save={async (v) => { const r = await api(`/customers/${id}/form/switches`, { method: 'PUT', body: v }); await form.reload(); return r; }} /></div>}
+      {id && tab === 'Contacts & billing' && <Card className="compact"><SettingsForm groups={PROFILE} value={form.data?.profile ?? null} path={`/customers/${id}/form/profile`} canEdit={can('customers:update')} /></Card>}
+      {id && tab === 'Booking rules' && <Card className="compact"><SettingsForm groups={BOOKING} value={form.data?.booking ?? null} path={`/customers/${id}/form/booking`} canEdit={can('customers:update')} /></Card>}
+      {id && tab === 'Portal' && <><Card className="compact"><SettingsForm groups={PORTAL} value={form.data?.portal ?? null} path={`/customers/${id}/form/portal`} canEdit={can('customers:update')} /></Card><CustomerKyc id={id} /></>}
+      {id && tab === 'SMS / WhatsApp / email / other' && <Card className="compact"><SwitchGrid kind="customer" value={form.data?.switches} canEdit={can('customers:update')} save={async (v) => { const r = await api(`/customers/${id}/form/switches`, { method: 'PUT', body: v }); await form.reload(); return r; }} /></Card>}
       {id && tab === 'Options & schedules' && (
-        <div className="panel compact">
+        <Card className="compact">
           <SettingsForm groups={OPTIONS} value={form.data?.options ?? null} path={`/customers/${id}/form/options`} canEdit={can('customers:update')} />
           <SettingsForm groups={SCHEDULES} value={form.data?.schedules ?? null} path={`/customers/${id}/form/schedules`} canEdit={can('customers:update')} />
-        </div>
+        </Card>
       )}
       {id && customer && tab === 'Rates & charges' && <CustomerBilling customer={customer} onClose={() => setTab('General')} />}
       {id && customer && tab === 'Alerts' && <CustomerAlerts customer={customer} onClose={() => setTab('General')} />}

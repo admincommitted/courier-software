@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { ErrorBox, useAction } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, NativeSelect, Textarea, useAction } from '@/components/ui';
 import { api } from '@/lib/api';
 
 /** One input of a settings form. `options` makes a select; `multi` a list of checkboxes. */
@@ -56,31 +56,31 @@ export default function SettingsForm({ groups, value, path, canEdit, onSaved, me
           <div className="form-grid">
             {g.fields.map((x) => {
               const v = getIn(f, x.k);
-              if (x.type === 'bool') return <label key={x.k} className="sf-check"><input type="checkbox" checked={!!v} onChange={(e) => set(x.k, e.target.checked)} />{x.label}</label>;
+              if (x.type === 'bool') return <Label key={x.k} className="sf-check"><Input type="checkbox" checked={!!v} onChange={(e) => set(x.k, e.target.checked)} />{x.label}</Label>;
               if (x.multi) {
                 const arr: string[] = Array.isArray(v) ? v : [];
                 return (
                   <div key={x.k} className="sf-multi">
                     <span>{x.label}{x.hint && <small className="muted"> · {x.hint}</small>}</span>
-                    <div>{x.options?.map((o) => <label key={o.value} className="sf-check"><input type="checkbox" checked={arr.includes(o.value)} onChange={(e) => set(x.k, e.target.checked ? [...arr, o.value] : arr.filter((a) => a !== o.value))} />{o.label}</label>)}</div>
+                    <div>{x.options?.map((o) => <Label key={o.value} className="sf-check"><Input type="checkbox" checked={arr.includes(o.value)} onChange={(e) => set(x.k, e.target.checked ? [...arr, o.value] : arr.filter((a) => a !== o.value))} />{o.label}</Label>)}</div>
                   </div>
                 );
               }
               const common = { value: v ?? '', onChange: (e: any) => set(x.k, e.target.value) };
               return (
-                <label key={x.k} className={x.wide || x.type === 'textarea' ? 'sf-wide' : ''}>{x.label}
-                  {x.options ? <select {...common}><option value="">–</option>{x.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-                    : x.type === 'textarea' ? <textarea rows={2} {...common} />
-                    : <input type={x.type === 'number' ? 'number' : x.type === 'time' ? 'time' : 'text'} step={x.type === 'number' ? 'any' : undefined} {...common} />}
+                <Label key={x.k} className={x.wide || x.type === 'textarea' ? 'sf-wide' : ''}>{x.label}
+                  {x.options ? <NativeSelect {...common}><option value="">–</option>{x.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>
+                    : x.type === 'textarea' ? <Textarea rows={2} {...common} />
+                    : <Input type={x.type === 'number' ? 'number' : x.type === 'time' ? 'time' : 'text'} step={x.type === 'number' ? 'any' : undefined} {...common} />}
                   {x.hint && <small className="muted">{x.hint}</small>}
-                </label>
+                </Label>
               );
             })}
           </div>
         </fieldset>
       ))}
       <ErrorBox error={act.error} />
-      {canEdit && <div className="row"><div className="spacer" />{saved && <span className="ok">Saved</span>}<button className="primary" disabled={act.busy}>Save</button></div>}
+      {canEdit && <div className="row"><div className="spacer" />{saved && <span className="ok">Saved</span>}<Button variant="primary" type="submit" disabled={act.busy}>Save</Button></div>}
     </form>
   );
 }

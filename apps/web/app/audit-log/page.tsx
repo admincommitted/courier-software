@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { AuditRow, HistoryTable } from '@/components/History';
 import Shell from '@/components/Shell';
-import { ErrorBox, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, useApi } from '@/components/ui';
 import { openFile } from '@/lib/api';
 
 type Options = { entities: { value: string; label: string; count: number }[]; actions: string[]; users: { id: string; name: string }[] };
@@ -35,30 +35,30 @@ export default function AuditLog() {
       <ErrorBox error={list.error || opts.error} />
       <form className="panel filters" onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(f); }}>
         <div className="grid6">
-          <label>From<input type="date" value={f.from} onChange={set('from')} /></label>
-          <label>To<input type="date" value={f.to} onChange={set('to')} /></label>
-          <label>User<select value={f.userId} onChange={set('userId')}><option value="">All users</option>{opts.data?.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-          <label>Module<select value={f.entity} onChange={set('entity')}><option value="">All modules</option>{opts.data?.entities.map((e) => <option key={e.value} value={e.value}>{e.label} ({e.count})</option>)}</select></label>
-          <label>Action<select value={f.action} onChange={set('action')}><option value="">All actions</option>{opts.data?.actions.map((a) => <option key={a} value={a}>{a.replace(/[_-]/g, ' ')}</option>)}</select></label>
-          <label>AWB / code<input value={f.q} onChange={set('q')} placeholder="AWB no., customer code…" /></label>
+          <Label>From<Input type="date" value={f.from} onChange={set('from')} /></Label>
+          <Label>To<Input type="date" value={f.to} onChange={set('to')} /></Label>
+          <Label>User<NativeSelect value={f.userId} onChange={set('userId')}><option value="">All users</option>{opts.data?.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Label>
+          <Label>Module<NativeSelect value={f.entity} onChange={set('entity')}><option value="">All modules</option>{opts.data?.entities.map((e) => <option key={e.value} value={e.value}>{e.label} ({e.count})</option>)}</NativeSelect></Label>
+          <Label>Action<NativeSelect value={f.action} onChange={set('action')}><option value="">All actions</option>{opts.data?.actions.map((a) => <option key={a} value={a}>{a.replace(/[_-]/g, ' ')}</option>)}</NativeSelect></Label>
+          <Label>AWB / code<Input value={f.q} onChange={set('q')} placeholder="AWB no., customer code…" /></Label>
         </div>
         <div className="row" style={{ marginTop: 6 }}>
-          <button className="primary">Show</button>
-          <button type="button" onClick={() => openFile(`/audit/export.csv?${params}`, 'audit-log.csv')}>Export CSV</button>
+          <Button type="submit" variant="primary">Show</Button>
+          <Button type="button" onClick={() => openFile(`/audit/export.csv?${params}`, 'audit-log.csv')}>Export CSV</Button>
           <div className="spacer" />
           {list.data && <span className="muted">{list.data.total} entries</span>}
         </div>
       </form>
-      <div className="panel">
+      <Card>
         {list.loading && !list.data ? <p className="muted">Loading…</p> : <HistoryTable rows={list.data?.items ?? []} showRecord />}
         {pages > 1 && (
           <div className="row" style={{ marginTop: 6 }}>
-            <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</button>
+            <Button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</Button>
             <span className="muted">Page {page} of {pages}</span>
-            <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button>
+            <Button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</Button>
           </div>
         )}
-      </div>
+      </Card>
     </Shell>
   );
 }

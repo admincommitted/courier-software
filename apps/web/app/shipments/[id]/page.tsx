@@ -12,7 +12,7 @@ import ShipmentAlerts from '@/components/ShipmentAlerts';
 import WeightPanel from '@/components/WeightPanel';
 import SplitAwb from '@/components/SplitAwb';
 import AwbTabs from '@/components/AwbTabs';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Alert, Badge, Button, ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, openFile } from '@/lib/api';
 
 const EVENT_CODES = ['PICKED_UP', 'IN_TRANSIT', 'CUSTOMS', 'ARRIVED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'ON_HOLD', 'RTO', 'OTHER'];
@@ -40,29 +40,29 @@ function History({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const { data } = useApi<{ rows: any[] }>(open ? `/shipments/${id}/history` : null);
   return (
-    <div className="panel">
+    <Card>
       <div className="row">
         <h2 style={{ margin: 0 }}>History</h2>
         <span className="muted">every edit, hold and status change with who did it</span>
         <div className="spacer" />
-        <button onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show history'}</button>
+        <Button onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show history'}</Button>
       </div>
       {open && data && (
-        <table style={{ marginTop: 10 }}>
-          <thead><tr><th>When</th><th>What</th><th>Details</th><th>By</th></tr></thead>
-          <tbody>
+        <Table style={{ marginTop: 10 }}>
+          <TableHeader><TableRow><TableHead>When</TableHead><TableHead>What</TableHead><TableHead>Details</TableHead><TableHead>By</TableHead></TableRow></TableHeader>
+          <TableBody>
             {data.rows.map((r, i) => (
-              <tr key={i}>
-                <td>{fmt.dateTime(r.at)}</td>
-                <td>{r.kind === 'change' ? <b>{ACTION_LABEL[r.action] ?? r.action.replace(/_/g, ' ')}</b> : <Badge value={r.action} />}</td>
-                <td className="muted">{r.kind === 'tracking' ? `${r.detail?.description ?? ''}${r.detail?.location ? ` · ${r.detail.location}` : ''}` : r.detail?.changes ? <ChangeList r={{ changes: Object.entries(r.detail.changes).map(([field, c]: [string, any]) => ({ field, from: c.from, to: c.to })), created: null, deleted: null, details: null }} /> : summary(r.detail)}</td>
-                <td>{r.by || '–'}</td>
-              </tr>
+              <TableRow key={i}>
+                <TableCell>{fmt.dateTime(r.at)}</TableCell>
+                <TableCell>{r.kind === 'change' ? <b>{ACTION_LABEL[r.action] ?? r.action.replace(/_/g, ' ')}</b> : <Badge value={r.action} />}</TableCell>
+                <TableCell className="muted">{r.kind === 'tracking' ? `${r.detail?.description ?? ''}${r.detail?.location ? ` · ${r.detail.location}` : ''}` : r.detail?.changes ? <ChangeList r={{ changes: Object.entries(r.detail.changes).map(([field, c]: [string, any]) => ({ field, from: c.from, to: c.to })), created: null, deleted: null, details: null }} /> : summary(r.detail)}</TableCell>
+                <TableCell>{r.by || '–'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -71,13 +71,13 @@ function BillingTabs({ s, setData, reload }: { s: any; setData: (v: any) => void
   const [tab, setTab] = useState<'sales' | 'purchase'>('sales');
   const showPurchase = s.purchaseAmount !== undefined;
   return (
-    <div className="panel">
+    <Card>
       <div className="tabs-inline">
-        <button type="button" className={tab === 'sales' ? 'on' : ''} onClick={() => setTab('sales')}>Sales billing</button>
-        {showPurchase && <button type="button" className={tab === 'purchase' ? 'on' : ''} onClick={() => setTab('purchase')}>Purchase billing</button>}
+        <Button type="button" className={tab === 'sales' ? 'on' : ''} onClick={() => setTab('sales')}>Sales billing</Button>
+        {showPurchase && <Button type="button" className={tab === 'purchase' ? 'on' : ''} onClick={() => setTab('purchase')}>Purchase billing</Button>}
       </div>
       {tab === 'sales' || !showPurchase ? <SalesBilling s={s} onSaved={(x) => setData(x)} /> : <PurchaseBilling s={s} onSaved={() => void reload()} />}
-    </div>
+    </Card>
   );
 }
 
@@ -118,37 +118,37 @@ function Detail() {
         <div className="spacer" />
         {s.forwardingNo && s.service?.vendor && <span className="muted">{s.service.vendor.name}: <b>{s.forwardingNo}</b></span>}
         {can('awb:carrier_book') && !s.forwardingNo && !s.onHold && s.status !== 'CANCELLED' && (
-          <button className="primary" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/shipments/${s.id}/carrier-book`, { method: 'POST' })))}>Book with carrier</button>
+          <Button variant="primary" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/shipments/${s.id}/carrier-book`, { method: 'POST' })))}>Book with carrier</Button>
         )}
-        {can('crm:create') && <Link className="button" href={`/tickets?awb=${s.awbNo}`}>Raise complaint</Link>}
-        {s.originCountry !== s.destCountry && <button onClick={() => act.run(() => openFile(`/shipments/${s.id}/commercial-invoice`))}>Commercial invoice</button>}
-        {can('customs:view') && (s.originCountry === 'IN') !== (s.destCountry === 'IN') && <Link className="button" href={`/customs/${s.awbNo}`}>Customs</Link>}
-        {s.editAwbNo && s.status !== 'CANCELLED' && <button disabled={act.busy} onClick={() => {
+        {can('crm:create') && <ButtonLink href={`/tickets?awb=${s.awbNo}`}>Raise complaint</ButtonLink>}
+        {s.originCountry !== s.destCountry && <Button onClick={() => act.run(() => openFile(`/shipments/${s.id}/commercial-invoice`))}>Commercial invoice</Button>}
+        {can('customs:view') && (s.originCountry === 'IN') !== (s.destCountry === 'IN') && <ButtonLink href={`/customs/${s.awbNo}`}>Customs</ButtonLink>}
+        {s.editAwbNo && s.status !== 'CANCELLED' && <Button disabled={act.busy} onClick={() => {
           const no = window.prompt('New AWB no.', s.awbNo);
           if (no && no.trim().toUpperCase() !== s.awbNo) void act.run(async () => { const r = await api(`/shipments/${s.id}`, { method: 'PATCH', body: { awbNo: no.trim().toUpperCase() } }); setData(r); });
-        }}>Change AWB no.</button>}
-        {!s.hideLabelPrint && <button onClick={() => act.run(() => openFile(`/shipments/${s.id}/awb-label`))}>AWB label</button>}
-        {s.manualPdfEmail && s.status !== 'CANCELLED' && <button onClick={() => act.run(async () => { const r = await api(`/notifications/awb-pdf/${s.id}`, { body: { recipients: ['CUSTOMER'] } }); window.alert(`AWB PDF email queued (${r.queued})`); })}>Email AWB PDF</button>}
-        {s.forwardingNo && !s.hideLabelPrint && <button onClick={() => act.run(() => openFile(`/shipments/${s.id}/label`))}>Carrier label</button>}
-        {s.podPath && <button onClick={() => act.run(() => openFile(`/shipments/${s.id}/pod`))}>POD</button>}
-        <Link className="button" href={`/track/${s.awbNo}`} target="_blank">Track</Link>
+        }}>Change AWB no.</Button>}
+        {!s.hideLabelPrint && <Button onClick={() => act.run(() => openFile(`/shipments/${s.id}/awb-label`))}>AWB label</Button>}
+        {s.manualPdfEmail && s.status !== 'CANCELLED' && <Button onClick={() => act.run(async () => { const r = await api(`/notifications/awb-pdf/${s.id}`, { body: { recipients: ['CUSTOMER'] } }); window.alert(`AWB PDF email queued (${r.queued})`); })}>Email AWB PDF</Button>}
+        {s.forwardingNo && !s.hideLabelPrint && <Button onClick={() => act.run(() => openFile(`/shipments/${s.id}/label`))}>Carrier label</Button>}
+        {s.podPath && <Button onClick={() => act.run(() => openFile(`/shipments/${s.id}/pod`))}>POD</Button>}
+        <ButtonLink href={`/track/${s.awbNo}`} target="_blank">Track</ButtonLink>
         {can('awb:hold') && s.status !== 'CANCELLED' && !s.onHold && !s.invoice && (
-          <button disabled={act.busy} onClick={() => {
+          <Button disabled={act.busy} onClick={() => {
             const reason = window.prompt('Reason for putting this AWB on hold?');
             if (reason) void act.run(async () => setData(await api(`/shipments/${s.id}/hold`, { body: { reason } })));
-          }}>Put on hold</button>
+          }}>Put on hold</Button>
         )}
         {can('awb:hold') && s.onHold && (
-          <button className="primary" disabled={act.busy} onClick={() => {
+          <Button variant="primary" disabled={act.busy} onClick={() => {
             const reason = window.prompt('Release note (optional)', '');
             if (reason !== null) void act.run(async () => setData(await api(`/shipments/${s.id}/unhold`, { body: { reason: reason || undefined } })));
-          }}>Release hold</button>
+          }}>Release hold</Button>
         )}
         {can('awb:delete') && !['CANCELLED', 'DELIVERED'].includes(s.status) && !s.invoice && !s.bag && (
-          <button className="danger" disabled={act.busy} onClick={() => {
+          <Button variant="danger" disabled={act.busy} onClick={() => {
             const reason = window.prompt('Reason for cancelling this AWB?');
             if (reason) void act.run(async () => setData(await api(`/shipments/${s.id}/cancel`, { body: { reason } })));
-          }}>Cancel AWB</button>
+          }}>Cancel AWB</Button>
         )}
       </div>
       {s.onHold && (
@@ -160,10 +160,10 @@ function Detail() {
       {s.status === 'CANCELLED' && s.cancelReason && (
         <div className="hold-banner cancelled"><b>Cancelled</b> {s.cancelledAt ? `on ${fmt.dateTime(s.cancelledAt)}` : ''}: {s.cancelReason}</div>
       )}
-      {sp.get('carrierError') && <div className="error">Booking saved, but the carrier API failed: {sp.get('carrierError')}</div>}
+      {sp.get('carrierError') && <Alert variant="error">Booking saved, but the carrier API failed: {sp.get('carrierError')}</Alert>}
       <ErrorBox error={act.error} />
       <div className="grid2">
-        <div className="panel">
+        <Card>
           <h2>Shipment</h2>
           <div className="kv">
             <div>Booking date</div><div>{fmt.dateTime(s.bookingDate)}</div>
@@ -185,7 +185,7 @@ function Detail() {
             {s.appointmentAt && <><div>Appointment delivery</div><div>{fmt.dateTime(s.appointmentAt)}</div></>}
             {s.bookingExtra && Object.keys(s.bookingExtra).length > 0 && <><div>More details</div><div>{Object.entries(EXTRA_LABELS).filter(([k]) => s.bookingExtra[k] !== undefined && s.bookingExtra[k] !== '').map(([k, l]) => `${l}: ${s.bookingExtra[k] === true ? 'Yes' : /Date|From/.test(k) ? fmt.date(s.bookingExtra[k]) : s.bookingExtra[k]}`).join(' · ')}</div></>}
             {s.bookingExtra && <ExtrasView extra={s.bookingExtra} />}
-            {s.isOda && <><div>Delivery area</div><div><span className="badge ON_HOLD">ODA</span> out of delivery area pincode</div></>}
+            {s.isOda && <><div>Delivery area</div><div><Badge value="ON_HOLD">ODA</Badge> out of delivery area pincode</div></>}
             {s.alertEmails && <><div>Alert emails</div><div>{s.alertEmails}</div></>}
             {s.remarks && <><div>Remarks</div><div>{s.remarks}</div></>}
             {(s.exportType || s.csbForm) && <><div>Export</div><div>{[s.exportType, s.csbForm?.replace('_', '-'), s.incoterm, s.igstPaid ? 'IGST paid' : null].filter(Boolean).join(' · ')}</div></>}
@@ -198,54 +198,54 @@ function Detail() {
             <div>Invoice</div><div>{s.invoice ? <Link href={`/invoices/${s.invoice.id}`}>{s.invoice.invoiceNo}</Link> : 'Not billed'}</div>
             {s.deliveredAt && <><div>Delivered</div><div>{fmt.dateTime(s.deliveredAt)}{s.receiverName ? ` · received by ${s.receiverName}` : ''}</div></>}
           </div>
-        </div>
+        </Card>
         <BillingTabs s={s} setData={setData} reload={reload} />
       </div>
       <div className="grid2">
-        <div className="panel"><h2>Shipper</h2><Addr a={s.shipper} /></div>
-        <div className="panel"><h2>Consignee</h2><Addr a={s.consignee} /></div>
+        <Card><h2>Shipper</h2><Addr a={s.shipper} /></Card>
+        <Card><h2>Consignee</h2><Addr a={s.consignee} /></Card>
       </div>
       <div className="grid2">
-        <div className="panel">
+        <Card>
           <h2>Weight and boxes</h2>
           <WeightPanel s={s} onSaved={(x) => setData(x)} />
-          <table>
-            <thead><tr><th>#</th><th>L × B × H (cm)</th><th className="r">Boxes</th><th className="r">Weight / box</th><th className="r">Vol / box</th></tr></thead>
-            <tbody>{s.boxes.map((b: any, i: number) => {
+          <Table>
+            <TableHeader><TableRow><TableHead>#</TableHead><TableHead>L × B × H (cm)</TableHead><TableHead className="r">Boxes</TableHead><TableHead className="r">Weight / box</TableHead><TableHead className="r">Vol / box</TableHead></TableRow></TableHeader>
+            <TableBody>{s.boxes.map((b: any, i: number) => {
               // share of the AWB's volumetric weight (already worked out under its weight rule)
               const cm3 = (x: any) => Number(x.length) * Number(x.breadth) * Number(x.height);
               const total = s.boxes.reduce((t: number, x: any) => t + cm3(x) * (x.count ?? 1), 0);
               const vol = total ? (cm3(b) / total) * Number(s.volumetricWeight) : 0;
-              return <tr key={b.id}><td>{i + 1}</td><td>{Number(b.length)} × {Number(b.breadth)} × {Number(b.height)}</td><td className="r">{b.count ?? 1}</td><td className="r">{Number(b.weight)} kg</td><td className={`r ${vol > Number(b.weight) ? 'vol-high' : ''}`}>{vol.toFixed(2)} kg</td></tr>;
-            })}</tbody>
-          </table>
+              return <TableRow key={b.id}><TableCell>{i + 1}</TableCell><TableCell>{Number(b.length)} × {Number(b.breadth)} × {Number(b.height)}</TableCell><TableCell className="r">{b.count ?? 1}</TableCell><TableCell className="r">{Number(b.weight)} kg</TableCell><TableCell className={`r ${vol > Number(b.weight) ? 'vol-high' : ''}`}>{vol.toFixed(2)} kg</TableCell></TableRow>;
+            })}</TableBody>
+          </Table>
           {s.items.length > 0 && (
             <>
               <h2 style={{ marginTop: 16 }}>Items</h2>
-              <table>
-                <thead><tr><th>Description</th><th>HS</th><th className="r">Qty</th><th className="r">Unit value</th></tr></thead>
-                <tbody>{s.items.map((it: any) => <tr key={it.id}><td>{it.description}</td><td>{it.hsCode}</td><td className="r">{it.quantity}</td><td className="r">{fmt.money(it.unitValue)}</td></tr>)}</tbody>
-              </table>
+              <Table>
+                <TableHeader><TableRow><TableHead>Description</TableHead><TableHead>HS</TableHead><TableHead className="r">Qty</TableHead><TableHead className="r">Unit value</TableHead></TableRow></TableHeader>
+                <TableBody>{s.items.map((it: any) => <TableRow key={it.id}><TableCell>{it.description}</TableCell><TableCell>{it.hsCode}</TableCell><TableCell className="r">{it.quantity}</TableCell><TableCell className="r">{fmt.money(it.unitValue)}</TableCell></TableRow>)}</TableBody>
+              </Table>
             </>
           )}
           {s.materials?.length > 0 && (
             <>
               <h2 style={{ marginTop: 16 }}>Inventory / material</h2>
-              <table>
-                <thead><tr><th>Inventory no.</th><th>Name</th><th>HS</th><th className="r">Qty</th><th className="r">Rate</th><th>GST</th><th className="r">IGST</th><th className="r">CGST</th><th className="r">SGST</th><th className="r">Amount</th></tr></thead>
-                <tbody>{s.materials.map((m: any, i: number) => <tr key={i}><td>{m.inventoryNo ?? ''}</td><td>{m.name}</td><td>{m.hsCode ?? ''}</td><td className="r">{m.quantity}</td><td className="r">{fmt.money(m.unitRate)}</td><td>{m.gstType === 'NONE' ? '–' : `${m.gstType === 'IGST' ? 'IGST' : 'CGST+SGST'} ${m.taxPercent}%`}</td><td className="r">{fmt.money(m.igst)}</td><td className="r">{fmt.money(m.cgst)}</td><td className="r">{fmt.money(m.sgst)}</td><td className="r"><b>{fmt.money(m.amount)}</b></td></tr>)}</tbody>
-              </table>
+              <Table>
+                <TableHeader><TableRow><TableHead>Inventory no.</TableHead><TableHead>Name</TableHead><TableHead>HS</TableHead><TableHead className="r">Qty</TableHead><TableHead className="r">Rate</TableHead><TableHead>GST</TableHead><TableHead className="r">IGST</TableHead><TableHead className="r">CGST</TableHead><TableHead className="r">SGST</TableHead><TableHead className="r">Amount</TableHead></TableRow></TableHeader>
+                <TableBody>{s.materials.map((m: any, i: number) => <TableRow key={i}><TableCell>{m.inventoryNo ?? ''}</TableCell><TableCell>{m.name}</TableCell><TableCell>{m.hsCode ?? ''}</TableCell><TableCell className="r">{m.quantity}</TableCell><TableCell className="r">{fmt.money(m.unitRate)}</TableCell><TableCell>{m.gstType === 'NONE' ? '–' : `${m.gstType === 'IGST' ? 'IGST' : 'CGST+SGST'} ${m.taxPercent}%`}</TableCell><TableCell className="r">{fmt.money(m.igst)}</TableCell><TableCell className="r">{fmt.money(m.cgst)}</TableCell><TableCell className="r">{fmt.money(m.sgst)}</TableCell><TableCell className="r"><b>{fmt.money(m.amount)}</b></TableCell></TableRow>)}</TableBody>
+              </Table>
             </>
           )}
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Tracking</h2>
           {can('tracking:create') && s.status !== 'CANCELLED' && (
             <form className="row" onSubmit={addEvent} style={{ marginBottom: 12 }}>
-              <label>Event<select value={ev.code} onChange={(e) => setEv({ ...ev, code: e.target.value })}>{EVENT_CODES.map((c) => <option key={c}>{c}</option>)}</select></label>
-              <label style={{ flex: 1 }}>Description<input required minLength={2} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></label>
-              <label>Location<input value={ev.location} onChange={(e) => setEv({ ...ev, location: e.target.value })} style={{ width: 120 }} /></label>
-              <button disabled={act.busy}>Add</button>
+              <Label>Event<NativeSelect value={ev.code} onChange={(e) => setEv({ ...ev, code: e.target.value })}>{EVENT_CODES.map((c) => <option key={c}>{c}</option>)}</NativeSelect></Label>
+              <Label style={{ flex: 1 }}>Description<Input required minLength={2} value={ev.description} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Label>
+              <Label>Location<Input value={ev.location} onChange={(e) => setEv({ ...ev, location: e.target.value })} style={{ width: 120 }} /></Label>
+              <Button type="submit" disabled={act.busy}>Add</Button>
             </form>
           )}
           <ul className="timeline">
@@ -256,39 +256,39 @@ function Detail() {
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       </div>
       <SplitAwb s={s} key={`split-${s.status}-${s.pieces}`} />
       {can('awb.vendor:edit') && (
-        <div className="panel">
+        <Card>
           <h2>Forwarding number (manual vendors)</h2>
           <form className="row" onSubmit={(e) => { e.preventDefault(); void act.run(async () => setData(await api(`/shipments/${s.id}/forwarding-no`, { method: 'PATCH', body: { forwardingNo: fwd } }))); }}>
-            <label>Forwarding no.<input value={fwd} onChange={(e) => setFwd(e.target.value)} placeholder={s.forwardingNo ?? ''} required minLength={3} /></label>
-            <button disabled={act.busy}>Save</button>
+            <Label>Forwarding no.<Input value={fwd} onChange={(e) => setFwd(e.target.value)} placeholder={s.forwardingNo ?? ''} required minLength={3} /></Label>
+            <Button type="submit" disabled={act.busy}>Save</Button>
           </form>
-        </div>
+        </Card>
       )}
       <AwbTabs s={s} onSaved={(x) => setData(x)} />
       <History id={s.id} key={`${s.status}-${s.onHold}-${s.podPath}`} />
       {can('notifications:view') && <ShipmentAlerts shipmentId={s.id} />}
       {s.carrierLogs?.length > 0 && (
-        <div className="panel">
+        <Card>
           <h2>Carrier API log</h2>
-          <table>
-            <thead><tr><th>Time</th><th>Carrier</th><th>Operation</th><th>Result</th><th>ms</th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>Time</TableHead><TableHead>Carrier</TableHead><TableHead>Operation</TableHead><TableHead>Result</TableHead><TableHead>ms</TableHead></TableRow></TableHeader>
+            <TableBody>
               {s.carrierLogs.map((l: any) => (
-                <tr key={l.id}>
-                  <td>{fmt.dateTime(l.createdAt)}</td><td>{l.carrier}</td><td>{l.operation}</td>
-                  <td>{l.success ? 'OK' : <span style={{ color: 'var(--bad)' }}>{l.error}</span>}
+                <TableRow key={l.id}>
+                  <TableCell>{fmt.dateTime(l.createdAt)}</TableCell><TableCell>{l.carrier}</TableCell><TableCell>{l.operation}</TableCell>
+                  <TableCell>{l.success ? 'OK' : <span style={{ color: 'var(--bad)' }}>{l.error}</span>}
                     <details><summary className="muted">request / response</summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 11 }}>{JSON.stringify({ request: l.request, response: l.response }, null, 2)}</pre></details>
-                  </td>
-                  <td>{l.durationMs}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{l.durationMs}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </>
   );

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 import { label, localInput, MODES } from '@/lib/crm';
 
@@ -48,26 +48,26 @@ export default function InquiryPage() {
         <Badge value={i.status} />
         <span className="muted">{i.inquiryNo} · {label(i.source)} · {fmt.date(i.createdAt)}</span>
         <div className="spacer" />
-        {!closed && can('customers:create') && <button className="primary" onClick={() => setConv({ code: '', billingCompanyId: '', creditLimit: '0', gstin: '', address: '' })}>Won · convert to customer</button>}
-        {i.customer && <Link className="button" href={`/accounts/ledger/${i.customer.id}`}>Customer {i.customer.code}</Link>}
+        {!closed && can('customers:create') && <Button variant="primary" onClick={() => setConv({ code: '', billingCompanyId: '', creditLimit: '0', gstin: '', address: '' })}>Won · convert to customer</Button>}
+        {i.customer && <ButtonLink href={`/accounts/ledger/${i.customer.id}`}>Customer {i.customer.code}</ButtonLink>}
       </div>
       <ErrorBox error={act.error} />
       {conv && (
         <form className="panel" onSubmit={convert}>
           <h2>Create customer from this inquiry</h2>
           <div className="row">
-            <label>Customer code<input value={conv.code} onChange={(e) => setConv({ ...conv, code: e.target.value.toUpperCase() })} required /></label>
-            <label>Billing company<select value={conv.billingCompanyId} onChange={(e) => setConv({ ...conv, billingCompanyId: e.target.value })}><option value="">— default —</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label>Credit limit ₹<input type="number" min="0" value={conv.creditLimit} onChange={(e) => setConv({ ...conv, creditLimit: e.target.value })} /></label>
-            <label>GSTIN<input value={conv.gstin} onChange={(e) => setConv({ ...conv, gstin: e.target.value.toUpperCase() })} /></label>
-            <label style={{ flex: 1 }}>Address<input value={conv.address} onChange={(e) => setConv({ ...conv, address: e.target.value })} /></label>
-            <button className="primary" disabled={act.busy}>Create customer</button><button type="button" onClick={() => setConv(null)}>Cancel</button>
+            <Label>Customer code<Input value={conv.code} onChange={(e) => setConv({ ...conv, code: e.target.value.toUpperCase() })} required /></Label>
+            <Label>Billing company<NativeSelect value={conv.billingCompanyId} onChange={(e) => setConv({ ...conv, billingCompanyId: e.target.value })}><option value="">— default —</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Label>
+            <Label>Credit limit ₹<Input type="number" min="0" value={conv.creditLimit} onChange={(e) => setConv({ ...conv, creditLimit: e.target.value })} /></Label>
+            <Label>GSTIN<Input value={conv.gstin} onChange={(e) => setConv({ ...conv, gstin: e.target.value.toUpperCase() })} /></Label>
+            <Label style={{ flex: 1 }}>Address<Input value={conv.address} onChange={(e) => setConv({ ...conv, address: e.target.value })} /></Label>
+            <Button type="submit" variant="primary" disabled={act.busy}>Create customer</Button><Button type="button" onClick={() => setConv(null)}>Cancel</Button>
           </div>
           <p className="muted">Name, contact, phone, email, city and state come from the inquiry. Add a rate contract for the new customer before the first booking.</p>
         </form>
       )}
       <div className="grid2">
-        <div className="panel kv">
+        <Card className="kv">
           <div>Contact</div><div>{i.contactName} · {i.phone}{i.email ? ` · ${i.email}` : ''}</div>
           <div>Location</div><div>{[i.city, i.state].filter(Boolean).join(', ') || '–'}</div>
           <div>Destinations</div><div>{i.destinations.join(', ') || '–'}</div>
@@ -75,58 +75,58 @@ export default function InquiryPage() {
           <div>Sales person</div><div>{i.assignedTo?.name ?? '–'}</div>
           {i.requirement && <><div>Requirement</div><div style={{ whiteSpace: 'pre-wrap' }}>{i.requirement}</div></>}
           {i.lostReason && <><div>Lost because</div><div>{i.lostReason}</div></>}
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Stage</h2>
           {closed ? <p>{i.status === 'WON' ? `Converted on ${fmt.date(i.convertedAt)}.` : 'Marked lost.'}</p> : can('crm:update') && (
             <>
               <div className="row">
-                {NEXT_STAGES.filter((s) => s !== i.status).map((s) => <button key={s} disabled={act.busy} onClick={() => patch({ status: s, ...(note !== null ? { quotedNote: note } : {}) })}>{label(s)}</button>)}
-                <button className="danger" disabled={act.busy} onClick={() => { const r = window.prompt('Why was it lost? (rate, service, no response…)'); if (r) void patch({ status: 'LOST', lostReason: r }); }}>Lost</button>
+                {NEXT_STAGES.filter((s) => s !== i.status).map((s) => <Button key={s} disabled={act.busy} onClick={() => patch({ status: s, ...(note !== null ? { quotedNote: note } : {}) })}>{label(s)}</Button>)}
+                <Button variant="danger" disabled={act.busy} onClick={() => { const r = window.prompt('Why was it lost? (rate, service, no response…)'); if (r) void patch({ status: 'LOST', lostReason: r }); }}>Lost</Button>
               </div>
-              <label style={{ marginTop: 10 }}>Quote / notes<textarea rows={3} value={note ?? i.quotedNote ?? ''} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== null && note !== (i.quotedNote ?? '') && patch({ quotedNote: note })} /></label>
+              <Label style={{ marginTop: 10 }}>Quote / notes<Textarea rows={3} value={note ?? i.quotedNote ?? ''} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== null && note !== (i.quotedNote ?? '') && patch({ quotedNote: note })} /></Label>
             </>
           )}
-        </div>
+        </Card>
       </div>
-      <div className="panel">
+      <Card>
         <h2>Follow-ups</h2>
-        <table>
-          <thead><tr><th>When</th><th>Mode</th><th>Purpose</th><th>Outcome</th><th>By</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Mode</TableHead><TableHead>Purpose</TableHead><TableHead>Outcome</TableHead><TableHead>By</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {i.followUps.map((f: any) => (
-              <tr key={f.id}>
-                <td className={!f.doneAt && new Date(f.dueAt) < new Date() ? 'overdue' : ''}>{fmt.dateTime(f.dueAt)}</td><td>{f.mode}</td><td>{f.purpose}</td>
-                <td>{f.outcome ?? ''}</td><td>{f.assignedTo.name}</td>
-                <td>{f.doneAt ? <Badge value="DONE" /> : <button className="link" onClick={() => setDone({ id: f.id, outcome: '', next: true, dueAt: localInput(new Date(Date.now() + 2 * 86_400_000)), mode: 'CALL', purpose: '' })}>Mark done</button>}</td>
-              </tr>
+              <TableRow key={f.id}>
+                <TableCell className={!f.doneAt && new Date(f.dueAt) < new Date() ? 'overdue' : ''}>{fmt.dateTime(f.dueAt)}</TableCell><TableCell>{f.mode}</TableCell><TableCell>{f.purpose}</TableCell>
+                <TableCell>{f.outcome ?? ''}</TableCell><TableCell>{f.assignedTo.name}</TableCell>
+                <TableCell>{f.doneAt ? <Badge value="DONE" /> : <Button variant="link" onClick={() => setDone({ id: f.id, outcome: '', next: true, dueAt: localInput(new Date(Date.now() + 2 * 86_400_000)), mode: 'CALL', purpose: '' })}>Mark done</Button>}</TableCell>
+              </TableRow>
             ))}
-            {!i.followUps.length && <tr><td colSpan={6} className="muted">No follow-ups yet.</td></tr>}
-          </tbody>
-        </table>
+            {!i.followUps.length && <TableRow><TableCell colSpan={6} className="muted">No follow-ups yet.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
         {done && (
           <form className="panel" style={{ marginTop: 10, background: '#f6f9fc' }} onSubmit={markDone}>
-            <label>What happened?<input value={done.outcome} onChange={(e) => setDone({ ...done, outcome: e.target.value })} required minLength={2} /></label>
+            <Label>What happened?<Input value={done.outcome} onChange={(e) => setDone({ ...done, outcome: e.target.value })} required minLength={2} /></Label>
             <div className="row" style={{ marginTop: 8 }}>
-              <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={done.next} onChange={(e) => setDone({ ...done, next: e.target.checked })} /> Plan the next one</label>
+              <Label style={{ flexDirection: 'row', alignItems: 'center' }}><Input type="checkbox" checked={done.next} onChange={(e) => setDone({ ...done, next: e.target.checked })} /> Plan the next one</Label>
               {done.next && <>
-                <label>When<input type="datetime-local" value={done.dueAt} onChange={(e) => setDone({ ...done, dueAt: e.target.value })} /></label>
-                <label>Mode<select value={done.mode} onChange={(e) => setDone({ ...done, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</select></label>
-                <label style={{ flex: 1 }}>Purpose<input value={done.purpose} onChange={(e) => setDone({ ...done, purpose: e.target.value })} required /></label>
+                <Label>When<Input type="datetime-local" value={done.dueAt} onChange={(e) => setDone({ ...done, dueAt: e.target.value })} /></Label>
+                <Label>Mode<NativeSelect value={done.mode} onChange={(e) => setDone({ ...done, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</NativeSelect></Label>
+                <Label style={{ flex: 1 }}>Purpose<Input value={done.purpose} onChange={(e) => setDone({ ...done, purpose: e.target.value })} required /></Label>
               </>}
-              <button className="primary" disabled={act.busy}>Save</button><button type="button" onClick={() => setDone(null)}>Cancel</button>
+              <Button type="submit" variant="primary" disabled={act.busy}>Save</Button><Button type="button" onClick={() => setDone(null)}>Cancel</Button>
             </div>
           </form>
         )}
         {!closed && can('crm:create') && !done && (
           <form className="row" style={{ marginTop: 10 }} onSubmit={plan}>
-            <label>When<input type="datetime-local" value={fu.dueAt} onChange={(e) => setFu({ ...fu, dueAt: e.target.value })} required /></label>
-            <label>Mode<select value={fu.mode} onChange={(e) => setFu({ ...fu, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</select></label>
-            <label style={{ flex: 1 }}>Purpose<input value={fu.purpose} onChange={(e) => setFu({ ...fu, purpose: e.target.value })} required minLength={2} placeholder="e.g. share rate card" /></label>
-            <button disabled={act.busy}>Plan follow-up</button>
+            <Label>When<Input type="datetime-local" value={fu.dueAt} onChange={(e) => setFu({ ...fu, dueAt: e.target.value })} required /></Label>
+            <Label>Mode<NativeSelect value={fu.mode} onChange={(e) => setFu({ ...fu, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</NativeSelect></Label>
+            <Label style={{ flex: 1 }}>Purpose<Input value={fu.purpose} onChange={(e) => setFu({ ...fu, purpose: e.target.value })} required minLength={2} placeholder="e.g. share rate card" /></Label>
+            <Button type="submit" disabled={act.busy}>Plan follow-up</Button>
           </form>
         )}
-      </div>
+      </Card>
     </Shell>
   );
 }

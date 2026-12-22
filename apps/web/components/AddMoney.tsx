@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Alert, Badge, Button, Card, ErrorBox, Input, Label, useAction, useApi } from '@/components/ui';
 import { api, fmt } from '@/lib/api';
 
 declare global {
@@ -30,7 +30,7 @@ export default function AddMoney({ onPaid }: { onPaid: () => void }) {
   const act = useAction();
   const i = info.data;
   if (!i) return null;
-  if (!i.enabled) return <div className="panel add-money off"><h2>Add money</h2><p className="muted">Pay us by UPI / NEFT and share the UTR with our office; we add it to your wallet the same day.</p></div>;
+  if (!i.enabled) return <Card className="add-money off"><h2>Add money</h2><p className="muted">Pay us by UPI / NEFT and share the UTR with our office; we add it to your wallet the same day.</p></Card>;
 
   const finish = async (body: { orderId: string; paymentId: string; signature: string }) => {
     const r = await api('/portal/wallet/topup/verify', { body });
@@ -67,27 +67,27 @@ export default function AddMoney({ onPaid }: { onPaid: () => void }) {
   const n = Number(amount);
   const valid = n >= i.min && n <= i.max;
   return (
-    <div className="panel add-money">
-      <div className="row" style={{ marginBottom: 6 }}><h2 style={{ margin: 0 }}>Add money</h2>{i.testMode && <span className="badge ON_HOLD">TEST MODE · no real money</span>}</div>
+    <Card className="add-money">
+      <div className="row" style={{ marginBottom: 6 }}><h2 style={{ margin: 0 }}>Add money</h2>{i.testMode && <Badge value="ON_HOLD">TEST MODE · no real money</Badge>}</div>
       <div className="row" style={{ gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <label>Amount (₹)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder={`${i.min} – ${i.max}`} style={{ width: 160 }} /></label>
-        {QUICK.map((q) => <button key={q} type="button" className={`amt-chip ${n === q ? "on" : ""}`} onClick={() => setAmount(String(q))}>₹ {q.toLocaleString('en-IN')}</button>)}
+        <Label>Amount (₹)<Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder={`${i.min} – ${i.max}`} style={{ width: 160 }} /></Label>
+        {QUICK.map((q) => <Button key={q} type="button" className={`amt-chip ${n === q ? "on" : ""}`} onClick={() => setAmount(String(q))}>₹ {q.toLocaleString('en-IN')}</Button>)}
         <div className="spacer" />
-        <button className="primary" disabled={act.busy || !valid} onClick={pay}>{act.busy ? 'Please wait…' : `Pay ₹ ${valid ? n.toLocaleString('en-IN') : '…'} online`}</button>
+        <Button variant="primary" disabled={act.busy || !valid} onClick={pay}>{act.busy ? 'Please wait…' : `Pay ₹ ${valid ? n.toLocaleString('en-IN') : '…'} online`}</Button>
       </div>
       <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>UPI, cards, net banking and wallets. Money is added to your balance as soon as the payment goes through, and a receipt is made.</p>
       <ErrorBox error={act.error} />
-      {done && <div className="notice" style={{ marginTop: 8 }}>{done}</div>}
+      {done && <Alert style={{ marginTop: 8 }}>{done}</Alert>}
       {test && (
         <div className="modal-back">
           <div className="modal">
             <h2>Test payment</h2>
             <p>₹ {fmt.money(test.amount)} · {test.description}</p>
             <p className="muted" style={{ fontSize: 12 }}>This is the test gateway. When Razorpay keys are added, the real payment screen opens here.</p>
-            <div className="row" style={{ gap: 8 }}><button className="primary" onClick={() => testPay(true)}>Pay (test)</button><button onClick={() => testPay(false)}>Fail payment</button></div>
+            <div className="row" style={{ gap: 8 }}><Button variant="primary" onClick={() => testPay(true)}>Pay (test)</Button><Button onClick={() => testPay(false)}>Fail payment</Button></div>
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

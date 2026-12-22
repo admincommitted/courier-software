@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Rule = {
@@ -25,7 +25,7 @@ export default function WeightRules() {
   const edit = can(editId ? 'contracts:update' : 'contracts:create');
   const set = (k: keyof F) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const check = (k: 'halfWeight' | 'lineWise' | 'active', label: string) => (
-    <label style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</label>
+    <Label style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Input type="checkbox" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />{label}</Label>
   );
 
   async function save(e: FormEvent) {
@@ -60,52 +60,52 @@ export default function WeightRules() {
         <form className="panel" onSubmit={save}>
           <h2>{editId ? 'Edit rule' : 'New rule'}</h2>
           <div className="grid4">
-            <label>Customer<select value={f.customerId} onChange={set('customerId')}><option value="">All customers</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <label>Service<select value={f.serviceId} onChange={set('serviceId')}><option value="">All services</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label>
-            <label>Document type<select value={f.docType} onChange={set('docType')}><option value="ALL">All</option><option value="NDOX">Non-document</option><option value="DOX">Document</option></select></label>
-            <label>Volumetric divisor<input type="number" min={0} value={f.volumetricDivisor} onChange={set('volumetricDivisor')} placeholder="service default; 0 = none" /></label>
-            <label>Round up to (kg)<input type="number" min={0} step="0.001" value={f.rounding} onChange={set('rounding')} placeholder="service default" /></label>
-            <label>Volumetric multiplier<input type="number" min={0.01} step="0.01" value={f.multiplier} onChange={set('multiplier')} /></label>
-            <label>Volume weight discount %<input type="number" min={0} max={100} step="0.01" value={f.volDiscountPercent} onChange={set('volDiscountPercent')} /></label>
-            <label>Minimum (ADD) weight kg<input type="number" min={0} step="0.001" value={f.minWeight} onChange={set('minWeight')} placeholder="none" /></label>
+            <Label>Customer<NativeSelect value={f.customerId} onChange={set('customerId')}><option value="">All customers</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+            <Label>Service<NativeSelect value={f.serviceId} onChange={set('serviceId')}><option value="">All services</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</NativeSelect></Label>
+            <Label>Document type<NativeSelect value={f.docType} onChange={set('docType')}><option value="ALL">All</option><option value="NDOX">Non-document</option><option value="DOX">Document</option></NativeSelect></Label>
+            <Label>Volumetric divisor<Input type="number" min={0} value={f.volumetricDivisor} onChange={set('volumetricDivisor')} placeholder="service default; 0 = none" /></Label>
+            <Label>Round up to (kg)<Input type="number" min={0} step="0.001" value={f.rounding} onChange={set('rounding')} placeholder="service default" /></Label>
+            <Label>Volumetric multiplier<Input type="number" min={0.01} step="0.01" value={f.multiplier} onChange={set('multiplier')} /></Label>
+            <Label>Volume weight discount %<Input type="number" min={0} max={100} step="0.01" value={f.volDiscountPercent} onChange={set('volDiscountPercent')} /></Label>
+            <Label>Minimum (ADD) weight kg<Input type="number" min={0} step="0.001" value={f.minWeight} onChange={set('minWeight')} placeholder="none" /></Label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             {check('halfWeight', 'Half weight (actual + half the extra volumetric)')}
             {check('lineWise', 'Line-wise (round each box, then add)')}
             {check('active', 'Active')}
-            <label style={{ flex: 1 }}>Note<input value={f.note} maxLength={200} onChange={set('note')} /></label>
+            <Label style={{ flex: 1 }}>Note<Input value={f.note} maxLength={200} onChange={set('note')} /></Label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             <div className="spacer" />
-            {editId && <button type="button" onClick={() => { setEditId(null); setF(blank); }}>Cancel</button>}
-            <button className="primary" disabled={act.busy || !edit}>{editId ? 'Save rule' : 'Add rule'}</button>
+            {editId && <Button type="button" onClick={() => { setEditId(null); setF(blank); }}>Cancel</Button>}
+            <Button type="submit" variant="primary" disabled={act.busy || !edit}>{editId ? 'Save rule' : 'Add rule'}</Button>
           </div>
         </form>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>Customer</th><th>Service</th><th>Doc</th><th>Volumetric</th><th>Rounding</th><th>Multiplier</th><th>Vol. discount</th><th>Half wt</th><th>Line-wise</th><th>Min wt</th><th>Status</th><th /></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Customer</TableHead><TableHead>Service</TableHead><TableHead>Doc</TableHead><TableHead>Volumetric</TableHead><TableHead>Rounding</TableHead><TableHead>Multiplier</TableHead><TableHead>Vol. discount</TableHead><TableHead>Half wt</TableHead><TableHead>Line-wise</TableHead><TableHead>Min wt</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {(rules.data ?? []).map((r) => (
-              <tr key={r.id} className={r.active ? '' : 'muted'}>
-                <td>{r.customer ? `${r.customer.code} · ${r.customer.name}` : 'All'}</td>
-                <td>{r.service ? r.service.code : 'All'}</td>
-                <td>{r.docType}</td>
-                <td>{divisorText(r)}</td>
-                <td>{r.rounding ? `${Number(r.rounding)} kg` : 'service'}</td>
-                <td>× {Number(r.multiplier)}</td>
-                <td>{Number(r.volDiscountPercent) ? `${Number(r.volDiscountPercent)}%` : '–'}</td>
-                <td>{r.halfWeight ? 'Yes' : '–'}</td>
-                <td>{r.lineWise ? 'Yes' : '–'}</td>
-                <td>{r.minWeight ? `${Number(r.minWeight)} kg` : '–'}</td>
-                <td>{r.active ? 'Active' : 'Off'}</td>
-                <td>{can('contracts:update') && <button className="link" onClick={() => load(r)}>Edit</button>}</td>
-              </tr>
+              <TableRow key={r.id} className={r.active ? '' : 'muted'}>
+                <TableCell>{r.customer ? `${r.customer.code} · ${r.customer.name}` : 'All'}</TableCell>
+                <TableCell>{r.service ? r.service.code : 'All'}</TableCell>
+                <TableCell>{r.docType}</TableCell>
+                <TableCell>{divisorText(r)}</TableCell>
+                <TableCell>{r.rounding ? `${Number(r.rounding)} kg` : 'service'}</TableCell>
+                <TableCell>× {Number(r.multiplier)}</TableCell>
+                <TableCell>{Number(r.volDiscountPercent) ? `${Number(r.volDiscountPercent)}%` : '–'}</TableCell>
+                <TableCell>{r.halfWeight ? 'Yes' : '–'}</TableCell>
+                <TableCell>{r.lineWise ? 'Yes' : '–'}</TableCell>
+                <TableCell>{r.minWeight ? `${Number(r.minWeight)} kg` : '–'}</TableCell>
+                <TableCell>{r.active ? 'Active' : 'Off'}</TableCell>
+                <TableCell>{can('contracts:update') && <Button variant="link" onClick={() => load(r)}>Edit</Button>}</TableCell>
+              </TableRow>
             ))}
-            {!rules.data?.length && !rules.loading && <tr><td colSpan={12} className="muted">No weight rules yet: every service uses its own divisor and rounding.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!rules.data?.length && !rules.loading && <TableRow><TableCell colSpan={12} className="muted">No weight rules yet: every service uses its own divisor and rounding.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

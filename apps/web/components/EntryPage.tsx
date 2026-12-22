@@ -2,7 +2,7 @@
 
 import { FormEvent, ReactNode, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 export type EntryField = {
@@ -51,7 +51,7 @@ export default function EntryPage(props: {
         <h1 style={{ margin: 0 }}>{props.title}</h1>
         {props.hint && <span className="muted">{props.hint}</span>}
         <div className="spacer" />
-        {can(`${props.perm}:create`) && <button className="primary" onClick={() => setF(blank())}>New</button>}
+        {can(`${props.perm}:create`) && <Button variant="primary" onClick={() => setF(blank())}>New</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {props.extra}
@@ -59,46 +59,46 @@ export default function EntryPage(props: {
         <form className="panel" onSubmit={save}>
           <div className="grid4">
             {props.fields.map((x) => (
-              <label key={x.key}>{x.label}{x.required && ' *'}
+              <Label key={x.key}>{x.label}{x.required && ' *'}
                 {x.type === 'select' ? (
-                  <select required={x.required} value={f[x.key]} onChange={(e) => setF({ ...f, [x.key]: e.target.value })}>
+                  <NativeSelect required={x.required} value={f[x.key]} onChange={(e) => setF({ ...f, [x.key]: e.target.value })}>
                     {!x.default && <option value="">—</option>}
                     {x.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
+                  </NativeSelect>
                 ) : (
-                  <input type={x.type ?? 'text'} step={x.type === 'number' ? '0.01' : undefined} required={x.required} value={f[x.key]} onChange={(e) => setF({ ...f, [x.key]: e.target.value })} />
+                  <Input type={x.type ?? 'text'} step={x.type === 'number' ? '0.01' : undefined} required={x.required} value={f[x.key]} onChange={(e) => setF({ ...f, [x.key]: e.target.value })} />
                 )}
-              </label>
+              </Label>
             ))}
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             <div className="spacer" />
-            <button type="button" onClick={() => setF(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy}>Save</button>
+            <Button type="button" onClick={() => setF(null)}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={act.busy}>Save</Button>
           </div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option><option value="">All</option></select>
+          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option><option value="">All</option></NativeSelect>
           <span className="muted">{rows.length} entries</span>
         </div>
         <div className="table-scroll">
-          <table>
-            <thead><tr>{props.cols.map((c) => <th key={c.label} className={c.num ? 'num' : ''}>{c.label}</th>)}<th>Status</th><th /></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow>{props.cols.map((c) => <TableHead key={c.label} className={c.num ? 'num' : ''}>{c.label}</TableHead>)}<TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+            <TableBody>
               {rows.map((r) => (
-                <tr key={r.id}>
-                  {props.cols.map((c) => <td key={c.label} className={c.num ? 'num' : ''}>{c.value(r)}</td>)}
-                  <td><Badge value={r.status} /></td>
-                  <td>{r.status === 'ACTIVE' && can(`${props.perm}:delete`) && <button className="link danger" onClick={() => cancel(r.id)}>Cancel</button>}</td>
-                </tr>
+                <TableRow key={r.id}>
+                  {props.cols.map((c) => <TableCell key={c.label} className={c.num ? 'num' : ''}>{c.value(r)}</TableCell>)}
+                  <TableCell><Badge value={r.status} /></TableCell>
+                  <TableCell>{r.status === 'ACTIVE' && can(`${props.perm}:delete`) && <Button variant="link-danger" onClick={() => cancel(r.id)}>Cancel</Button>}</TableCell>
+                </TableRow>
               ))}
-              {list.data && !rows.length && <tr><td colSpan={props.cols.length + 2} className="muted">Nothing here yet.</td></tr>}
-            </tbody>
-          </table>
+              {list.data && !rows.length && <TableRow><TableCell colSpan={props.cols.length + 2} className="muted">Nothing here yet.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </Shell>
   );
 }

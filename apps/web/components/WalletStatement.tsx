@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { fmt, openFile } from '@/lib/api';
 import { istToday } from '@/lib/reports';
 
@@ -22,40 +22,40 @@ export default function WalletStatement({ base, csv, reloadKey = 0, canCsv = tru
       <ErrorBox error={st.error || act.error} />
       {d && (
         <div className="grid4" style={{ marginBottom: 16 }}>
-          <div className={`panel kpi wallet-bal ${d.low ? 'low' : ''}`}><span className="muted">Wallet balance</span><b className={Number(d.balance) < 0 ? 'neg' : ''}>₹ {fmt.money(d.balance)}</b>{d.low && <span className="neg">Below alert level ₹ {fmt.money(d.lowAlert)}</span>}{!d.walletEnabled && <span className="muted">Wallet is switched off</span>}</div>
-          <div className="panel kpi"><span className="muted">Added ({fmt.date(d.from)} – {fmt.date(d.to)})</span><b className="pos">₹ {fmt.money(d.added)}</b></div>
-          <div className="panel kpi"><span className="muted">Spent / taken out</span><b>₹ {fmt.money(d.spent)}</b></div>
-          <div className="panel kpi"><span className="muted">Low balance alert at</span><b>{Number(d.lowAlert) > 0 ? `₹ ${fmt.money(d.lowAlert)}` : 'Off'}</b></div>
+          <Card className={`kpi wallet-bal ${d.low ? 'low' : ''}`}><span className="muted">Wallet balance</span><b className={Number(d.balance) < 0 ? 'neg' : ''}>₹ {fmt.money(d.balance)}</b>{d.low && <span className="neg">Below alert level ₹ {fmt.money(d.lowAlert)}</span>}{!d.walletEnabled && <span className="muted">Wallet is switched off</span>}</Card>
+          <Card className="kpi"><span className="muted">Added ({fmt.date(d.from)} – {fmt.date(d.to)})</span><b className="pos">₹ {fmt.money(d.added)}</b></Card>
+          <Card className="kpi"><span className="muted">Spent / taken out</span><b>₹ {fmt.money(d.spent)}</b></Card>
+          <Card className="kpi"><span className="muted">Low balance alert at</span><b>{Number(d.lowAlert) > 0 ? `₹ ${fmt.money(d.lowAlert)}` : 'Off'}</b></Card>
         </div>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8, alignItems: 'flex-end' }}>
           <h2 style={{ margin: 0 }}>Statement</h2>
           <div className="spacer" />
-          <label>From<input type="date" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} /></label>
-          <label>To<input type="date" value={range.to} max={istToday()} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} /></label>
-          {canCsv && <button onClick={() => act.run(() => openFile(`${csv}?from=${range.from}&to=${range.to}`, `wallet-${range.from}-to-${range.to}.csv`))}>Download CSV</button>}
+          <Label>From<Input type="date" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} /></Label>
+          <Label>To<Input type="date" value={range.to} max={istToday()} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} /></Label>
+          {canCsv && <Button onClick={() => act.run(() => openFile(`${csv}?from=${range.from}&to=${range.to}`, `wallet-${range.from}-to-${range.to}.csv`))}>Download CSV</Button>}
         </div>
-        <table>
-          <thead><tr><th>Date</th><th>Txn no.</th><th>Type</th><th>AWB</th><th>Details</th><th className="r">Amount</th><th className="r">Balance</th></tr></thead>
-          <tbody>
-            {d && <tr className="muted-row"><td>{fmt.date(d.from)}</td><td colSpan={5}>Opening balance</td><td className="r">₹ {fmt.money(d.opening)}</td></tr>}
+        <Table>
+          <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Txn no.</TableHead><TableHead>Type</TableHead><TableHead>AWB</TableHead><TableHead>Details</TableHead><TableHead className="r">Amount</TableHead><TableHead className="r">Balance</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {d && <TableRow className="muted-row"><TableCell>{fmt.date(d.from)}</TableCell><TableCell colSpan={5}>Opening balance</TableCell><TableCell className="r">₹ {fmt.money(d.opening)}</TableCell></TableRow>}
             {d?.entries.map((e: any) => (
-              <tr key={e.id}>
-                <td>{new Date(e.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                <td>{e.txnNo}</td>
-                <td><span className={`badge W-${e.type}`}>{e.label}</span></td>
-                <td>{e.awbNo ?? ''}</td>
-                <td>{e.remarks ?? ''}</td>
-                <td className="r">{signed(e.amount)}</td>
-                <td className="r"><b>₹ {fmt.money(e.balanceAfter)}</b></td>
-              </tr>
+              <TableRow key={e.id}>
+                <TableCell>{new Date(e.createdAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</TableCell>
+                <TableCell>{e.txnNo}</TableCell>
+                <TableCell><Badge value={`W-${e.type}`}>{e.label}</Badge></TableCell>
+                <TableCell>{e.awbNo ?? ''}</TableCell>
+                <TableCell>{e.remarks ?? ''}</TableCell>
+                <TableCell className="r">{signed(e.amount)}</TableCell>
+                <TableCell className="r"><b>₹ {fmt.money(e.balanceAfter)}</b></TableCell>
+              </TableRow>
             ))}
-            {d && !d.entries.length && <tr><td colSpan={7} className="muted">No wallet entries in these days.</td></tr>}
-            {d && <tr className="muted-row"><td>{fmt.date(d.to)}</td><td colSpan={5}>Closing balance</td><td className="r"><b>₹ {fmt.money(d.closing)}</b></td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {d && !d.entries.length && <TableRow><TableCell colSpan={7} className="muted">No wallet entries in these days.</TableCell></TableRow>}
+            {d && <TableRow className="muted-row"><TableCell>{fmt.date(d.to)}</TableCell><TableCell colSpan={5}>Closing balance</TableCell><TableCell className="r"><b>₹ {fmt.money(d.closing)}</b></TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }

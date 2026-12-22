@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import HistoryButton from '@/components/History';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Series = { id: string; prefix: string; suffix: string; name: string | null; code: string | null; invoiceHead: string | null; nextNo: number; width: number; active: boolean };
@@ -40,7 +40,7 @@ export default function Companies() {
       <div className="row" style={{ marginBottom: 8 }}>
         <h1 style={{ margin: 0 }}>Billing companies</h1>
         <div className="spacer" />
-        {can('companies:create') && <button className="primary" onClick={() => setF({ ...blank })}>New company</button>}
+        {can('companies:create') && <Button variant="primary" onClick={() => setF({ ...blank })}>New company</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {f && (
@@ -48,37 +48,37 @@ export default function Companies() {
           <h2>{f.id ? `Edit ${f.code}` : 'New company'}</h2>
           <div className="grid4">
             {FIELDS.map(([k, label, type]) => (
-              <label key={k}>{label}<input type={type ?? 'text'} required={label.endsWith('*')} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: k === 'code' || k === 'gstin' || k === 'pan' || k === 'bankIfsc' ? e.target.value.toUpperCase() : e.target.value })} /></label>
+              <Label key={k}>{label}<Input type={type ?? 'text'} required={label.endsWith('*')} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: k === 'code' || k === 'gstin' || k === 'pan' || k === 'bankIfsc' ? e.target.value.toUpperCase() : e.target.value })} /></Label>
             ))}
           </div>
-          <label style={{ marginTop: 8 }}>Address<textarea rows={2} value={f.address ?? ''} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+          <Label style={{ marginTop: 8 }}>Address<Textarea rows={2} value={f.address ?? ''} onChange={(e) => setF({ ...f, address: e.target.value })} /></Label>
           <div className="row" style={{ marginTop: 8 }}>
-            <label className="check-inline"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</label>
+            <Label className="check-inline"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</Label>
             <div className="spacer" />
-            <button type="button" onClick={() => setF(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy}>Save</button>
+            <Button type="button" onClick={() => setF(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
           </div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder="Code, name or GST" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+          <Input placeholder="Code, name or GST" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
           <span className="muted">{rows.length} companies</span>
         </div>
-        <div className="table-scroll"><table>
-          <thead><tr><th>Code</th><th>Name</th><th>Email</th><th>Contact</th><th>Website</th><th>City</th><th>State</th><th>PAN</th><th>CIN</th><th>GST</th><th>SAC</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <div className="table-scroll"><Table>
+          <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Contact</TableHead><TableHead>Website</TableHead><TableHead>City</TableHead><TableHead>State</TableHead><TableHead>PAN</TableHead><TableHead>CIN</TableHead><TableHead>GST</TableHead><TableHead>SAC</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {rows.map((c) => (
-              <tr key={c.id}>
-                <td><b>{c.code}</b></td><td>{c.name}</td><td>{c.email ?? ''}</td><td>{c.phone ?? ''}</td><td>{c.website ?? ''}</td><td>{c.city ?? ''}</td><td>{c.state}</td>
-                <td>{c.pan ?? ''}</td><td>{c.cin ?? ''}</td><td>{c.gstin ?? ''}</td><td>{c.sacCode ?? ''}</td>
-                <td>{c.active ? <span className="badge DELIVERED">Active</span> : <span className="badge">Inactive</span>}</td>
-                <td className="nowrap">{edit && <button className="link" onClick={() => setF({ ...c })}>Edit</button>}<HistoryButton entity="company" id={c.id} title={`Company ${c.code}`} /></td>
-              </tr>
+              <TableRow key={c.id}>
+                <TableCell><b>{c.code}</b></TableCell><TableCell>{c.name}</TableCell><TableCell>{c.email ?? ''}</TableCell><TableCell>{c.phone ?? ''}</TableCell><TableCell>{c.website ?? ''}</TableCell><TableCell>{c.city ?? ''}</TableCell><TableCell>{c.state}</TableCell>
+                <TableCell>{c.pan ?? ''}</TableCell><TableCell>{c.cin ?? ''}</TableCell><TableCell>{c.gstin ?? ''}</TableCell><TableCell>{c.sacCode ?? ''}</TableCell>
+                <TableCell>{c.active ? <Badge value="DELIVERED">Active</Badge> : <Badge value="">Inactive</Badge>}</TableCell>
+                <TableCell className="nowrap">{edit && <Button variant="link" onClick={() => setF({ ...c })}>Edit</Button>}<HistoryButton entity="company" id={c.id} title={`Company ${c.code}`} /></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table></div>
-      </div>
+          </TableBody>
+        </Table></div>
+      </Card>
       {rows.map((c) => <Ranges key={c.id} c={c} edit={edit} reload={list.reload} />)}
     </Shell>
   );
@@ -102,44 +102,44 @@ function Ranges({ c, edit, reload }: { c: Company; edit: boolean; reload: () => 
   }
   const sample = (x: any) => `${x.prefix}${String(x.nextNo).padStart(Number(x.width) || 1, '0')}${x.suffix ?? ''}`;
   return (
-    <div className="panel">
+    <Card>
       <div className="row">
         <h2 style={{ margin: 0 }}>Invoice ranges · {c.code}</h2>
         <div className="spacer" />
-        {edit && <button onClick={() => setS({ ...blankSeries })}>Add range</button>}
+        {edit && <Button onClick={() => setS({ ...blankSeries })}>Add range</Button>}
       </div>
       <ErrorBox error={act.error} />
       {s && (
         <form className="grid4" onSubmit={save} style={{ marginTop: 8 }}>
-          <label>Name<input value={s.name ?? ''} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
-          <label>Code<input value={s.code ?? ''} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} /></label>
-          <label>Prefix *<input required value={s.prefix} onChange={(e) => setS({ ...s, prefix: e.target.value })} /></label>
-          <label>Suffix<input value={s.suffix ?? ''} onChange={(e) => setS({ ...s, suffix: e.target.value })} /></label>
-          <label>Next number<input type="number" min={1} value={s.nextNo} onChange={(e) => setS({ ...s, nextNo: e.target.value })} /></label>
-          <label>Digits<input type="number" min={1} max={10} value={s.width} onChange={(e) => setS({ ...s, width: e.target.value })} /></label>
-          <label>Invoice head<input value={s.invoiceHead ?? ''} onChange={(e) => setS({ ...s, invoiceHead: e.target.value })} /></label>
-          <label>Next invoice no.<input disabled value={sample(s)} /></label>
+          <Label>Name<Input value={s.name ?? ''} onChange={(e) => setS({ ...s, name: e.target.value })} /></Label>
+          <Label>Code<Input value={s.code ?? ''} onChange={(e) => setS({ ...s, code: e.target.value.toUpperCase() })} /></Label>
+          <Label>Prefix *<Input required value={s.prefix} onChange={(e) => setS({ ...s, prefix: e.target.value })} /></Label>
+          <Label>Suffix<Input value={s.suffix ?? ''} onChange={(e) => setS({ ...s, suffix: e.target.value })} /></Label>
+          <Label>Next number<Input type="number" min={1} value={s.nextNo} onChange={(e) => setS({ ...s, nextNo: e.target.value })} /></Label>
+          <Label>Digits<Input type="number" min={1} max={10} value={s.width} onChange={(e) => setS({ ...s, width: e.target.value })} /></Label>
+          <Label>Invoice head<Input value={s.invoiceHead ?? ''} onChange={(e) => setS({ ...s, invoiceHead: e.target.value })} /></Label>
+          <Label>Next invoice no.<Input disabled value={sample(s)} /></Label>
           <div className="row" style={{ gridColumn: '1 / -1' }}>
-            <label className="check-inline"><input type="checkbox" checked={s.active} onChange={(e) => setS({ ...s, active: e.target.checked })} />Active</label>
+            <Label className="check-inline"><Input type="checkbox" checked={s.active} onChange={(e) => setS({ ...s, active: e.target.checked })} />Active</Label>
             <div className="spacer" />
-            <button type="button" onClick={() => setS(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy}>Save</button>
+            <Button type="button" onClick={() => setS(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
           </div>
         </form>
       )}
-      <div className="table-scroll"><table style={{ marginTop: 8 }}>
-        <thead><tr><th>Name</th><th>Code</th><th>Prefix</th><th>Suffix</th><th>Next no.</th><th>Invoice head</th><th>Status</th><th /></tr></thead>
-        <tbody>
+      <div className="table-scroll"><Table style={{ marginTop: 8 }}>
+        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead>Prefix</TableHead><TableHead>Suffix</TableHead><TableHead>Next no.</TableHead><TableHead>Invoice head</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+        <TableBody>
           {c.series.map((x) => (
-            <tr key={x.id}>
-              <td>{x.name ?? ''}</td><td>{x.code ?? ''}</td><td>{x.prefix}</td><td>{x.suffix}</td><td><b>{sample(x)}</b></td><td>{x.invoiceHead ?? ''}</td>
-              <td>{x.active ? 'Active' : 'Inactive'}</td>
-              <td className="nowrap">{edit && <button className="link" onClick={() => setS({ ...x })}>Edit</button>}<HistoryButton entity="invoice_series" id={x.id} title={`Invoice range ${x.prefix}`} /></td>
-            </tr>
+            <TableRow key={x.id}>
+              <TableCell>{x.name ?? ''}</TableCell><TableCell>{x.code ?? ''}</TableCell><TableCell>{x.prefix}</TableCell><TableCell>{x.suffix}</TableCell><TableCell><b>{sample(x)}</b></TableCell><TableCell>{x.invoiceHead ?? ''}</TableCell>
+              <TableCell>{x.active ? 'Active' : 'Inactive'}</TableCell>
+              <TableCell className="nowrap">{edit && <Button variant="link" onClick={() => setS({ ...x })}>Edit</Button>}<HistoryButton entity="invoice_series" id={x.id} title={`Invoice range ${x.prefix}`} /></TableCell>
+            </TableRow>
           ))}
-          {!c.series.length && <tr><td colSpan={8} className="muted">No invoice range yet.</td></tr>}
-        </tbody>
-      </table></div>
-    </div>
+          {!c.series.length && <TableRow><TableCell colSpan={8} className="muted">No invoice range yet.</TableCell></TableRow>}
+        </TableBody>
+      </Table></div>
+    </Card>
   );
 }

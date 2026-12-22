@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { Addr, AddressFields, BoxRow, clean, emptyAddr, ItemRow } from '@/components/booking';
 import PortalShell from '@/components/PortalShell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, fmt } from '@/lib/api';
 
 const emptyBox: BoxRow = { length: '', breadth: '', height: '', weight: '' };
@@ -68,85 +68,85 @@ export default function PortalBook() {
           <AddressFields title="From (shipper)" value={shipper} onChange={setShipper} />
           <AddressFields title="To (consignee)" value={consignee} onChange={(a) => { setConsignee(a); if (a.country !== consignee.country) setQuotes(null); }} />
         </div>
-        <div className="panel">
+        <Card>
           <div className="row" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>Boxes</h2>
-            <label>Type<select value={docType} onChange={(e) => { setDocType(e.target.value as 'DOX' | 'NDOX'); setQuotes(null); }}><option value="NDOX">Parcel (non-document)</option><option value="DOX">Document</option></select></label>
-            <label>Your reference<input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="Order no. etc." /></label>
-            <label>Spot rate no. (accepted quote)<input value={spotRequestNo} onChange={(e) => setSpotRequestNo(e.target.value.toUpperCase())} placeholder="SR000001" /></label>
+            <Label>Type<NativeSelect value={docType} onChange={(e) => { setDocType(e.target.value as 'DOX' | 'NDOX'); setQuotes(null); }}><option value="NDOX">Parcel (non-document)</option><option value="DOX">Document</option></NativeSelect></Label>
+            <Label>Your reference<Input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} placeholder="Order no. etc." /></Label>
+            <Label>Spot rate no. (accepted quote)<Input value={spotRequestNo} onChange={(e) => setSpotRequestNo(e.target.value.toUpperCase())} placeholder="SR000001" /></Label>
           </div>
-          <table>
-            <thead><tr><th>#</th><th>Length (cm)</th><th>Breadth (cm)</th><th>Height (cm)</th><th>Weight (kg) *</th><th></th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Length (cm)</TableHead><TableHead>Breadth (cm)</TableHead><TableHead>Height (cm)</TableHead><TableHead>Weight (kg) *</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {boxes.map((b, i) => (
-                <tr key={i}>
-                  <td>{i + 1}</td>
+                <TableRow key={i}>
+                  <TableCell>{i + 1}</TableCell>
                   {(['length', 'breadth', 'height', 'weight'] as const).map((k) => (
-                    <td key={k}><input type="number" step="0.01" min="0" value={b[k]} onChange={(e) => setBox(i, k, e.target.value)} style={{ width: 110 }} /></td>
+                    <TableCell key={k}><Input type="number" step="0.01" min="0" value={b[k]} onChange={(e) => setBox(i, k, e.target.value)} style={{ width: 110 }} /></TableCell>
                   ))}
-                  <td>{boxes.length > 1 && <button type="button" className="link" onClick={() => { setBoxes(boxes.filter((_, j) => j !== i)); setQuotes(null); }}>Remove</button>}</td>
-                </tr>
+                  <TableCell>{boxes.length > 1 && <Button type="button" variant="link" onClick={() => { setBoxes(boxes.filter((_, j) => j !== i)); setQuotes(null); }}>Remove</Button>}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-          <div className="row" style={{ marginTop: 8 }}><button type="button" onClick={() => setBoxes([...boxes, { ...emptyBox }])}>Add box</button></div>
-        </div>
-        <div className="panel">
+            </TableBody>
+          </Table>
+          <div className="row" style={{ marginTop: 8 }}><Button type="button" onClick={() => setBoxes([...boxes, { ...emptyBox }])}>Add box</Button></div>
+        </Card>
+        <Card>
           <h2>What is inside</h2>
-          <table>
-            <thead><tr><th>Description</th><th>HS code</th><th>Qty</th><th>Unit value</th><th></th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>Description</TableHead><TableHead>HS code</TableHead><TableHead>Qty</TableHead><TableHead>Unit value</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {items.map((it, i) => (
-                <tr key={i}>
-                  <td><input value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} style={{ width: '100%' }} /></td>
-                  <td><input value={it.hsCode} onChange={(e) => setItem(i, 'hsCode', e.target.value)} style={{ width: 110 }} /></td>
-                  <td><input type="number" min="1" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} style={{ width: 70 }} /></td>
-                  <td><input type="number" min="0" step="0.01" value={it.unitValue} onChange={(e) => setItem(i, 'unitValue', e.target.value)} style={{ width: 110 }} /></td>
-                  <td>{items.length > 1 && <button type="button" className="link" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</button>}</td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell><Input value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} style={{ width: '100%' }} /></TableCell>
+                  <TableCell><Input value={it.hsCode} onChange={(e) => setItem(i, 'hsCode', e.target.value)} style={{ width: 110 }} /></TableCell>
+                  <TableCell><Input type="number" min="1" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} style={{ width: 70 }} /></TableCell>
+                  <TableCell><Input type="number" min="0" step="0.01" value={it.unitValue} onChange={(e) => setItem(i, 'unitValue', e.target.value)} style={{ width: 110 }} /></TableCell>
+                  <TableCell>{items.length > 1 && <Button type="button" variant="link" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</Button>}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 8 }}>
-            <button type="button" onClick={() => setItems([...items, { description: '', hsCode: '', quantity: '1', unitValue: '' }])}>Add item</button>
-            <label>Declared value<input type="number" min="0" step="0.01" value={declaredValue} onChange={(e) => setDeclaredValue(e.target.value)} style={{ width: 140 }} /></label>
-            <label>Currency<input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} style={{ width: 80 }} /></label>
+            <Button type="button" onClick={() => setItems([...items, { description: '', hsCode: '', quantity: '1', unitValue: '' }])}>Add item</Button>
+            <Label>Declared value<Input type="number" min="0" step="0.01" value={declaredValue} onChange={(e) => setDeclaredValue(e.target.value)} style={{ width: 140 }} /></Label>
+            <Label>Currency<Input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} style={{ width: 80 }} /></Label>
             {dutyOption && (
-              <label>Duties & taxes paid by<select value={incoterm} onChange={(e) => setIncoterm(e.target.value as '' | 'DAP' | 'DDP')}>
+              <Label>Duties & taxes paid by<NativeSelect value={incoterm} onChange={(e) => setIncoterm(e.target.value as '' | 'DAP' | 'DDP')}>
                 <option value="">As agreed with us</option><option value="DAP">Receiver (DAP)</option><option value="DDP">Shipper / you (DDP)</option>
-              </select></label>
+              </NativeSelect></Label>
             )}
           </div>
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <div className="row">
             <h2 style={{ margin: 0 }}>Choose service</h2>
-            <button type="button" onClick={getQuotes} disabled={quote.busy}>{quote.busy ? 'Checking…' : 'Show prices'}</button>
+            <Button type="button" onClick={getQuotes} disabled={quote.busy}>{quote.busy ? 'Checking…' : 'Show prices'}</Button>
             <span className="muted">{services.data ? `${services.data.length} services available to you` : ''}</span>
           </div>
           <ErrorBox error={quote.error} />
           {quotes && quotes.length > 0 && (
-            <table style={{ marginTop: 10 }}>
-              <thead><tr><th></th><th>Service</th><th className="r">Chargeable wt (kg)</th><th className="r">Freight</th><th className="r">Fuel</th><th className="r">Other</th><th className="r">Price (excl. GST)</th></tr></thead>
-              <tbody>
+            <Table style={{ marginTop: 10 }}>
+              <TableHeader><TableRow><TableHead></TableHead><TableHead>Service</TableHead><TableHead className="r">Chargeable wt (kg)</TableHead><TableHead className="r">Freight</TableHead><TableHead className="r">Fuel</TableHead><TableHead className="r">Other</TableHead><TableHead className="r">Price (excl. GST)</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {quotes.map((q) => (
-                  <tr key={q.serviceId} className={`quote-pick ${q.serviceId === serviceId ? 'on' : ''}`} onClick={() => setServiceId(q.serviceId)}>
-                    <td><input type="radio" name="svc" checked={q.serviceId === serviceId} onChange={() => setServiceId(q.serviceId)} /></td>
-                    <td>{q.serviceName}</td>
-                    <td className="r">{Number(q.weights.chargeableWeight)}</td>
-                    {q.sale ? <><td className="r">{fmt.money(q.sale.freight)}</td><td className="r">{fmt.money(q.sale.fuelSurcharge)}</td><td className="r">{fmt.money(q.sale.otherCharges)}</td>
-                    <td className="r"><b>₹ {fmt.money(q.sale.taxableAmount)}</b></td></> : <td className="r muted" colSpan={4}>Price on invoice</td>}
-                  </tr>
+                  <TableRow key={q.serviceId} className={`quote-pick ${q.serviceId === serviceId ? 'on' : ''}`} onClick={() => setServiceId(q.serviceId)}>
+                    <TableCell><Input type="radio" name="svc" checked={q.serviceId === serviceId} onChange={() => setServiceId(q.serviceId)} /></TableCell>
+                    <TableCell>{q.serviceName}</TableCell>
+                    <TableCell className="r">{Number(q.weights.chargeableWeight)}</TableCell>
+                    {q.sale ? <><TableCell className="r">{fmt.money(q.sale.freight)}</TableCell><TableCell className="r">{fmt.money(q.sale.fuelSurcharge)}</TableCell><TableCell className="r">{fmt.money(q.sale.otherCharges)}</TableCell>
+                    <TableCell className="r"><b>₹ {fmt.money(q.sale.taxableAmount)}</b></TableCell></> : <TableCell className="r muted" colSpan={4}>Price on invoice</TableCell>}
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
-        </div>
+        </Card>
         <ErrorBox error={save.error} />
         <div className="row" style={{ marginBottom: 40 }}>
           <span className="muted">Billed to your account on credit. GST is added on the invoice.</span>
           <div className="spacer" />
-          <button className="primary" disabled={save.busy || !chosen}>{save.busy ? 'Booking…' : chosen ? `Book with ${chosen.serviceName}` : 'Show prices to book'}</button>
+          <Button type="submit" variant="primary" disabled={save.busy || !chosen}>{save.busy ? 'Booking…' : chosen ? `Book with ${chosen.serviceName}` : 'Show prices to book'}</Button>
         </div>
       </form>
     </PortalShell>

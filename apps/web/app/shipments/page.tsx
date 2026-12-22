@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { can, fmt, openFile } from '@/lib/api';
 
 const STATUS = ['', 'BOOKED', 'PICKED_UP', 'IN_SCANNED', 'BAGGED', 'MANIFESTED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'ON_HOLD', 'RTO', 'CANCELLED'];
@@ -104,82 +104,82 @@ function List() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>All AWBs</h1>
         <div className="spacer" />
-        {can('awb:create') && <Link href="/shipments/new"><button className="primary">New booking</button></Link>}
+        {can('awb:create') && <Link href="/shipments/new"><Button variant="primary">New booking</Button></Link>}
       </div>
       <form className="panel awb-filters" onSubmit={apply}>
         <div className="row">
-          <label>Search<input placeholder="AWB / forwarding / reference" value={f.q} onChange={set('q')} /></label>
-          <label>Customer
-            <select value={f.customerId} onChange={set('customerId')}>
+          <Label>Search<Input placeholder="AWB / forwarding / reference" value={f.q} onChange={set('q')} /></Label>
+          <Label>Customer
+            <NativeSelect value={f.customerId} onChange={set('customerId')}>
               <option value="">All</option>
               {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
-            </select>
-          </label>
-          <label>Status<select value={f.status} onChange={set('status')}>{STATUS.map((s) => <option key={s} value={s}>{s || 'All'}</option>)}</select></label>
-          <label>From<input type="date" value={f.from} onChange={set('from')} /></label>
-          <label>To<input type="date" value={f.to} onChange={set('to')} /></label>
-          <label>Hold<select value={f.onHold} onChange={set('onHold')}><option value="">All</option><option value="true">On hold only</option><option value="false">Not on hold</option></select></label>
-          <button className="primary">Filter</button>
-          <button type="button" onClick={() => setMore(!more)}>{more ? 'Fewer filters' : 'More filters'}</button>
-          <button type="button" onClick={() => { setF(Object.fromEntries(Object.keys(f).map((k) => [k, '']))); router.push('/shipments'); }}>Clear</button>
+            </NativeSelect>
+          </Label>
+          <Label>Status<NativeSelect value={f.status} onChange={set('status')}>{STATUS.map((s) => <option key={s} value={s}>{s || 'All'}</option>)}</NativeSelect></Label>
+          <Label>From<Input type="date" value={f.from} onChange={set('from')} /></Label>
+          <Label>To<Input type="date" value={f.to} onChange={set('to')} /></Label>
+          <Label>Hold<NativeSelect value={f.onHold} onChange={set('onHold')}><option value="">All</option><option value="true">On hold only</option><option value="false">Not on hold</option></NativeSelect></Label>
+          <Button type="submit" variant="primary">Filter</Button>
+          <Button type="button" onClick={() => setMore(!more)}>{more ? 'Fewer filters' : 'More filters'}</Button>
+          <Button type="button" onClick={() => { setF(Object.fromEntries(Object.keys(f).map((k) => [k, '']))); router.push('/shipments'); }}>Clear</Button>
         </div>
         {more && (
           <div className="filter-grid">
             {MORE.filter(([k]) => (k !== 'vendorId' && k !== 'forwardingNo') || showVendorCols()).map(([k, label, kind, choices]) => (
-              <label key={k}>{label}
+              <Label key={k}>{label}
                 {kind === 'select' ? (
-                  <select value={f[k]} onChange={set(k)}>
+                  <NativeSelect value={f[k]} onChange={set(k)}>
                     <option value="">All</option>
                     {(choices ?? opts[k] ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
+                  </NativeSelect>
                 ) : (
-                  <input type={kind === 'date' ? 'date' : 'text'} value={f[k]} onChange={set(k)} />
+                  <Input type={kind === 'date' ? 'date' : 'text'} value={f[k]} onChange={set(k)} />
                 )}
-              </label>
+              </Label>
             ))}
           </div>
         )}
       </form>
       <ErrorBox error={error} />
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
           <span className="muted">{loading ? 'Loading…' : `${data?.total ?? 0} shipments`}</span>
           <div className="spacer" />
-          <button type="button" disabled={!sel.size} onClick={() => openFile(`/shipments/awb-labels?ids=${[...sel].join(',')}`)}>Print labels{sel.size ? ` (${sel.size})` : ''}</button>
-          {can('awb:export') && <button type="button" disabled={exporting} onClick={exportCsv}>{exporting ? 'Exporting…' : 'Export CSV'}</button>}
+          <Button type="button" disabled={!sel.size} onClick={() => openFile(`/shipments/awb-labels?ids=${[...sel].join(',')}`)}>Print labels{sel.size ? ` (${sel.size})` : ''}</Button>
+          {can('awb:export') && <Button type="button" disabled={exporting} onClick={exportCsv}>{exporting ? 'Exporting…' : 'Export CSV'}</Button>}
         </div>
-        <table>
-          <thead>
-            <tr><th><input type="checkbox" aria-label="Select all" checked={!!data?.items.length && data.items.every((x) => sel.has(x.id))} onChange={(e) => setSel(e.target.checked ? new Set(data?.items.map((x) => x.id)) : new Set())} /></th><th>AWB</th><th>Date</th><th>Customer</th><th>Service</th>{showVendor && <th>Forwarding no.</th>}<th>Consignee</th><th>Dest.</th><th className="r">Pcs</th><th className="r">Chg Wt</th><th className="r">Amount</th><th>Invoice</th><th>Status</th></tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead><Input type="checkbox" aria-label="Select all" checked={!!data?.items.length && data.items.every((x) => sel.has(x.id))} onChange={(e) => setSel(e.target.checked ? new Set(data?.items.map((x) => x.id)) : new Set())} /></TableHead><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Service</TableHead>{showVendor && <TableHead>Forwarding no.</TableHead>}<TableHead>Consignee</TableHead><TableHead>Dest.</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead className="r">Amount</TableHead><TableHead>Invoice</TableHead><TableHead>Status</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
             {data?.items.map((s) => (
-              <tr key={s.id}>
-                <td><input type="checkbox" aria-label={`Select ${s.awbNo}`} checked={sel.has(s.id)} onChange={() => toggle(s.id)} /></td>
-                <td><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></td>
-                <td>{fmt.date(s.bookingDate)}</td>
-                <td>{s.customer.code}</td>
-                <td>{s.service.code}</td>
-                {showVendor && <td>{s.forwardingNo ?? ''}</td>}
-                <td>{s.consignee?.name}</td>
-                <td>{s.destCountry}</td>
-                <td className="r">{s.pieces}</td>
-                <td className="r">{Number(s.chargeableWeight)}</td>
-                <td className="r">{fmt.money(s.taxableAmount)}</td>
-                <td>{s.invoice?.invoiceNo ?? ''}</td>
-                <td><Badge value={s.status} />{s.onHold && <span className="tag-hold" title={s.holdReason}>HOLD</span>}</td>
-              </tr>
+              <TableRow key={s.id}>
+                <TableCell><Input type="checkbox" aria-label={`Select ${s.awbNo}`} checked={sel.has(s.id)} onChange={() => toggle(s.id)} /></TableCell>
+                <TableCell><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell>
+                <TableCell>{fmt.date(s.bookingDate)}</TableCell>
+                <TableCell>{s.customer.code}</TableCell>
+                <TableCell>{s.service.code}</TableCell>
+                {showVendor && <TableCell>{s.forwardingNo ?? ''}</TableCell>}
+                <TableCell>{s.consignee?.name}</TableCell>
+                <TableCell>{s.destCountry}</TableCell>
+                <TableCell className="r">{s.pieces}</TableCell>
+                <TableCell className="r">{Number(s.chargeableWeight)}</TableCell>
+                <TableCell className="r">{fmt.money(s.taxableAmount)}</TableCell>
+                <TableCell>{s.invoice?.invoiceNo ?? ''}</TableCell>
+                <TableCell><Badge value={s.status} />{s.onHold && <span className="tag-hold" title={s.holdReason}>HOLD</span>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
         {data && data.total > data.pageSize && (
           <div className="row" style={{ marginTop: 12 }}>
-            <button disabled={page <= 1} onClick={() => apply(undefined, page - 1)}>Previous</button>
+            <Button disabled={page <= 1} onClick={() => apply(undefined, page - 1)}>Previous</Button>
             <span className="muted">Page {page} of {Math.ceil(data.total / data.pageSize)}</span>
-            <button disabled={page * data.pageSize >= data.total} onClick={() => apply(undefined, page + 1)}>Next</button>
+            <Button disabled={page * data.pageSize >= data.total} onClick={() => apply(undefined, page + 1)}>Next</Button>
           </div>
         )}
-      </div>
+      </Card>
     </>
   );
 }

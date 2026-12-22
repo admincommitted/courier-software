@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ReportTabs from '@/components/ReportTabs';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { can, fmt, openFile } from '@/lib/api';
 import { istToday, monthStart, qs } from '@/lib/reports';
 
@@ -26,34 +26,34 @@ export default function Deleted() {
     <Shell title="Cancelled / deleted">
       <h1>Reports</h1>
       <ReportTabs />
-      <div className="panel row">
-        <label>From<input type="date" value={f.from} onChange={set('from')} /></label>
-        <label>To<input type="date" value={f.to} onChange={set('to')} /></label>
-        <label>Type<select value={f.entity} onChange={set('entity')}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <Card className="row">
+        <Label>From<Input type="date" value={f.from} onChange={set('from')} /></Label>
+        <Label>To<Input type="date" value={f.to} onChange={set('to')} /></Label>
+        <Label>Type<NativeSelect value={f.entity} onChange={set('entity')}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
         <div className="spacer" />
-        {can('reports:export') && <button onClick={() => act.run(() => openFile(`/reports/deleted-records.csv?${query}`, `cancelled-${f.from}-${f.to}.csv`))}>Export CSV</button>}
-      </div>
+        {can('reports:export') && <Button onClick={() => act.run(() => openFile(`/reports/deleted-records.csv?${query}`, `cancelled-${f.from}-${f.to}.csv`))}>Export CSV</Button>}
+      </Card>
       <ErrorBox error={r.error || act.error} />
-      <div className="panel">
+      <Card>
         <div className="muted" style={{ marginBottom: 8 }}>{r.loading ? 'Loading…' : `${rows.length} ${rows.length === 1 ? "record" : "records"} cancelled, deleted or taken out`}</div>
-        <table>
-          <thead><tr><th>When</th><th>Type</th><th>Number</th><th>Customer</th><th>What</th><th>Reason</th><th>By</th></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Type</TableHead><TableHead>Number</TableHead><TableHead>Customer</TableHead><TableHead>What</TableHead><TableHead>Reason</TableHead><TableHead>By</TableHead></TableRow></TableHeader>
+          <TableBody>
             {rows.map((x, i) => (
-              <tr key={i}>
-                <td>{fmt.dateTime(x.at)}</td>
-                <td>{x.type}</td>
-                <td>{LINK[x.entity] && x.number ? <Link href={`${LINK[x.entity]}${encodeURIComponent(x.entity === 'shipment' ? x.number : x.entityId)}`}>{x.number}</Link> : x.number || '–'}</td>
-                <td>{x.customer || '–'}</td>
-                <td>{x.action}</td>
-                <td>{x.reason || <span className="muted">–</span>}</td>
-                <td>{x.by || '–'}</td>
-              </tr>
+              <TableRow key={i}>
+                <TableCell>{fmt.dateTime(x.at)}</TableCell>
+                <TableCell>{x.type}</TableCell>
+                <TableCell>{LINK[x.entity] && x.number ? <Link href={`${LINK[x.entity]}${encodeURIComponent(x.entity === 'shipment' ? x.number : x.entityId)}`}>{x.number}</Link> : x.number || '–'}</TableCell>
+                <TableCell>{x.customer || '–'}</TableCell>
+                <TableCell>{x.action}</TableCell>
+                <TableCell>{x.reason || <span className="muted">–</span>}</TableCell>
+                <TableCell>{x.by || '–'}</TableCell>
+              </TableRow>
             ))}
-            {!rows.length && !r.loading && <tr><td colSpan={7} className="muted">Nothing cancelled in this period.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!rows.length && !r.loading && <TableRow><TableCell colSpan={7} className="muted">Nothing cancelled in this period.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

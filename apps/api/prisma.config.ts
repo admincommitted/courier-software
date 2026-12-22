@@ -1,12 +1,10 @@
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
+import { databaseUrl } from './src/config/database';
 
-// DATABASE_URL="file:./local.db" = SQLite for local testing (schema made by prisma/sqlite-schema.mjs,
-// tables created with `prisma db push`). Anything else = PostgreSQL with migrations.
-const sqlite = (process.env.DATABASE_URL ?? '').startsWith('file:');
-
+// Every .prisma file in prisma/schema is part of one schema (split per domain). Database: MS SQL Server.
 export default defineConfig({
-  schema: sqlite ? 'prisma/sqlite/schema.prisma' : 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
-  datasource: { url: process.env['DATABASE_URL'] },
+  schema: 'prisma/schema',
+  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  datasource: { url: databaseUrl() },
 });

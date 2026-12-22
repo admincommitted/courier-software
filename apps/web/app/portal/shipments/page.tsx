@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { fmt } from '@/lib/api';
 
 const STATUSES = ['BOOKED', 'PICKED_UP', 'IN_SCANNED', 'BAGGED', 'MANIFESTED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RTO', 'ON_HOLD', 'CANCELLED'];
@@ -21,38 +21,38 @@ function List() {
     <>
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>My shipments</h1>
-        <input placeholder="AWB, reference or consignee" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} style={{ width: 260 }} />
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <Input placeholder="AWB, reference or consignee" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} style={{ width: 260 }} />
+        <NativeSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-        </select>
+        </NativeSelect>
         <div className="spacer" />
-        <Link href="/portal/book" className="btn primary">Book a shipment</Link>
+        <ButtonLink href="/portal/book" look="btn" variant="primary">Book a shipment</ButtonLink>
       </div>
       <ErrorBox error={list.error} />
-      <div className="panel">
-        <table>
-          <thead><tr><th>AWB</th><th>Date</th><th>Reference</th><th>Consignee</th><th>Destination</th><th>Service</th><th className="r">Pcs</th><th className="r">Chg Wt</th><th className="r">Amount</th><th>Status</th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Reference</TableHead><TableHead>Consignee</TableHead><TableHead>Destination</TableHead><TableHead>Service</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead className="r">Amount</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.items.map((s) => (
-              <tr key={s.id}>
-                <td><Link href={`/portal/shipments/${s.awbNo}`}>{s.awbNo}</Link></td><td>{fmt.date(s.bookingDate)}</td><td>{s.referenceNo}</td>
-                <td>{s.consignee?.name}</td><td>{s.destCity}, {s.destCountry}</td><td>{s.service?.name}</td>
-                <td className="r">{s.pieces}</td><td className="r">{Number(s.chargeableWeight)}</td><td className="r">{s.taxableAmount == null ? '' : fmt.money(s.taxableAmount)}</td><td><Badge value={s.status} /></td>
-              </tr>
+              <TableRow key={s.id}>
+                <TableCell><Link href={`/portal/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell><TableCell>{fmt.date(s.bookingDate)}</TableCell><TableCell>{s.referenceNo}</TableCell>
+                <TableCell>{s.consignee?.name}</TableCell><TableCell>{s.destCity}, {s.destCountry}</TableCell><TableCell>{s.service?.name}</TableCell>
+                <TableCell className="r">{s.pieces}</TableCell><TableCell className="r">{Number(s.chargeableWeight)}</TableCell><TableCell className="r">{s.taxableAmount == null ? '' : fmt.money(s.taxableAmount)}</TableCell><TableCell><Badge value={s.status} /></TableCell>
+              </TableRow>
             ))}
-            {list.data && !list.data.items.length && <tr><td colSpan={10} className="muted">No shipments found.</td></tr>}
-          </tbody>
-        </table>
+            {list.data && !list.data.items.length && <TableRow><TableCell colSpan={10} className="muted">No shipments found.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
         {pages > 1 && (
           <div className="row" style={{ marginTop: 10 }}>
             <span className="muted">{list.data?.total} shipments</span><div className="spacer" />
-            <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
             <span>Page {page} of {pages}</span>
-            <button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+            <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
           </div>
         )}
-      </div>
+      </Card>
     </>
   );
 }

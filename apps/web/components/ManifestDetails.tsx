@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const local = (d?: string | null) => (d ? new Date(new Date(d).getTime() + 330 * 60_000).toISOString().slice(0, 16) : '');
@@ -72,28 +72,28 @@ export default function ManifestDetails({ m, onSaved }: { m: any; onSaved: (m: a
     <form onSubmit={save}>
       <div className="grid6">
         {FIELDS.map(([k, label, kind]) => (
-          <label key={k}>{label}
+          <Label key={k}>{label}
             {kind === 'hub' || kind === 'vendor' ? (
-              <select value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
+              <NativeSelect value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
                 <option value="">–</option>
                 {(kind === 'hub' ? hubs.data : vendors.data)?.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}
-              </select>
+              </NativeSelect>
             ) : kind === 'company' || kind === 'mtype' ? (
-              <select value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
+              <NativeSelect value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
                 <option value="">–</option>
                 {kind === 'company' ? companies.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>) : ['EXPORT', 'IMPORT', 'DOMESTIC', 'TRANSFER'].map((x) => <option key={x}>{x}</option>)}
-              </select>
+              </NativeSelect>
             ) : kind === 'dispatch' ? (
-              <select value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
+              <NativeSelect value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })}>
                 <option value="">–</option>
                 {['FLIGHT', 'TRAIN', 'BUS', 'VEHICLE'].map((x) => <option key={x}>{x}</option>)}
-              </select>
+              </NativeSelect>
             ) : (
-              <input type={kind === 'datetime' ? 'datetime-local' : kind === 'date' ? 'date' : kind === 'number' ? 'number' : 'text'} step={kind === 'number' ? 'any' : undefined} min={kind === 'number' ? 0 : undefined} value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+              <Input type={kind === 'datetime' ? 'datetime-local' : kind === 'date' ? 'date' : kind === 'number' ? 'number' : 'text'} step={kind === 'number' ? 'any' : undefined} min={kind === 'number' ? 0 : undefined} value={f[k]} disabled={!edit} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
             )}
-          </label>
+          </Label>
         ))}
-        {edit && <label className="btn-cell"><button className="primary" disabled={act.busy}>Save details</button></label>}
+        {edit && <Label className="btn-cell"><Button variant="primary" type="submit" disabled={act.busy}>Save details</Button></Label>}
       </div>
       <ErrorBox error={act.error} />
     </form>
@@ -116,36 +116,36 @@ export function ManifestCharges({ m, onSaved }: { m: any; onSaved: (m: any) => v
   }
 
   return (
-    <div className="panel">
+    <Card>
       <h2>Manifest charges</h2>
       <ErrorBox error={act.error} />
-      <table className="dense mf-charges">
-        <thead><tr><th>Charge</th><th className="r">Amount</th><th className="r">GST %</th><th className="r">GST</th><th className="r">Total</th><th>Remarks</th>{edit && <th></th>}</tr></thead>
-        <tbody>
+      <Table className="dense mf-charges">
+        <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead className="r">Amount</TableHead><TableHead className="r">GST %</TableHead><TableHead className="r">GST</TableHead><TableHead className="r">Total</TableHead><TableHead>Remarks</TableHead>{edit && <TableHead></TableHead>}</TableRow></TableHeader>
+        <TableBody>
           {m.charges.map((c: any) => (
-            <tr key={c.id}>
-              <td>{c.name}</td>
-              <td className="r">{edit ? <input type="number" step="0.01" defaultValue={Number(c.amount)} style={{ width: 100 }} onBlur={(e) => Number(e.target.value) !== Number(c.amount) && void call(`/${c.id}`, 'PATCH', { amount: Number(e.target.value) })} /> : fmt.money(c.amount)}</td>
-              <td className="r">{Number(c.gstPercent)}</td>
-              <td className="r">{fmt.money((Number(c.amount) * Number(c.gstPercent)) / 100)}</td>
-              <td className="r">{fmt.money(Number(c.amount) * (1 + Number(c.gstPercent) / 100))}</td>
-              <td>{c.remarks}</td>
-              {edit && <td><button className="link" disabled={act.busy} onClick={() => call(`/${c.id}`, 'DELETE')}>Remove</button></td>}
-            </tr>
+            <TableRow key={c.id}>
+              <TableCell>{c.name}</TableCell>
+              <TableCell className="r">{edit ? <Input type="number" step="0.01" defaultValue={Number(c.amount)} style={{ width: 100 }} onBlur={(e) => Number(e.target.value) !== Number(c.amount) && void call(`/${c.id}`, 'PATCH', { amount: Number(e.target.value) })} /> : fmt.money(c.amount)}</TableCell>
+              <TableCell className="r">{Number(c.gstPercent)}</TableCell>
+              <TableCell className="r">{fmt.money((Number(c.amount) * Number(c.gstPercent)) / 100)}</TableCell>
+              <TableCell className="r">{fmt.money(Number(c.amount) * (1 + Number(c.gstPercent) / 100))}</TableCell>
+              <TableCell>{c.remarks}</TableCell>
+              {edit && <TableCell><Button variant="link" disabled={act.busy} onClick={() => call(`/${c.id}`, 'DELETE')}>Remove</Button></TableCell>}
+            </TableRow>
           ))}
-        </tbody>
-        <tfoot><tr><td>Total</td><td className="r">{fmt.money(total)}</td><td /><td className="r">{fmt.money(gst)}</td><td className="r">{fmt.money(total + gst)}</td><td />{edit && <td />}</tr></tfoot>
-      </table>
+        </TableBody>
+        <TableFooter><TableRow><TableCell>Total</TableCell><TableCell className="r">{fmt.money(total)}</TableCell><TableCell /><TableCell className="r">{fmt.money(gst)}</TableCell><TableCell className="r">{fmt.money(total + gst)}</TableCell><TableCell />{edit && <TableCell />}</TableRow></TableFooter>
+      </Table>
       {edit && (
         <form className="row" style={{ marginTop: 8 }} onSubmit={add}>
-          <label>Charge<input list="mf-charge-master" value={row.name} onChange={(e) => setRow({ ...row, name: e.target.value })} required /></label>
+          <Label>Charge<Input list="mf-charge-master" value={row.name} onChange={(e) => setRow({ ...row, name: e.target.value })} required /></Label>
           <datalist id="mf-charge-master">{master.data?.items.filter((x) => x.active).map((x) => <option key={x.id} value={x.name} />)}</datalist>
-          <label>Amount<input type="number" step="0.01" value={row.amount} onChange={(e) => setRow({ ...row, amount: e.target.value })} required style={{ width: 110 }} /></label>
-          <label>GST %<input type="number" min="0" max="28" value={row.gstPercent} onChange={(e) => setRow({ ...row, gstPercent: e.target.value })} style={{ width: 70 }} /></label>
-          <label>Remarks<input value={row.remarks} onChange={(e) => setRow({ ...row, remarks: e.target.value })} /></label>
-          <button className="primary" disabled={act.busy}>Add charge</button>
+          <Label>Amount<Input type="number" step="0.01" value={row.amount} onChange={(e) => setRow({ ...row, amount: e.target.value })} required style={{ width: 110 }} /></Label>
+          <Label>GST %<Input type="number" min="0" max="28" value={row.gstPercent} onChange={(e) => setRow({ ...row, gstPercent: e.target.value })} style={{ width: 70 }} /></Label>
+          <Label>Remarks<Input value={row.remarks} onChange={(e) => setRow({ ...row, remarks: e.target.value })} /></Label>
+          <Button variant="primary" type="submit" disabled={act.busy}>Add charge</Button>
         </form>
       )}
-    </div>
+    </Card>
   );
 }

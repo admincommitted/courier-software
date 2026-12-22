@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import ReportTabs from '@/components/ReportTabs';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { can, openFile } from '@/lib/api';
 import { istToday, monthStart, qs } from '@/lib/reports';
 
@@ -60,7 +60,7 @@ export default function FixedReports() {
             <div key={g}>
               <div className="fr-group">{g}</div>
               {defs.data!.filter((x) => x.group === g).map((x) => (
-                <button key={x.key} type="button" className={x.key === key ? 'on' : ''} onClick={() => pick(x.key)} title={x.itd ? `Also called: ${x.itd}` : undefined}>{x.title}</button>
+                <Button key={x.key} type="button" className={x.key === key ? 'on' : ''} onClick={() => pick(x.key)} title={x.itd ? `Also called: ${x.itd}` : undefined}>{x.title}</Button>
               ))}
             </div>
           ))}
@@ -69,51 +69,51 @@ export default function FixedReports() {
           {def && (
             <form className="panel row compact" onSubmit={show}>
               <div style={{ width: '100%' }}><b>{def.title}</b>{def.itd && <span className="muted"> · also called: {def.itd}</span>}</div>
-              {has('dates') && <><label>From<input type="date" value={f.from} onChange={set('from')} required /></label><label>To<input type="date" value={f.to} onChange={set('to')} required /></label></>}
-              {has('asOf') && <label>As of<input type="date" value={f.to} onChange={set('to')} required /></label>}
-              {has('year') && <label>{def.key.includes('quarterly') ? 'FY starting' : 'Year'}<input type="number" min={2000} max={2100} value={f.year} onChange={set('year')} style={{ width: 90 }} /></label>}
-              {has('customer') && <label>Customer<select value={f.customerId} onChange={set('customerId')}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>}
-              {has('service') && <label>Service<select value={f.serviceId} onChange={set('serviceId')}><option value="">All</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select></label>}
-              {has('vendor') && <label>Vendor<select value={f.vendorId} onChange={set('vendorId')}><option value="">All</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</select></label>}
-              {has('hub') && <label>Hub<select value={f.hubId} onChange={set('hubId')}><option value="">All</option>{hubs.data?.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</select></label>}
-              {has('company') && <label>Company<select value={f.companyId} onChange={set('companyId')}><option value="">All</option>{companies.data?.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</select></label>}
-              {has('salesman') && <label>Salesman<select value={f.salesmanId} onChange={set('salesmanId')}><option value="">All</option>{staff.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
-              {has('manifest') && <label>Manifest / run no.<input value={f.manifest} onChange={set('manifest')} style={{ width: 130 }} /></label>}
-              {has('dest') && <label>Destination<input value={f.dest} onChange={set('dest')} placeholder="country code or city" style={{ width: 140 }} /></label>}
-              {has('awb') && <label style={{ flex: 1, minWidth: 180 }}>AWB / forwarding no.<input value={f.awb} onChange={set('awb')} placeholder="many: comma or space" /></label>}
+              {has('dates') && <><Label>From<Input type="date" value={f.from} onChange={set('from')} required /></Label><Label>To<Input type="date" value={f.to} onChange={set('to')} required /></Label></>}
+              {has('asOf') && <Label>As of<Input type="date" value={f.to} onChange={set('to')} required /></Label>}
+              {has('year') && <Label>{def.key.includes('quarterly') ? 'FY starting' : 'Year'}<Input type="number" min={2000} max={2100} value={f.year} onChange={set('year')} style={{ width: 90 }} /></Label>}
+              {has('customer') && <Label>Customer<NativeSelect value={f.customerId} onChange={set('customerId')}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>}
+              {has('service') && <Label>Service<NativeSelect value={f.serviceId} onChange={set('serviceId')}><option value="">All</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</NativeSelect></Label>}
+              {has('vendor') && <Label>Vendor<NativeSelect value={f.vendorId} onChange={set('vendorId')}><option value="">All</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</NativeSelect></Label>}
+              {has('hub') && <Label>Hub<NativeSelect value={f.hubId} onChange={set('hubId')}><option value="">All</option>{hubs.data?.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</NativeSelect></Label>}
+              {has('company') && <Label>Company<NativeSelect value={f.companyId} onChange={set('companyId')}><option value="">All</option>{companies.data?.map((x) => <option key={x.id} value={x.id}>{x.code}</option>)}</NativeSelect></Label>}
+              {has('salesman') && <Label>Salesman<NativeSelect value={f.salesmanId} onChange={set('salesmanId')}><option value="">All</option>{staff.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect></Label>}
+              {has('manifest') && <Label>Manifest / run no.<Input value={f.manifest} onChange={set('manifest')} style={{ width: 130 }} /></Label>}
+              {has('dest') && <Label>Destination<Input value={f.dest} onChange={set('dest')} placeholder="country code or city" style={{ width: 140 }} /></Label>}
+              {has('awb') && <Label style={{ flex: 1, minWidth: 180 }}>AWB / forwarding no.<Input value={f.awb} onChange={set('awb')} placeholder="many: comma or space" /></Label>}
               {def.options.map((o) => (
-                <label key={o.key} className="check-inline"><input type="checkbox" checked={opts.includes(o.key)} onChange={(e) => setOpts(e.target.checked ? [...opts, o.key] : opts.filter((x) => x !== o.key))} />{o.label}</label>
+                <Label key={o.key} className="check-inline"><Input type="checkbox" checked={opts.includes(o.key)} onChange={(e) => setOpts(e.target.checked ? [...opts, o.key] : opts.filter((x) => x !== o.key))} />{o.label}</Label>
               ))}
               <div className="spacer" />
-              <button className="primary" disabled={r.loading}>{r.loading ? 'Loading…' : 'Show'}</button>
-              {can('reports:export') && <button type="button" onClick={() => act.run(() => openFile(`/fixed-reports/${key}/export.csv?${build()}`, `${key}.csv`))}>Export CSV</button>}
+              <Button type="submit" variant="primary" disabled={r.loading}>{r.loading ? 'Loading…' : 'Show'}</Button>
+              {can('reports:export') && <Button type="button" onClick={() => act.run(() => openFile(`/fixed-reports/${key}/export.csv?${build()}`, `${key}.csv`))}>Export CSV</Button>}
             </form>
           )}
           {d && d.key === key && (
-            <div className="panel">
+            <Card>
               <div className="row" style={{ marginBottom: 8 }}>
                 <span className="muted">{d.rows.length.toLocaleString('en-IN')} {d.rows.length === 1 ? 'row' : 'rows'}{d.truncated ? ' (first 5,000 shown; export gives up to 50,000)' : ''}</span>
                 {d.note && <span className="muted">· {d.note}</span>}
                 <div className="spacer" />
-                {pages > 1 && <><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</button><span className="muted">Page {page} / {pages}</span><button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button></>}
+                {pages > 1 && <><Button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</Button><span className="muted">Page {page} / {pages}</span><Button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</Button></>}
               </div>
               <div className="table-scroll">
-                <table className="dense">
-                  <thead><tr>{d.columns.map((c: any, i: number) => <th key={i} className={c.num ? 'r' : ''}>{c.label}</th>)}</tr></thead>
-                  <tbody>
+                <Table className="dense">
+                  <TableHeader><TableRow>{d.columns.map((c: any, i: number) => <TableHead key={i} className={c.num ? 'r' : ''}>{c.label}</TableHead>)}</TableRow></TableHeader>
+                  <TableBody>
                     {d.rows.slice((page - 1) * PAGE, page * PAGE).map((row: unknown[], i: number) => (
-                      <tr key={i}>{row.map((v, j) => <td key={j} className={d.columns[j].num ? 'r' : ''}>{cell(v, d.columns[j].num)}</td>)}</tr>
+                      <TableRow key={i}>{row.map((v, j) => <TableCell key={j} className={d.columns[j].num ? 'r' : ''}>{cell(v, d.columns[j].num)}</TableCell>)}</TableRow>
                     ))}
-                    {!d.rows.length && <tr><td colSpan={d.columns.length} className="muted">Nothing for these filters.</td></tr>}
-                  </tbody>
+                    {!d.rows.length && <TableRow><TableCell colSpan={d.columns.length} className="muted">Nothing for these filters.</TableCell></TableRow>}
+                  </TableBody>
                   {d.rows.length > 0 && d.totals.some((t: unknown) => t !== null) && (
-                    <tfoot><tr>{d.totals.map((t: number | null, j: number) => <td key={j} className={j === 0 ? '' : 'r'}>{j === 0 && t === null ? 'Total' : t === null ? '' : cell(t, true)}</td>)}</tr></tfoot>
+                    <TableFooter><TableRow>{d.totals.map((t: number | null, j: number) => <TableCell key={j} className={j === 0 ? '' : 'r'}>{j === 0 && t === null ? 'Total' : t === null ? '' : cell(t, true)}</TableCell>)}</TableRow></TableFooter>
                   )}
-                </table>
+                </Table>
               </div>
-            </div>
+            </Card>
           )}
-          {def && !query && <div className="panel muted">Set the filters and press Show.</div>}
+          {def && !query && <Card className="muted">Set the filters and press Show.</Card>}
         </div>
       </div>
     </Shell>

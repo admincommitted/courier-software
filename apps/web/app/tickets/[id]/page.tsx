@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 import { CATEGORIES, label, localInput, MODES, PRIORITIES, TICKET_STATUSES } from '@/lib/crm';
 
@@ -39,7 +39,7 @@ export default function TicketPage() {
       </div>
       <ErrorBox error={act.error} />
       <div className="grid2">
-        <div className="panel kv">
+        <Card className="kv">
           <div>Customer</div><div>{t.customer ? `${t.customer.code} · ${t.customer.name}` : '–'}</div>
           <div>AWB</div><div>{t.shipment ? <><Link href={`/shipments/${t.shipment.awbNo}`}>{t.shipment.awbNo}</Link> <Badge value={t.shipment.status} /> {t.shipment.destCity} {t.shipment.destCountry}</> : '–'}</div>
           <div>Type</div><div>{label(t.category)}{t.subType ? ` · ${t.subType}` : ''}</div>
@@ -48,30 +48,30 @@ export default function TicketPage() {
           <div>Due (SLA)</div><div className={t.overdue ? 'overdue' : ''}>{fmt.dateTime(t.dueAt)}{t.overdue ? ' · past SLA' : ''}</div>
           {t.resolvedAt && <><div>Resolved</div><div>{fmt.dateTime(t.resolvedAt)}</div></>}
           {t.description && <><div>Details</div><div style={{ whiteSpace: 'pre-wrap' }}>{t.description}</div></>}
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Handle</h2>
           {edit ? (
             <>
               <div className="row">
-                <label>Assigned to<select value={t.assignedTo?.id ?? ''} onChange={(e) => patch({ assignedToId: e.target.value || null })}><option value="">— unassigned —</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-                <label>Priority<select value={t.priority} onChange={(e) => patch({ priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
-                <label>Type<select value={t.category} onChange={(e) => patch({ category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}</select></label>
+                <Label>Assigned to<NativeSelect value={t.assignedTo?.id ?? ''} onChange={(e) => patch({ assignedToId: e.target.value || null })}><option value="">— unassigned —</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Label>
+                <Label>Priority<NativeSelect value={t.priority} onChange={(e) => patch({ priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</NativeSelect></Label>
+                <Label>Type<NativeSelect value={t.category} onChange={(e) => patch({ category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}</NativeSelect></Label>
               </div>
-              <label style={{ marginTop: 10 }}>Resolution<textarea rows={3} value={resolution ?? t.resolution ?? ''} onChange={(e) => setResolution(e.target.value)} placeholder="What was done for the customer" /></label>
+              <Label style={{ marginTop: 10 }}>Resolution<Textarea rows={3} value={resolution ?? t.resolution ?? ''} onChange={(e) => setResolution(e.target.value)} placeholder="What was done for the customer" /></Label>
               <div className="row" style={{ marginTop: 10 }}>
                 {TICKET_STATUSES.filter((s) => s !== t.status).map((s) => (
-                  <button key={s} className={s === 'RESOLVED' ? 'primary' : ''} disabled={act.busy} onClick={() => patch({ status: s, ...(resolution !== null ? { resolution } : {}) })}>{label(s)}</button>
+                  <Button key={s} variant={s === 'RESOLVED' ? 'primary' : 'default'} disabled={act.busy} onClick={() => patch({ status: s, ...(resolution !== null ? { resolution } : {}) })}>{label(s)}</Button>
                 ))}
               </div>
             </>
           ) : (
             <p>Assigned to {t.assignedTo?.name ?? 'nobody yet'}.{t.resolution && <><br />Resolution: {t.resolution}</>}</p>
           )}
-        </div>
+        </Card>
       </div>
       <div className="grid2">
-        <div className="panel">
+        <Card>
           <h2>Conversation</h2>
           <ul className="thread">
             {t.comments.map((c: any) => (
@@ -81,30 +81,30 @@ export default function TicketPage() {
             ))}
           </ul>
           <form onSubmit={addComment}>
-            <textarea rows={3} style={{ width: '100%' }} value={comment.body} onChange={(e) => setComment({ ...comment, body: e.target.value })} placeholder="Write an update" required />
+            <Textarea rows={3} style={{ width: '100%' }} value={comment.body} onChange={(e) => setComment({ ...comment, body: e.target.value })} placeholder="Write an update" required />
             <div className="row" style={{ marginTop: 6, alignItems: 'center' }}>
-              <label style={{ flexDirection: 'row', alignItems: 'center' }}><input type="checkbox" checked={comment.internal} onChange={(e) => setComment({ ...comment, internal: e.target.checked })} /> Internal note (customer won&apos;t see it)</label>
-              <div className="spacer" /><button className="primary" disabled={act.busy}>Add</button>
+              <Label style={{ flexDirection: 'row', alignItems: 'center' }}><Input type="checkbox" checked={comment.internal} onChange={(e) => setComment({ ...comment, internal: e.target.checked })} /> Internal note (customer won&apos;t see it)</Label>
+              <div className="spacer" /><Button type="submit" variant="primary" disabled={act.busy}>Add</Button>
             </div>
           </form>
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Follow-ups</h2>
-          <table>
-            <tbody>
-              {t.followUps?.map((f: any) => <tr key={f.id}><td>{fmt.dateTime(f.dueAt)}</td><td>{f.mode}</td><td>{f.purpose}{f.outcome && <div className="muted">→ {f.outcome}</div>}</td><td>{f.assignedTo.name}</td><td>{f.doneAt ? <Badge value="DONE" /> : ''}</td></tr>)}
-              {!t.followUps?.length && <tr><td className="muted">None planned.</td></tr>}
-            </tbody>
-          </table>
+          <Table>
+            <TableBody>
+              {t.followUps?.map((f: any) => <TableRow key={f.id}><TableCell>{fmt.dateTime(f.dueAt)}</TableCell><TableCell>{f.mode}</TableCell><TableCell>{f.purpose}{f.outcome && <div className="muted">→ {f.outcome}</div>}</TableCell><TableCell>{f.assignedTo.name}</TableCell><TableCell>{f.doneAt ? <Badge value="DONE" /> : ''}</TableCell></TableRow>)}
+              {!t.followUps?.length && <TableRow><TableCell className="muted">None planned.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
           {can('crm:create') && (
             <form className="row" style={{ marginTop: 10 }} onSubmit={addFollowUp}>
-              <label>When<input type="datetime-local" value={fu.dueAt} onChange={(e) => setFu({ ...fu, dueAt: e.target.value })} required /></label>
-              <label>Mode<select value={fu.mode} onChange={(e) => setFu({ ...fu, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</select></label>
-              <label style={{ flex: 1 }}>Purpose<input value={fu.purpose} onChange={(e) => setFu({ ...fu, purpose: e.target.value })} required minLength={2} /></label>
-              <button disabled={act.busy}>Plan</button>
+              <Label>When<Input type="datetime-local" value={fu.dueAt} onChange={(e) => setFu({ ...fu, dueAt: e.target.value })} required /></Label>
+              <Label>Mode<NativeSelect value={fu.mode} onChange={(e) => setFu({ ...fu, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</NativeSelect></Label>
+              <Label style={{ flex: 1 }}>Purpose<Input value={fu.purpose} onChange={(e) => setFu({ ...fu, purpose: e.target.value })} required minLength={2} /></Label>
+              <Button type="submit" disabled={act.busy}>Plan</Button>
             </form>
           )}
-        </div>
+        </Card>
       </div>
     </Shell>
   );

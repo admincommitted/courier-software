@@ -1,0 +1,120 @@
+model Bag {
+  id          String         @id @default(cuid())
+  bagNo       String         @unique
+  hubId       String
+  hub         Hub            @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  destination String?        @db.NVarChar(Max)
+  status      String         @default("OPEN") // enum BagStatus
+  weight      Decimal?       @db.Decimal(10, 3)
+  scaleWeight Decimal?       @db.Decimal(10, 3) // weighed again at the airport / mobile app (ITD Weight Bags)
+  scaleAt     DateTime?
+  sortingCode String?        @db.NVarChar(Max) // ITD bag sorting code
+  manifestId  String?
+  manifest    Manifest?      @relation(fields: [manifestId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  shipments   Shipment[]
+  parts       ShipmentPart[]
+}
+
+model Manifest {
+  id               String           @id @default(cuid())
+  manifestNo       String           @unique
+  hubId            String
+  hub              Hub              @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vendorId         String
+  vendor           Vendor           @relation(fields: [vendorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mode             String           @default("AIR") @db.NVarChar(Max)
+  flightNo         String?          @db.NVarChar(Max)
+  mawbNo           String?          @db.NVarChar(Max)
+  runNo            String?          @db.NVarChar(Max)
+  departureAt      DateTime?
+  status           String           @default("OPEN") // enum ManifestStatus
+  remarks          String?          @db.NVarChar(Max)
+  createdById      String?          @db.NVarChar(Max)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  bags             Bag[]
+  // ITD "New Manifest" extras
+  manifestDate     DateTime?
+  airline          String?          @db.NVarChar(Max)
+  vehicleNo        String?          @db.NVarChar(Max)
+  lineHaulVendorId String?          @db.NVarChar(Max) // vendor who moves the load (truck / co-loader)
+  forwarder        String?          @db.NVarChar(Max)
+  iataAgent        String?          @db.NVarChar(Max)
+  cdNo             String?          @db.NVarChar(Max) // vendor CD number
+  masterEdiBagNo   String?          @db.NVarChar(Max)
+  destHubId        String?          @db.NVarChar(Max)
+  destination      String?          @db.NVarChar(Max)
+  arrivalAt        DateTime?
+  vendorWeight     Decimal?         @db.Decimal(12, 3)
+  noOfBoxes        Int?
+  dispatchedBy     String?          @db.NVarChar(Max) // FLIGHT | TRAIN | BUS | VEHICLE
+  transporterCnote String?          @db.NVarChar(Max)
+  comment          String?          @db.NVarChar(Max)
+  cdImagePath      String?          @db.NVarChar(Max)
+  mawbImagePath    String?          @db.NVarChar(Max)
+  // More ITD "New Manifest" fields
+  companyId        String?          @db.NVarChar(Max)
+  licenseNo        String?          @db.NVarChar(Max)
+  manifestType     String?          @db.NVarChar(Max) // EXPORT | IMPORT | DOMESTIC | TRANSFER
+  awbServiceType   String?          @db.NVarChar(Max)
+  apiManifestId    String?          @db.NVarChar(Max)
+  unitValue        Decimal?         @db.Decimal(12, 2)
+  cflTotalWeight   Decimal?         @db.Decimal(12, 3)
+  cflTotalBags     Int?
+  cftEntryDate     DateTime?
+  volumeCapacity   Decimal?         @db.Decimal(12, 3)
+  weightCapacity   Decimal?         @db.Decimal(12, 3)
+  charges          ManifestCharge[]
+}
+
+/**
+ * Vendor charges on a manifest (ITD manifest charge grid).
+ */
+model ManifestCharge {
+  id          String   @id @default(cuid())
+  manifestId  String
+  manifest    Manifest @relation(fields: [manifestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  name        String   @db.NVarChar(Max)
+  amount      Decimal  @db.Decimal(12, 2)
+  gstPercent  Decimal  @default(0) @db.Decimal(5, 2)
+  remarks     String?  @db.NVarChar(Max)
+  createdById String?  @db.NVarChar(Max)
+  createdAt   DateTime @default(now())
+
+  @@index([manifestId])
+}
+
+model CustomerManifest {
+  id           String                 @id @default(cuid())
+  manifestNo   String                 @unique
+  customerId   String
+  customer     Customer               @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  hubId        String?
+  hub          Hub?                   @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  manifestDate DateTime               @default(now())
+  status       String                 @default("SUBMITTED") @db.NVarChar(Max) // SUBMITTED | PARTIAL | RECEIVED | CANCELLED
+  bags         Int                    @default(0)
+  vehicleNo    String?                @db.NVarChar(Max)
+  remarks      String?                @db.NVarChar(Max)
+  createdById  String?                @db.NVarChar(Max)
+  receivedAt   DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  items        CustomerManifestItem[]
+
+  @@index([customerId, manifestDate])
+}
+
+model CustomerManifestItem {
+  id           String           @id @default(cuid())
+  manifestId   String
+  manifest     CustomerManifest @relation(fields: [manifestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shipmentId   String
+  shipment     Shipment         @relation(fields: [shipmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  receivedAt   DateTime?
+  receivedById String?          @db.NVarChar(Max)
+
+  @@unique([manifestId, shipmentId])
+}

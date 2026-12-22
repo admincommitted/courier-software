@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { Button, Card, Input, Label, NativeSelect } from '@/components/ui';
 
 /** ITD shipper / consignee extras (optional, under "More details") */
 export const ADDR_EXTRA = [
@@ -44,17 +45,17 @@ export function AddressFields({ title, value, onChange, tone, customerId, kind, 
   }
   const sec = /shipper|from/i.test(title) ? 'shipper' : 'consignee';
   const f = (k: keyof Addr, label: string, props: Record<string, unknown> = {}) => (
-    <label>{label}<input name={`${sec}.${k}`} value={value[k] ?? ''} onChange={(e) => onChange({ ...value, [k]: k === 'country' ? e.target.value.toUpperCase() : e.target.value })} {...props} /></label>
+    <Label>{label}<Input name={`${sec}.${k}`} value={value[k] ?? ''} onChange={(e) => onChange({ ...value, [k]: k === 'country' ? e.target.value.toUpperCase() : e.target.value })} {...props} /></Label>
   );
   return (
-    <div className={tone ? `panel sec ${tone}` : 'panel'}>
+    <Card className={tone ? `sec ${tone}` : undefined}>
       <h2>{title}</h2>
       {customerId && kind && (
         <div className="ab-search">
-          <input placeholder="Search address book: code, name, phone, city" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input placeholder="Search address book: code, name, phone, city" value={q} onChange={(e) => setQ(e.target.value)} />
           {hits.length > 0 && (
             <ul className="ab-hits">
-              {hits.map((h) => <li key={h.id}><button type="button" onClick={() => use(h)}><b>{h.code}</b> {h.name}{h.company ? ` · ${h.company}` : ''} <span className="muted">{h.city} {h.country} · {h.phone}</span></button></li>)}
+              {hits.map((h) => <li key={h.id}><Button type="button" onClick={() => use(h)}><b>{h.code}</b> {h.name}{h.company ? ` · ${h.company}` : ''} <span className="muted">{h.city} {h.country} · {h.phone}</span></Button></li>)}
             </ul>
           )}
         </div>
@@ -66,9 +67,9 @@ export function AddressFields({ title, value, onChange, tone, customerId, kind, 
         {f('email', 'Email', { type: 'email' })}
         <div className="span2">{f('line1', 'Address line 1 *', { required: true, maxLength: 60 })}</div>
         <div className="span2">{f('line2', 'Address line 2', { maxLength: 60 })}</div>
-        <label>Pincode / ZIP<input name={`${sec}.pincode`} data-rule={value.country === 'IN' ? 'pincodeIN' : 'pincodeAny'} value={value.pincode} onChange={(e) => { onChange({ ...value, pincode: e.target.value }); setPin(null); }} onBlur={lookupPin} />
+        <Label>Pincode / ZIP<Input name={`${sec}.pincode`} data-rule={value.country === 'IN' ? 'pincodeIN' : 'pincodeAny'} value={value.pincode} onChange={(e) => { onChange({ ...value, pincode: e.target.value }); setPin(null); }} onBlur={lookupPin} />
           {pin?.found && <small className={pin.oda ? 'neg' : 'muted'}>{pin.oda ? 'ODA pincode' : 'Serviceable'}{pin.hubCode ? ` · hub ${pin.hubCode}` : ''}</small>}
-        </label>
+        </Label>
         {f('city', 'City *', { required: true })}
         {f('state', 'State')}
         {f('country', 'Country *', { required: true, maxLength: 2, minLength: 2, placeholder: '2-letter code', title: '2-letter country code, e.g. AU, US, GB' })}
@@ -78,16 +79,16 @@ export function AddressFields({ title, value, onChange, tone, customerId, kind, 
           <div className="addr-grid dense-grid">
             {ADDR_EXTRA.map(([k, label]) =>
               k === 'partyType' ? (
-                <label key={k}>{label}<select value={value.partyType ?? ''} onChange={(e) => onChange({ ...value, partyType: e.target.value })}><option value="">–</option><option value="INDIVIDUAL">Individual</option><option value="BUSINESS">Business</option><option value="GOVERNMENT">Government</option></select></label>
+                <Label key={k}>{label}<NativeSelect value={value.partyType ?? ''} onChange={(e) => onChange({ ...value, partyType: e.target.value })}><option value="">–</option><option value="INDIVIDUAL">Individual</option><option value="BUSINESS">Business</option><option value="GOVERNMENT">Government</option></NativeSelect></Label>
               ) : (
                 <span key={k}>{f(k, label, k === 'dob' ? { type: 'date' } : k === 'line3' ? { maxLength: 60 } : {})}</span>
               ),
             )}
           </div>
         </details>}
-        {onSaveAs && <label title="Saves this address to the customer's address book under this code">Save to address book as<input value={saveAs ?? ''} maxLength={20} placeholder="code, optional" onChange={(e) => onSaveAs(e.target.value.toUpperCase())} /></label>}
+        {onSaveAs && <Label title="Saves this address to the customer's address book under this code">Save to address book as<Input value={saveAs ?? ''} maxLength={20} placeholder="code, optional" onChange={(e) => onSaveAs(e.target.value.toUpperCase())} /></Label>}
       </div>
-    </div>
+    </Card>
   );
 }
 

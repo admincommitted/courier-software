@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { can, fmt } from '@/lib/api';
 
 /* ---------- helpers ---------- */
@@ -129,21 +129,21 @@ function BarList({ rows, by, hrefOf }: { rows: any[]; by: 'sale' | 'awbs'; hrefO
   const max = Math.max(1, ...rows.map((r) => n(r[by])));
   const total = rows.reduce((t, r) => t + n(r[by]), 0) || 1;
   return (
-    <table className="barlist">
-      <tbody>
+    <Table className="barlist">
+      <TableBody>
         {rows.map((r) => {
           const href = hrefOf?.(r);
           return (
-            <tr key={r.key} title={`${r.label}: ${r.awbs} AWBs · ${num(r.weight)} kg${r.sale !== undefined ? ` · ${inr(r.sale)}` : ''}`}>
-              <td className="bl-name">{href ? <Link href={href}>{r.label}</Link> : r.label}</td>
-              <td className="bl-bar"><span style={{ width: `${(n(r[by]) / max) * 100}%` }} className={r.key === 'OTHERS' ? 'other' : ''} /></td>
-              <td className="r bl-val">{by === 'sale' ? inr(r.sale) : r.awbs}</td>
-              <td className="r muted bl-pct">{Math.round((n(r[by]) / total) * 100)}%</td>
-            </tr>
+            <TableRow key={r.key} title={`${r.label}: ${r.awbs} AWBs · ${num(r.weight)} kg${r.sale !== undefined ? ` · ${inr(r.sale)}` : ''}`}>
+              <TableCell className="bl-name">{href ? <Link href={href}>{r.label}</Link> : r.label}</TableCell>
+              <TableCell className="bl-bar"><span style={{ width: `${(n(r[by]) / max) * 100}%` }} className={r.key === 'OTHERS' ? 'other' : ''} /></TableCell>
+              <TableCell className="r bl-val">{by === 'sale' ? inr(r.sale) : r.awbs}</TableCell>
+              <TableCell className="r muted bl-pct">{Math.round((n(r[by]) / total) * 100)}%</TableCell>
+            </TableRow>
           );
         })}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
@@ -201,21 +201,21 @@ export default function Dashboard() {
         <div className="muted small">{d ? `Updated ${fmt.dateTime(d.asOf)}` : loading ? 'Loading…' : ''}</div>
       </div>
 
-      <div className="dash-filters panel">
+      <Card className="dash-filters">
         <div className="seg">
-          {PRESETS.map(([p, l]) => <button key={p} className={preset === p ? 'on' : ''} onClick={() => pick(p)}>{l}</button>)}
+          {PRESETS.map(([p, l]) => <Button key={p} className={preset === p ? 'on' : ''} onClick={() => pick(p)}>{l}</Button>)}
         </div>
-        <label>From<input type="date" value={range[0]} onChange={(e) => { setPreset('custom'); setRange([e.target.value, range[1]]); }} /></label>
-        <label>To<input type="date" value={range[1]} onChange={(e) => { setPreset('custom'); setRange([range[0], e.target.value]); }} /></label>
+        <Label>From<Input type="date" value={range[0]} onChange={(e) => { setPreset('custom'); setRange([e.target.value, range[1]]); }} /></Label>
+        <Label>To<Input type="date" value={range[1]} onChange={(e) => { setPreset('custom'); setRange([range[0], e.target.value]); }} /></Label>
         {hubs.data && (
-          <label>Hub<select value={hubId} onChange={(e) => setHubId(e.target.value)}><option value="">All hubs</option>{hubs.data.map((h) => <option key={h.id} value={h.id}>{h.code} · {h.name}</option>)}</select></label>
+          <Label>Hub<NativeSelect value={hubId} onChange={(e) => setHubId(e.target.value)}><option value="">All hubs</option>{hubs.data.map((h) => <option key={h.id} value={h.id}>{h.code} · {h.name}</option>)}</NativeSelect></Label>
         )}
         {services.data && (
-          <label>Service<select value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">All services</option>{services.data.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select></label>
+          <Label>Service<NativeSelect value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">All services</option>{services.data.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</NativeSelect></Label>
         )}
-        <label className="chk"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />Auto refresh</label>
-        <button onClick={() => void reload()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
-      </div>
+        <Label className="chk"><Input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />Auto refresh</Label>
+        <Button onClick={() => void reload()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</Button>
+      </Card>
       <ErrorBox error={error} />
 
       {d && (
@@ -239,19 +239,19 @@ export default function Dashboard() {
           </div>
 
           <div className="dash-grid">
-            <div className="panel span2">
+            <Card className="span2">
               <div className="panel-head">
                 <h2>Trend by {d.trend.unit}</h2>
                 <div className="seg small">
                   {(['awbs', 'weight', ...(d.showMoney ? ['sale'] : []), ...(d.showCost ? ['profit'] : [])] as Metric[]).map((m) => (
-                    <button key={m} className={metric === m ? 'on' : ''} onClick={() => setMetric(m)}>{METRIC_LABEL[m]}</button>
+                    <Button key={m} className={metric === m ? 'on' : ''} onClick={() => setMetric(m)}>{METRIC_LABEL[m]}</Button>
                   ))}
                 </div>
               </div>
               <TrendChart points={d.trend.points} metric={metric} unit={d.trend.unit} />
-            </div>
+            </Card>
 
-            <div className="panel">
+            <Card>
               <h2>Needs attention</h2>
               <ul className="alerts">
                 {d.exceptions.map((x: any) => (
@@ -262,9 +262,9 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
 
-            <div className="panel span3">
+            <Card className="span3">
               <div className="panel-head">
                 <h2>Live pipeline</h2>
                 <span className="muted small">{pipelineTotal} open AWBs (all dates)</span>
@@ -278,17 +278,17 @@ export default function Dashboard() {
                   </Link>
                 ))}
               </div>
-            </div>
+            </Card>
 
-            <div className="panel span2">
+            <Card className="span2">
               <div className="panel-head">
                 <h2>Top {tabs.find(([t]) => t === tab)?.[1].toLowerCase() ?? ''}</h2>
-                <div className="seg small">{tabs.map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+                <div className="seg small">{tabs.map(([t, l]) => <Button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</Button>)}</div>
               </div>
               <BarList rows={d.breakdowns[tab] ?? []} by={by} hrefOf={hrefOf} />
-            </div>
+            </Card>
 
-            <div className="panel">
+            <Card>
               <h2>Shipment mix</h2>
               <div className="mix">
                 <div className="muted small">Documents vs parcels</div>
@@ -298,10 +298,10 @@ export default function Dashboard() {
                 <div className="muted small">International / domestic</div>
                 <Split rows={[{ key: 'I', label: 'International', awbs: k.intl }, { key: 'D', label: 'Domestic', awbs: n(k.awbs) - n(k.intl) }]} by="awbs" />
               </div>
-            </div>
+            </Card>
 
             {d.receivables && (
-              <div className="panel span3 recv">
+              <Card className="span3 recv">
                 <div className="panel-head">
                   <h2>Receivables</h2>
                   <Link href="/reports/fixed" className="small">Outstanding report →</Link>
@@ -332,40 +332,40 @@ export default function Dashboard() {
                   <div>
                     <div className="k-label">Top debtors</div>
                     {d.receivables.topDebtors.length === 0 && <div className="muted empty">Nothing due.</div>}
-                    <table className="compact">
-                      <tbody>
+                    <Table className="compact">
+                      <TableBody>
                         {d.receivables.topDebtors.map((c: any) => (
-                          <tr key={c.id}><td><Link href={`/customers/form?id=${c.id}`}>{c.name}</Link></td><td className="r">{inr(c.amount)}</td></tr>
+                          <TableRow key={c.id}><TableCell><Link href={`/customers/form?id=${c.id}`}>{c.name}</Link></TableCell><TableCell className="r">{inr(c.amount)}</TableCell></TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
-              </div>
+              </Card>
             )}
 
-            <div className="panel span3">
+            <Card className="span3">
               <div className="panel-head">
                 <h2>Latest bookings</h2>
                 <Link href="/shipments" className="small">All AWBs →</Link>
               </div>
-              <table className="compact">
-                <thead><tr><th>AWB</th><th>Date</th><th>Customer</th><th>Service</th><th>Destination</th><th className="r">Chg Wt</th><th>Status</th></tr></thead>
-                <tbody>
+              <Table className="compact">
+                <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Service</TableHead><TableHead>Destination</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+                <TableBody>
                   {d.recent.map((s: any) => (
-                    <tr key={s.id}>
-                      <td><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></td>
-                      <td>{fmt.date(s.bookingDate)}</td>
-                      <td>{s.customer.name}</td>
-                      <td>{s.service.code}</td>
-                      <td>{[s.destCity, s.destCountry].filter(Boolean).join(', ')}</td>
-                      <td className="r">{fmt.kg(s.chargeableWeight)}</td>
-                      <td><Badge value={s.status} /></td>
-                    </tr>
+                    <TableRow key={s.id}>
+                      <TableCell><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell>
+                      <TableCell>{fmt.date(s.bookingDate)}</TableCell>
+                      <TableCell>{s.customer.name}</TableCell>
+                      <TableCell>{s.service.code}</TableCell>
+                      <TableCell>{[s.destCity, s.destCountry].filter(Boolean).join(', ')}</TableCell>
+                      <TableCell className="r">{fmt.kg(s.chargeableWeight)}</TableCell>
+                      <TableCell><Badge value={s.status} /></TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </Card>
           </div>
         </>
       )}

@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { LinkTabs } from '@/components/ui';
 import { can } from '@/lib/api';
 
 const TABS = [
@@ -22,8 +22,6 @@ const TABS = [
 export default function ReportTabs() {
   const path = usePathname();
   return (
-    <div className="tabs">
-      {TABS.filter((t) => can(t.perm)).map((t) => <Link key={t.href} href={t.href} className={path === t.href ? 'on' : ''}>{t.label}</Link>)}
-    </div>
+    <LinkTabs tabs={TABS.filter((t) => can(t.perm))} active={path} />
   );
 }

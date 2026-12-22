@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, session, SessionUser } from '@/lib/api';
 import { isPortalUser } from '@/lib/portal';
+import { Button } from '@/components/ui';
 
 /** `need` = switch on the customer form's Portal tab that opens the page. */
 const NAV: { href: string; label: string; need?: string }[] = [
@@ -65,9 +66,9 @@ export default function PortalShell({ children, title }: { children: React.React
           <br />
           <span className="muted">{user.email}</span>
           <br />
-          <button className="link" style={{ color: '#9cc8e8', marginTop: 6 }} onClick={() => { session.clear(); router.replace('/login'); }}>
+          <Button variant="link" style={{ color: '#9cc8e8', marginTop: 6 }} onClick={() => { session.clear(); router.replace('/login'); }}>
             Log out
-          </button>
+          </Button>
         </div>
       </nav>
       <main className="main">{children}</main>

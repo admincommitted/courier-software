@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import SettingsForm, { Group } from '@/components/SettingsForm';
 import SwitchGrid from '@/components/SwitchGrid';
-import { ErrorBox, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 /** ITD Service master and Vendor master: the long settings part of each form. */
@@ -140,17 +140,17 @@ export default function PartySettings({ kind, id, title, onClose }: { kind: 'ser
   ];
 
   return (
-    <div className="panel compact">
+    <Card className="compact">
       <div className="row" style={{ marginBottom: 6 }}>
-        <h2 style={{ margin: 0 }}>{title}</h2><div className="spacer" /><button type="button" onClick={onClose}>Close</button>
+        <h2 style={{ margin: 0 }}>{title}</h2><div className="spacer" /><Button type="button" onClick={onClose}>Close</Button>
       </div>
       <ErrorBox error={v.error} />
       <div className="tabs-inline">
-        <button type="button" className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</button>
-        <button type="button" className={tab === 'switches' ? 'on' : ''} onClick={() => setTab('switches')}>Switches</button>
+        <Button type="button" className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>Settings</Button>
+        <Button type="button" className={tab === 'switches' ? 'on' : ''} onClick={() => setTab('switches')}>Switches</Button>
       </div>
       {tab === 'settings' && <SettingsForm groups={kind === 'service' ? SERVICE : VENDOR} value={v.data} path={path} canEdit={can(kind === 'service' ? 'services:update' : 'vendors:update')} />}
       {tab === 'switches' && <SwitchGrid kind={kind} value={v.data?.switches} canEdit={can(kind === 'service' ? 'services:update' : 'vendors:update')} save={async (sw) => { const r = await api(`${path.replace('/settings', '/switches')}`, { method: 'PUT', body: sw }); await v.reload(); return r; }} />}
-    </div>
+    </Card>
   );
 }

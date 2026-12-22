@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import PermissionMatrix, { Catalog } from '@/components/PermissionMatrix';
 import Shell from '@/components/Shell';
 import UsersTabs from '@/components/UsersTabs';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, can, openFile, upload } from '@/lib/api';
 
 const KYC = [['AADHAAR', 'Aadhaar'], ['PAN', 'PAN'], ['PASSPORT', 'Passport'], ['DL', 'Driving licence'], ['VOTER', 'Voter ID']];
@@ -59,61 +59,61 @@ export default function UserForm() {
       <UsersTabs />
       <ErrorBox error={act.error || user.error} />
       <form onSubmit={save}>
-        <div className="panel">
+        <Card>
           <div className="row" style={{ alignItems: 'center', marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>{id ? f.name || 'User' : 'New user'}</h2>
             {msg && <span className="ok">{msg}</span>}
             <div className="spacer" />
-            <label className="check-inline"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} disabled={!editable} />Active</label>
-            <label className="check-inline" title="Cannot log in while on leave"><input type="checkbox" checked={f.onLeave} onChange={(e) => setF({ ...f, onLeave: e.target.checked })} disabled={!editable} />On leave</label>
+            <Label className="check-inline"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} disabled={!editable} />Active</Label>
+            <Label className="check-inline" title="Cannot log in while on leave"><Input type="checkbox" checked={f.onLeave} onChange={(e) => setF({ ...f, onLeave: e.target.checked })} disabled={!editable} />On leave</Label>
           </div>
           <div className="form-grid">
-            <label>Company<select value={f.companyId} onChange={set('companyId')}><option value="">–</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}</select></label>
-            <label>Name<input value={f.name} onChange={set('name')} required /></label>
-            <label>Email ID<input type="email" value={f.email} onChange={set('email')} required /></label>
-            <label>Contact no.<input value={f.phone} onChange={set('phone')} maxLength={20} /></label>
-            <label>Role<select value={f.roleId} onChange={set('roleId')} required><option value="">Select…</option>{roles.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-            <label>Birth date<input type="date" value={f.birthDate} onChange={set('birthDate')} /></label>
-            <label>Joining date<input type="date" value={f.joiningDate} onChange={set('joiningDate')} /></label>
-            <label>Login valid till<input type="date" value={f.validTill} onChange={set('validTill')} /></label>
-            <label>KYC type<select value={f.kycType} onChange={set('kycType')}><option value="">–</option>{KYC.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-            <label>KYC no.<input value={f.kycNo} onChange={(e) => setF({ ...f, kycNo: e.target.value.toUpperCase() })} maxLength={30} /></label>
-            <label>{id ? 'New password (leave blank to keep)' : 'Password (10+ chars)'}<input type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={set('password')} required={!id} /></label>
-            <label>Confirm password<input type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} required={!id || !!f.password} /></label>
+            <Label>Company<NativeSelect value={f.companyId} onChange={set('companyId')}><option value="">–</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}</NativeSelect></Label>
+            <Label>Name<Input value={f.name} onChange={set('name')} required /></Label>
+            <Label>Email ID<Input type="email" value={f.email} onChange={set('email')} required /></Label>
+            <Label>Contact no.<Input value={f.phone} onChange={set('phone')} maxLength={20} /></Label>
+            <Label>Role<NativeSelect value={f.roleId} onChange={set('roleId')} required><option value="">Select…</option>{roles.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</NativeSelect></Label>
+            <Label>Birth date<Input type="date" value={f.birthDate} onChange={set('birthDate')} /></Label>
+            <Label>Joining date<Input type="date" value={f.joiningDate} onChange={set('joiningDate')} /></Label>
+            <Label>Login valid till<Input type="date" value={f.validTill} onChange={set('validTill')} /></Label>
+            <Label>KYC type<NativeSelect value={f.kycType} onChange={set('kycType')}><option value="">–</option>{KYC.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
+            <Label>KYC no.<Input value={f.kycNo} onChange={(e) => setF({ ...f, kycNo: e.target.value.toUpperCase() })} maxLength={30} /></Label>
+            <Label>{id ? 'New password (leave blank to keep)' : 'Password (10+ chars)'}<Input type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={set('password')} required={!id} /></Label>
+            <Label>Confirm password<Input type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} required={!id || !!f.password} /></Label>
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <div>
               <div className="muted" style={{ fontSize: 12 }}>User assigned hub (none = all)</div>
-              <div className="row" style={{ gap: 8 }}>{hubs.data?.map((h) => <label key={h.id} className="check-inline"><input type="checkbox" checked={f.hubIds.includes(h.id)} onChange={(e) => setF({ ...f, hubIds: e.target.checked ? [...f.hubIds, h.id] : f.hubIds.filter((x) => x !== h.id) })} />{h.code}</label>)}</div>
+              <div className="row" style={{ gap: 8 }}>{hubs.data?.map((h) => <Label key={h.id} className="check-inline"><Input type="checkbox" checked={f.hubIds.includes(h.id)} onChange={(e) => setF({ ...f, hubIds: e.target.checked ? [...f.hubIds, h.id] : f.hubIds.filter((x) => x !== h.id) })} />{h.code}</Label>)}</div>
             </div>
             <div>
               <div className="muted" style={{ fontSize: 12 }}>AWB service type (none = all)</div>
-              <div className="row" style={{ gap: 8 }}>{MODES.map((m) => <label key={m} className="check-inline"><input type="checkbox" checked={f.awbServiceTypes.includes(m)} onChange={(e) => setF({ ...f, awbServiceTypes: e.target.checked ? [...f.awbServiceTypes, m] : f.awbServiceTypes.filter((x) => x !== m) })} />{m}</label>)}</div>
+              <div className="row" style={{ gap: 8 }}>{MODES.map((m) => <Label key={m} className="check-inline"><Input type="checkbox" checked={f.awbServiceTypes.includes(m)} onChange={(e) => setF({ ...f, awbServiceTypes: e.target.checked ? [...f.awbServiceTypes, m] : f.awbServiceTypes.filter((x) => x !== m) })} />{m}</Label>)}</div>
             </div>
             {id && user.data && (
               <>
                 <div>
                   <div className="muted" style={{ fontSize: 12 }}>KYC document</div>
-                  <div className="row" style={{ gap: 6 }}>{user.data.hasKycDoc && <button type="button" className="link" onClick={() => act.run(() => openFile(`/users/${id}/files/kyc`))}>View</button>}{editable && <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => send('kyc', e.target.files?.[0])} />}</div>
+                  <div className="row" style={{ gap: 6 }}>{user.data.hasKycDoc && <Button type="button" variant="link" onClick={() => act.run(() => openFile(`/users/${id}/files/kyc`))}>View</Button>}{editable && <Input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => send('kyc', e.target.files?.[0])} />}</div>
                 </div>
                 <div>
                   <div className="muted" style={{ fontSize: 12 }}>Profile photo</div>
-                  <div className="row" style={{ gap: 6 }}>{user.data.hasPhoto && <button type="button" className="link" onClick={() => act.run(() => openFile(`/users/${id}/files/photo`))}>View</button>}{editable && <input type="file" accept=".jpg,.jpeg,.png" onChange={(e) => send('photo', e.target.files?.[0])} />}</div>
+                  <div className="row" style={{ gap: 6 }}>{user.data.hasPhoto && <Button type="button" variant="link" onClick={() => act.run(() => openFile(`/users/${id}/files/photo`))}>View</Button>}{editable && <Input type="file" accept=".jpg,.jpeg,.png" onChange={(e) => send('photo', e.target.files?.[0])} />}</div>
                 </div>
               </>
             )}
             {!id && <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>KYC document and photo can be added after saving.</span>}
           </div>
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Permissions {role && <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>· from role {role.name}</span>}</h2>
           {!role && <span className="muted">Pick a role first.</span>}
           {role && catalog.data && (
             <PermissionMatrix catalog={catalog.data} base={role.permissions} extra={f.extraPermissions} denied={f.deniedPermissions} mode="user" disabled={!editable || !can('roles:view')}
               onChange={(v) => setF({ ...f, extraPermissions: v.extra ?? f.extraPermissions, deniedPermissions: v.denied ?? f.deniedPermissions })} />
           )}
-        </div>
-        {editable && <div className="row"><button className="primary" disabled={act.busy}>Save</button><button type="button" onClick={() => router.push('/users')}>Back</button></div>}
+        </Card>
+        {editable && <div className="row"><Button type="submit" variant="primary" disabled={act.busy}>Save</Button><Button type="button" onClick={() => router.push('/users')}>Back</Button></div>}
       </form>
     </Shell>
   );
