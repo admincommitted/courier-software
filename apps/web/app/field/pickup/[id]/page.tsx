@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import FieldShell, { useField } from '@/components/FieldShell';
 import Scanner, { canScan } from '@/components/Scanner';
 import { addressLine, inr, mapsUrl, PICKUP_FAIL_REASONS, queue, queueCash, telUrl } from '@/lib/field';
+import { Button, Input, Label } from '@/components/ui';
 
 export default function FieldPickup() {
   const { id } = useParams<{ id: string }>();
@@ -73,43 +74,43 @@ export default function FieldPickup() {
 
       {open && !msg && !mode && (
         <div className="f-big-actions">
-          <button className="f-btn ok big" onClick={() => { setMode('picked'); setPieces(String(p.pieces)); }}>Picked up</button>
-          <button className="f-btn bad big" onClick={() => setMode('failed')}>Could not pick</button>
+          <Button className="f-btn ok big" onClick={() => { setMode('picked'); setPieces(String(p.pieces)); }}>Picked up</Button>
+          <Button className="f-btn bad big" onClick={() => setMode('failed')}>Could not pick</Button>
         </div>
       )}
 
       {open && !msg && mode === 'picked' && (
         <div className="f-card static">
           <div className="f-grid2">
-            <label>Pieces<input inputMode="numeric" value={pieces} onChange={(e) => setPieces(e.target.value.replace(/\D/g, ''))} /></label>
-            <label>Weight (kg)<input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="optional" /></label>
+            <Label>Pieces<Input inputMode="numeric" value={pieces} onChange={(e) => setPieces(e.target.value.replace(/\D/g, ''))} /></Label>
+            <Label>Weight (kg)<Input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="optional" /></Label>
           </div>
-          <label style={{ marginTop: 10 }}>AWB numbers collected (optional)</label>
+          <Label style={{ marginTop: 10 }}>AWB numbers collected (optional)</Label>
           <div className="f-row" style={{ gap: 6 }}>
-            <input value={awb} onChange={(e) => setAwb(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAwb(awb); setAwb(''); } }} placeholder="Type AWB" style={{ flex: 1 }} />
-            <button type="button" className="f-btn" onClick={() => { addAwb(awb); setAwb(''); }}>Add</button>
-            {canScan() && <button type="button" className="f-btn" onClick={() => setScan(true)}>Scan</button>}
+            <Input value={awb} onChange={(e) => setAwb(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAwb(awb); setAwb(''); } }} placeholder="Type AWB" style={{ flex: 1 }} />
+            <Button type="button" className="f-btn" onClick={() => { addAwb(awb); setAwb(''); }}>Add</Button>
+            {canScan() && <Button type="button" className="f-btn" onClick={() => setScan(true)}>Scan</Button>}
           </div>
           {scan && <Scanner onCode={addAwb} onClose={() => setScan(false)} />}
-          <div className="f-chips">{awbs.map((a) => <button key={a} type="button" className="f-chip" onClick={() => setAwbs(awbs.filter((x) => x !== a))}>{a} ✕</button>)}</div>
+          <div className="f-chips">{awbs.map((a) => <Button key={a} type="button" className="f-chip" onClick={() => setAwbs(awbs.filter((x) => x !== a))}>{a} ✕</Button>)}</div>
           <div className="f-cash">
             <b>Cash / UPI taken (cash customer)</b>
             <div className="f-row" style={{ gap: 8, marginTop: 6 }}>
-              <input inputMode="decimal" value={cashAmt} onChange={(e) => setCashAmt(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Leave empty if none" aria-label="Amount taken" style={{ flex: 1 }} />
-              <div className="f-chips" style={{ margin: 0 }}>{(['CASH', 'UPI'] as const).map((m) => <button key={m} type="button" className={`f-chip ${cashMode === m ? 'on' : ''}`} onClick={() => setCashMode(m)}>{m === 'CASH' ? 'Cash' : 'UPI'}</button>)}</div>
+              <Input inputMode="decimal" value={cashAmt} onChange={(e) => setCashAmt(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Leave empty if none" aria-label="Amount taken" style={{ flex: 1 }} />
+              <div className="f-chips" style={{ margin: 0 }}>{(['CASH', 'UPI'] as const).map((m) => <Button key={m} type="button" className={`f-chip ${cashMode === m ? 'on' : ''}`} onClick={() => setCashMode(m)}>{m === 'CASH' ? 'Cash' : 'UPI'}</Button>)}</div>
             </div>
           </div>
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn" onClick={() => setMode(null)}>Back</button><button className="f-btn ok" onClick={save}>Save pickup</button></div>
+          <div className="f-actions"><Button className="f-btn" onClick={() => setMode(null)}>Back</Button><Button className="f-btn ok" onClick={save}>Save pickup</Button></div>
         </div>
       )}
 
       {open && !msg && mode === 'failed' && (
         <div className="f-card static">
-          <div className="f-chips">{PICKUP_FAIL_REASONS.map((r) => <button key={r} type="button" className={`f-chip ${reason === r ? 'on' : ''}`} onClick={() => setReason(r)}>{r}</button>)}</div>
-          <label style={{ marginTop: 10 }}>Reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or type the reason" /></label>
+          <div className="f-chips">{PICKUP_FAIL_REASONS.map((r) => <Button key={r} type="button" className={`f-chip ${reason === r ? 'on' : ''}`} onClick={() => setReason(r)}>{r}</Button>)}</div>
+          <Label style={{ marginTop: 10 }}>Reason<Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Or type the reason" /></Label>
           {err && <div className="f-err">{err}</div>}
-          <div className="f-actions"><button className="f-btn" onClick={() => setMode(null)}>Back</button><button className="f-btn bad" onClick={save}>Save</button></div>
+          <div className="f-actions"><Button className="f-btn" onClick={() => setMode(null)}>Back</Button><Button className="f-btn bad" onClick={save}>Save</Button></div>
         </div>
       )}
     </FieldShell>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Label, Textarea, useAction, useApi } from '@/components/ui';
 import { api, fmt } from '@/lib/api';
 import { TICKET_TYPES } from '@/lib/portal';
 
@@ -30,15 +30,15 @@ export default function PortalComplaint() {
       </div>
       <ErrorBox error={act.error} />
       <div className="grid2">
-        <div className="panel kv">
+        <Card className="kv">
           <div>Problem</div><div>{TICKET_TYPES.find(([v]) => v === t.category)?.[1] ?? t.category}</div>
           <div>AWB</div><div>{t.shipment ? <Link href={`/portal/shipments/${t.shipment.awbNo}`}>{t.shipment.awbNo}</Link> : '–'}</div>
           <div>Opened</div><div>{fmt.dateTime(t.createdAt)}</div>
           <div>Handled by</div><div>{t.handledBy ?? 'Being assigned'}</div>
           {t.description && <><div>Details</div><div style={{ whiteSpace: 'pre-wrap' }}>{t.description}</div></>}
           {t.resolution && <><div>Resolution</div><div style={{ whiteSpace: 'pre-wrap' }}>{t.resolution}</div></>}
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Conversation</h2>
           <ul className="thread">
             {t.comments.map((c: any) => (
@@ -50,11 +50,11 @@ export default function PortalComplaint() {
           </ul>
           {!closed && (
             <form onSubmit={reply}>
-              <label>Your reply<textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} required /></label>
-              <div className="row" style={{ marginTop: 8 }}><div className="spacer" /><button className="primary" disabled={act.busy}>Send</button></div>
+              <Label>Your reply<Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} required /></Label>
+              <div className="row" style={{ marginTop: 8 }}><div className="spacer" /><Button type="submit" variant="primary" disabled={act.busy}>Send</Button></div>
             </form>
           )}
-        </div>
+        </Card>
       </div>
     </PortalShell>
   );

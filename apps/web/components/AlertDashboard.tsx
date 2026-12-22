@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorBox, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { CHANNEL_LABEL } from '@/lib/alerts';
 import { qs } from '@/lib/reports';
 
@@ -16,16 +16,16 @@ export default function AlertDashboard() {
   const max = Math.max(1, ...(d.data?.days ?? []).map((x: any) => x.total));
 
   return (
-    <div className="panel">
+    <Card>
       <div className="row" style={{ marginBottom: 10 }}>
         <h2 style={{ margin: 0 }}>Dashboard</h2>
         <div className="seg">
-          {PERIODS.map(([k, l]) => <button key={k} type="button" className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>{l}</button>)}
+          {PERIODS.map(([k, l]) => <Button key={k} type="button" className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>{l}</Button>)}
         </div>
         {period === 'custom' && (
           <>
-            <input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-            <input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+            <Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+            <Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
           </>
         )}
         <div className="spacer" />
@@ -51,14 +51,14 @@ export default function AlertDashboard() {
             </div>
           )}
           {d.data.events.length > 0 && (
-            <table className="dense" style={{ marginTop: 10 }}>
-              <thead><tr><th>Event</th><th className="r">Email</th><th className="r">SMS</th><th className="r">WhatsApp</th><th className="r">Total</th></tr></thead>
-              <tbody>{d.data.events.map((e: any) => <tr key={e.event}><td>{e.label}</td><td className="r">{e.EMAIL}</td><td className="r">{e.SMS}</td><td className="r">{e.WHATSAPP}</td><td className="r"><b>{e.total}</b></td></tr>)}</tbody>
-            </table>
+            <Table className="dense" style={{ marginTop: 10 }}>
+              <TableHeader><TableRow><TableHead>Event</TableHead><TableHead className="r">Email</TableHead><TableHead className="r">SMS</TableHead><TableHead className="r">WhatsApp</TableHead><TableHead className="r">Total</TableHead></TableRow></TableHeader>
+              <TableBody>{d.data.events.map((e: any) => <TableRow key={e.event}><TableCell>{e.label}</TableCell><TableCell className="r">{e.EMAIL}</TableCell><TableCell className="r">{e.SMS}</TableCell><TableCell className="r">{e.WHATSAPP}</TableCell><TableCell className="r"><b>{e.total}</b></TableCell></TableRow>)}</TableBody>
+            </Table>
           )}
           {!d.data.events.length && <p className="muted" style={{ margin: 0 }}>No messages in this period.</p>}
         </>
       )}
-    </div>
+    </Card>
   );
 }

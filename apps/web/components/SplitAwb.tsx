@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Row = { pieces: string; weight: string; forwardingNo: string };
@@ -44,74 +44,74 @@ export default function SplitAwb({ s }: { s: any }) {
   }
 
   return (
-    <div className="panel">
+    <Card>
       <div className="row">
         <h2 style={{ margin: 0 }}>Split AWB</h2>
         <span className="muted">{parts.length ? `${parts.length} parts, each bagged on its own (scan the part no. at bagging)` : 'cut this AWB into parts that go in different bags / manifests'}</span>
         <div className="spacer" />
-        {mayEdit && !rows && !closed && !bagged && <button onClick={() => (parts.length ? setRows(parts.map((p) => ({ pieces: String(p.pieces), weight: String(Number(p.weight)), forwardingNo: p.forwardingNo ?? '' }))) : start())}>{parts.length ? 'Change split' : 'Split AWB'}</button>}
+        {mayEdit && !rows && !closed && !bagged && <Button onClick={() => (parts.length ? setRows(parts.map((p) => ({ pieces: String(p.pieces), weight: String(Number(p.weight)), forwardingNo: p.forwardingNo ?? '' }))) : start())}>{parts.length ? 'Change split' : 'Split AWB'}</Button>}
         {mayEdit && !rows && parts.length > 0 && !bagged && (
-          <button className="link" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/shipments/${s.id}/split`, { method: 'DELETE' })))}>Remove split</button>
+          <Button variant="link" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/shipments/${s.id}/split`, { method: 'DELETE' })))}>Remove split</Button>
         )}
       </div>
       <ErrorBox error={act.error} />
       {rows && (
         <div style={{ marginTop: 8 }}>
-          <table>
-            <thead><tr><th>Part</th><th className="r">Pcs</th><th className="r">Weight (kg)</th><th>Forwarding no.</th><th></th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>Part</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Weight (kg)</TableHead><TableHead>Forwarding no.</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {rows.map((r, i) => (
-                <tr key={i}>
-                  <td>{s.awbNo}-{i + 1}</td>
-                  <td className="r"><input type="number" min={1} value={r.pieces} onChange={(e) => set(i, 'pieces', e.target.value)} style={{ width: 70 }} /></td>
-                  <td className="r"><input type="number" min={0.001} step="0.001" value={r.weight} onChange={(e) => set(i, 'weight', e.target.value)} style={{ width: 90 }} /></td>
-                  <td><input value={r.forwardingNo} onChange={(e) => set(i, 'forwardingNo', e.target.value)} style={{ width: 150 }} /></td>
-                  <td>{rows.length > 2 && <button className="link" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>}</td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell>{s.awbNo}-{i + 1}</TableCell>
+                  <TableCell className="r"><Input type="number" min={1} value={r.pieces} onChange={(e) => set(i, 'pieces', e.target.value)} style={{ width: 70 }} /></TableCell>
+                  <TableCell className="r"><Input type="number" min={0.001} step="0.001" value={r.weight} onChange={(e) => set(i, 'weight', e.target.value)} style={{ width: 90 }} /></TableCell>
+                  <TableCell><Input value={r.forwardingNo} onChange={(e) => set(i, 'forwardingNo', e.target.value)} style={{ width: 150 }} /></TableCell>
+                  <TableCell>{rows.length > 2 && <Button variant="link" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</Button>}</TableCell>
+                </TableRow>
               ))}
-              <tr>
-                <td className="muted">Total</td>
-                <td className="r" style={{ color: sumPcs === Number(s.pieces) ? undefined : 'var(--bad)' }}>{sumPcs} / {s.pieces}</td>
-                <td className="r muted">{Math.round(sumWt * 1000) / 1000} / {Number(s.actualWeight)}</td>
-                <td colSpan={2}></td>
-              </tr>
-            </tbody>
-          </table>
+              <TableRow>
+                <TableCell className="muted">Total</TableCell>
+                <TableCell className="r" style={{ color: sumPcs === Number(s.pieces) ? undefined : 'var(--bad)' }}>{sumPcs} / {s.pieces}</TableCell>
+                <TableCell className="r muted">{Math.round(sumWt * 1000) / 1000} / {Number(s.actualWeight)}</TableCell>
+                <TableCell colSpan={2}></TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => setRows([...rows, { pieces: '1', weight: '', forwardingNo: '' }])}>Add part</button>
+            <Button onClick={() => setRows([...rows, { pieces: '1', weight: '', forwardingNo: '' }])}>Add part</Button>
             <div className="spacer" />
-            <button onClick={() => setRows(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy || sumPcs !== Number(s.pieces) || rows.some((r) => !(Number(r.weight) > 0))} onClick={save}>Save split</button>
+            <Button onClick={() => setRows(null)}>Cancel</Button>
+            <Button variant="primary" disabled={act.busy || sumPcs !== Number(s.pieces) || rows.some((r) => !(Number(r.weight) > 0))} onClick={save}>Save split</Button>
           </div>
         </div>
       )}
       {!rows && parts.length > 0 && (
-        <table style={{ marginTop: 8 }}>
-          <thead><tr><th>Part no.</th><th className="r">Pcs</th><th className="r">Weight</th><th>Forwarding no.</th><th>Bag</th><th>Manifest</th><th>Run no.</th></tr></thead>
-          <tbody>
+        <Table style={{ marginTop: 8 }}>
+          <TableHeader><TableRow><TableHead>Part no.</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Weight</TableHead><TableHead>Forwarding no.</TableHead><TableHead>Bag</TableHead><TableHead>Manifest</TableHead><TableHead>Run no.</TableHead></TableRow></TableHeader>
+          <TableBody>
             {parts.map((p) => (
-              <tr key={p.id}>
-                <td><b>{p.pcNo}</b></td>
-                <td className="r">{p.pieces}</td>
-                <td className="r">{Number(p.weight)} kg</td>
-                <td>
+              <TableRow key={p.id}>
+                <TableCell><b>{p.pcNo}</b></TableCell>
+                <TableCell className="r">{p.pieces}</TableCell>
+                <TableCell className="r">{Number(p.weight)} kg</TableCell>
+                <TableCell>
                   {mayEdit ? (
                     <span className="row" style={{ gap: 4 }}>
-                      <input value={fwd[p.partNo] ?? p.forwardingNo ?? ''} onChange={(e) => setFwd({ ...fwd, [p.partNo]: e.target.value })} style={{ width: 140 }} />
+                      <Input value={fwd[p.partNo] ?? p.forwardingNo ?? ''} onChange={(e) => setFwd({ ...fwd, [p.partNo]: e.target.value })} style={{ width: 140 }} />
                       {fwd[p.partNo] !== undefined && fwd[p.partNo] !== (p.forwardingNo ?? '') && (
-                        <button className="link" disabled={act.busy} onClick={() => act.run(async () => { setData(await api(`/shipments/${s.id}/parts/${p.partNo}`, { method: 'PATCH', body: { forwardingNo: fwd[p.partNo] || null } })); setFwd({}); })}>Save</button>
+                        <Button variant="link" disabled={act.busy} onClick={() => act.run(async () => { setData(await api(`/shipments/${s.id}/parts/${p.partNo}`, { method: 'PATCH', body: { forwardingNo: fwd[p.partNo] || null } })); setFwd({}); })}>Save</Button>
                       )}
                     </span>
                   ) : (p.forwardingNo ?? '–')}
-                </td>
-                <td>{p.bag ? <Link href={`/bags/${p.bag.bagNo}`}>{p.bag.bagNo}</Link> : <span className="muted">not bagged</span>}</td>
-                <td>{p.bag?.manifest ? <>{p.bag.manifest.manifestNo} <Badge value={p.bag.manifest.status} /></> : '–'}</td>
-                <td>{p.bag?.manifest?.runNo ?? '–'}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{p.bag ? <Link href={`/bags/${p.bag.bagNo}`}>{p.bag.bagNo}</Link> : <span className="muted">not bagged</span>}</TableCell>
+                <TableCell>{p.bag?.manifest ? <>{p.bag.manifest.manifestNo} <Badge value={p.bag.manifest.status} /></> : '–'}</TableCell>
+                <TableCell>{p.bag?.manifest?.runNo ?? '–'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </Card>
   );
 }

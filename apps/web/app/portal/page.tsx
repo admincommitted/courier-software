@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useApi } from '@/components/ui';
+import { Badge, ButtonLink, Card, ErrorBox, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { fmt } from '@/lib/api';
 
 const STATUS_TILES: [string, string][] = [['BOOKED', 'Booked'], ['PICKED_UP', 'Picked up'], ['IN_TRANSIT', 'In transit'], ['OUT_FOR_DELIVERY', 'Out for delivery'], ['DELIVERED', 'Delivered'], ['RTO', 'Returned']];
@@ -16,8 +16,8 @@ export default function PortalHome() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Welcome, {m?.customer.name ?? '…'}</h1>
         <div className="spacer" />
-        {m?.features?.allowBooking !== false && <Link href="/portal/book" className="btn primary">Book a shipment</Link>}
-        {m?.features?.allowPickupRequest !== false && <Link href="/portal/pickups" className="btn">Request pickup</Link>}
+        {m?.features?.allowBooking !== false && <ButtonLink href="/portal/book" look="btn" variant="primary">Book a shipment</ButtonLink>}
+        {m?.features?.allowPickupRequest !== false && <ButtonLink href="/portal/pickups" look="btn">Request pickup</ButtonLink>}
       </div>
       <ErrorBox error={me.error} />
       {m && (
@@ -31,11 +31,11 @@ export default function PortalHome() {
           )}
           <div className="grid4">
             {Number(m.account?.balance) < 0
-              ? <div className="panel kpi"><span className="muted">Advance paid (invoices not raised yet)</span><b className="pos">₹ {fmt.money(-Number(m.account.balance))}</b></div>
-              : <div className="panel kpi"><span className="muted">Outstanding balance</span><b className={Number(m.account?.balance) > 0 ? 'neg' : ''}>₹ {fmt.money(m.account?.balance)}</b></div>}
-            <div className="panel kpi"><span className="muted">Booked, not yet billed</span><b>₹ {fmt.money(m.account?.unbilled)}</b></div>
-            <div className="panel kpi"><span className="muted">Open complaints</span><b>{m.openTickets}</b></div>
-            <div className="panel kpi"><span className="muted">Pickups pending</span><b>{m.pendingPickups}</b></div>
+              ? <Card className="kpi"><span className="muted">Advance paid (invoices not raised yet)</span><b className="pos">₹ {fmt.money(-Number(m.account.balance))}</b></Card>
+              : <Card className="kpi"><span className="muted">Outstanding balance</span><b className={Number(m.account?.balance) > 0 ? 'neg' : ''}>₹ {fmt.money(m.account?.balance)}</b></Card>}
+            <Card className="kpi"><span className="muted">Booked, not yet billed</span><b>₹ {fmt.money(m.account?.unbilled)}</b></Card>
+            <Card className="kpi"><span className="muted">Open complaints</span><b>{m.openTickets}</b></Card>
+            <Card className="kpi"><span className="muted">Pickups pending</span><b>{m.pendingPickups}</b></Card>
           </div>
           {m.totals && (
             <>
@@ -59,21 +59,21 @@ export default function PortalHome() {
           </div>
         </>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}><h2 style={{ margin: 0 }}>Recent shipments</h2><div className="spacer" /><Link href="/portal/shipments">View all</Link></div>
-        <table>
-          <thead><tr><th>AWB</th><th>Date</th><th>Consignee</th><th>Destination</th><th>Service</th><th className="r">Chg Wt</th><th>Status</th></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Consignee</TableHead><TableHead>Destination</TableHead><TableHead>Service</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
             {recent.data?.items.map((s) => (
-              <tr key={s.id}>
-                <td><Link href={`/portal/shipments/${s.awbNo}`}>{s.awbNo}</Link></td><td>{fmt.date(s.bookingDate)}</td><td>{s.consignee?.name}</td>
-                <td>{s.destCity}, {s.destCountry}</td><td>{s.service?.name}</td><td className="r">{Number(s.chargeableWeight)}</td><td><Badge value={s.status} /></td>
-              </tr>
+              <TableRow key={s.id}>
+                <TableCell><Link href={`/portal/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell><TableCell>{fmt.date(s.bookingDate)}</TableCell><TableCell>{s.consignee?.name}</TableCell>
+                <TableCell>{s.destCity}, {s.destCountry}</TableCell><TableCell>{s.service?.name}</TableCell><TableCell className="r">{Number(s.chargeableWeight)}</TableCell><TableCell><Badge value={s.status} /></TableCell>
+              </TableRow>
             ))}
-            {recent.data && !recent.data.items.length && <tr><td colSpan={7} className="muted">No shipments yet. <Link href="/portal/book">Book your first one</Link>.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {recent.data && !recent.data.items.length && <TableRow><TableCell colSpan={7} className="muted">No shipments yet. <Link href="/portal/book">Book your first one</Link>.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </PortalShell>
   );
 }

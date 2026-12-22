@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import Shell from '@/components/Shell';
 import EInvoicePanel from '@/components/EInvoicePanel';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, openFile } from '@/lib/api';
 
 export default function InvoicePage() {
@@ -23,30 +23,30 @@ export default function InvoicePage() {
         {inv.status !== 'CANCELLED' && <span className={inv.locked ? 'lock-tag' : 'lock-tag open'}>{inv.locked ? 'Locked' : 'Open'}</span>}
         <div className="spacer" />
         {inv.status !== 'CANCELLED' && !inv.locked && can('invoice:update') && (
-          <button disabled={act.busy} onClick={() => void act.run(async () => setData(await api(`/invoices/${inv.id}/lock`, { body: {} })))}>Lock</button>
+          <Button disabled={act.busy} onClick={() => void act.run(async () => setData(await api(`/invoices/${inv.id}/lock`, { body: {} })))}>Lock</Button>
         )}
         {inv.status !== 'CANCELLED' && inv.locked && can('invoice:unlock') && (
-          <button disabled={act.busy} onClick={() => {
+          <Button disabled={act.busy} onClick={() => {
             const reason = window.prompt('Reason for unlocking? Its AWBs can then be edited by users with AWB unlock rights.');
             if (reason) void act.run(async () => setData(await api(`/invoices/${inv.id}/unlock`, { body: { reason } })));
-          }}>Unlock</button>
+          }}>Unlock</Button>
         )}
-        <select value={layout} onChange={(e) => setLayout(e.target.value)} title="Print layout (Billing > Custom invoice)" style={{ width: 'auto' }}>
+        <NativeSelect value={layout} onChange={(e) => setLayout(e.target.value)} title="Print layout (Billing > Custom invoice)" style={{ width: 'auto' }}>
           <option value="">Customer layout</option>
           <option value="BUILTIN">Built-in layout</option>
           {(layouts.data ?? []).filter((l) => l.active).map((l) => <option key={l.code} value={l.code}>{l.code} · {l.name}</option>)}
-        </select>
-        <button onClick={() => act.run(() => openFile(`/invoices/${inv.id}/print${layout ? `?layout=${layout}` : ''}`))}>Print / PDF</button>
+        </NativeSelect>
+        <Button onClick={() => act.run(() => openFile(`/invoices/${inv.id}/print${layout ? `?layout=${layout}` : ''}`))}>Print / PDF</Button>
         {can('invoice:unlock') && inv.status !== 'CANCELLED' && (
-          <button className="danger" disabled={act.busy} onClick={() => {
+          <Button variant="danger" disabled={act.busy} onClick={() => {
             const reason = window.prompt('Reason for cancelling this invoice? Its AWBs become unbilled again.');
             if (reason) void act.run(async () => setData(await api(`/invoices/${inv.id}/cancel`, { body: { reason } })));
-          }}>Cancel invoice</button>
+          }}>Cancel invoice</Button>
         )}
       </div>
       <ErrorBox error={act.error} />
       <EInvoicePanel kind="invoice" id={inv.id} key={inv.status} onChange={() => void reload()} />
-      <div className="panel inv-head">
+      <Card className="inv-head">
         <section>
           <div className="inv-label">Bill to</div>
           <div className="inv-name">{inv.customer.name}</div>
@@ -79,14 +79,14 @@ export default function InvoicePage() {
           </dl>
           <div className="inv-total"><span>Total</span><span>₹ {fmt.money(inv.total)}</span></div>
         </section>
-      </div>
-      <div className="panel">
-        <table>
-          <thead><tr><th>AWB</th><th>Date</th><th>Service</th><th>Dest.</th><th className="r">Chg Wt</th><th className="r">Freight</th><th className="r">FSC</th><th className="r">Other</th><th className="r">Taxable</th></tr></thead>
-          <tbody>{inv.shipments.map((s: any) => <tr key={s.id}><td><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></td><td>{fmt.date(s.bookingDate)}</td><td>{s.service.code}</td><td>{s.destCity} {s.destCountry}</td><td className="r">{Number(s.chargeableWeight)}</td><td className="r">{fmt.money(s.freight)}</td><td className="r">{fmt.money(s.fuelSurcharge)}</td><td className="r">{fmt.money(s.otherCharges)}</td><td className="r">{fmt.money(s.taxableAmount)}</td></tr>)}</tbody>
-        </table>
+      </Card>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Service</TableHead><TableHead>Dest.</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead className="r">Freight</TableHead><TableHead className="r">FSC</TableHead><TableHead className="r">Other</TableHead><TableHead className="r">Taxable</TableHead></TableRow></TableHeader>
+          <TableBody>{inv.shipments.map((s: any) => <TableRow key={s.id}><TableCell><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell><TableCell>{fmt.date(s.bookingDate)}</TableCell><TableCell>{s.service.code}</TableCell><TableCell>{s.destCity} {s.destCountry}</TableCell><TableCell className="r">{Number(s.chargeableWeight)}</TableCell><TableCell className="r">{fmt.money(s.freight)}</TableCell><TableCell className="r">{fmt.money(s.fuelSurcharge)}</TableCell><TableCell className="r">{fmt.money(s.otherCharges)}</TableCell><TableCell className="r">{fmt.money(s.taxableAmount)}</TableCell></TableRow>)}</TableBody>
+        </Table>
         {inv.status === 'CANCELLED' && <p className="muted">Cancelled invoices keep their number; their AWBs were released for re-billing.</p>}
-      </div>
+      </Card>
     </Shell>
   );
 }

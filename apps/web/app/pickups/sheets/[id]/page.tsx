@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 export default function PickupSheet() {
@@ -36,43 +36,43 @@ export default function PickupSheet() {
         <h1 style={{ margin: 0 }}>Pickup sheet {s.sheetNo}</h1>
         <span className="muted">{fmt.date(s.date)} · {s.hub.name} · {s.assignedTo.name} {s.assignedTo.phone ?? ''}{s.routeName && ` · Route ${s.routeName}`}{s.routeCode && ` (${s.routeCode})`}{s.vehicleNo && ` · Vehicle ${s.vehicleNo}`}{s.vehicleDetail && ` ${s.vehicleDetail}`}{s.driverName && ` · Driver ${s.driverName}`}{s.controller && ` · Controller ${s.controller.name}`}</span>
         <div className="spacer" />
-        <button onClick={() => window.print()}>Print</button>
-        {!s.closed && can('pickup:update') && <button className="primary" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/pickup-sheets/${s.id}/close`, { method: 'POST' })))}>Close sheet</button>}
+        <Button onClick={() => window.print()}>Print</Button>
+        {!s.closed && can('pickup:update') && <Button variant="primary" disabled={act.busy} onClick={() => act.run(async () => setData(await api(`/pickup-sheets/${s.id}/close`, { method: 'POST' })))}>Close sheet</Button>}
       </div>
       <ErrorBox error={act.error} />
-      <div className="panel">
-        <table>
-          <thead><tr><th>Pickup</th><th>Customer</th><th>Contact</th><th>Address</th><th className="r">Pcs</th><th className="r">Wt</th>{ROW.map(([k, l]) => <th key={k} className="r">{l}</th>)}<th>Remarks</th><th>Status</th><th>Result</th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Pickup</TableHead><TableHead>Customer</TableHead><TableHead>Contact</TableHead><TableHead>Address</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Wt</TableHead>{ROW.map(([k, l]) => <TableHead key={k} className="r">{l}</TableHead>)}<TableHead>Remarks</TableHead><TableHead>Status</TableHead><TableHead>Result</TableHead></TableRow></TableHeader>
+          <TableBody>
             {s.pickups.map((p: any) => (
-              <tr key={p.id}>
-                <td>{p.pickupNo}{p.priority && <div className="badge ON_HOLD">Priority</div>}</td>
-                <td>{p.customer.name}</td><td>{p.contactName}<br /><a href={`tel:${p.phone}`}>{p.phone}</a></td>
-                <td>{p.address.line1}{p.address.line2 ? `, ${p.address.line2}` : ''}, {p.address.city} {p.address.pincode ?? ''}</td>
-                <td className="r">{p.pieces}</td><td className="r">{p.weight != null ? Number(p.weight) : ''}</td>
+              <TableRow key={p.id}>
+                <TableCell>{p.pickupNo}{p.priority && <Badge value="ON_HOLD">Priority</Badge>}</TableCell>
+                <TableCell>{p.customer.name}</TableCell><TableCell>{p.contactName}<br /><a href={`tel:${p.phone}`}>{p.phone}</a></TableCell>
+                <TableCell>{p.address.line1}{p.address.line2 ? `, ${p.address.line2}` : ''}, {p.address.city} {p.address.pincode ?? ''}</TableCell>
+                <TableCell className="r">{p.pieces}</TableCell><TableCell className="r">{p.weight != null ? Number(p.weight) : ''}</TableCell>
                 {ROW.map(([k]) => (
-                  <td key={k} className="r">
+                  <TableCell key={k} className="r">
                     {!s.closed && can('pickup:update')
-                      ? <input type="number" min="0" step="any" value={rowVal(p, k)} onChange={(e) => setRows({ ...rows, [p.id]: { ...rows[p.id], [k]: e.target.value } })} onBlur={() => rows[p.id] && void saveRow(p)} style={{ width: 64 }} />
+                      ? <Input type="number" min="0" step="any" value={rowVal(p, k)} onChange={(e) => setRows({ ...rows, [p.id]: { ...rows[p.id], [k]: e.target.value } })} onBlur={() => rows[p.id] && void saveRow(p)} style={{ width: 64 }} />
                       : rowVal(p, k)}
-                  </td>
+                  </TableCell>
                 ))}
-                <td>{p.remarks}</td>
-                <td><Badge value={p.status} />{p.statusReason && <div className="muted">{p.statusReason}</div>}</td>
-                <td>
+                <TableCell>{p.remarks}</TableCell>
+                <TableCell><Badge value={p.status} />{p.statusReason && <div className="muted">{p.statusReason}</div>}</TableCell>
+                <TableCell>
                   {p.status === 'ASSIGNED' && can('pickup:update') && (
                     <div className="row" style={{ gap: 6 }}>
-                      <input placeholder="AWB nos (optional)" value={awbs[p.id] ?? ''} onChange={(e) => setAwbs({ ...awbs, [p.id]: e.target.value.toUpperCase() })} style={{ width: 160 }} />
-                      <button className="primary" disabled={act.busy} onClick={() => picked(p)}>Picked</button>
-                      <button className="danger" disabled={act.busy} onClick={() => failed(p)}>Failed</button>
+                      <Input placeholder="AWB nos (optional)" value={awbs[p.id] ?? ''} onChange={(e) => setAwbs({ ...awbs, [p.id]: e.target.value.toUpperCase() })} style={{ width: 160 }} />
+                      <Button variant="primary" disabled={act.busy} onClick={() => picked(p)}>Picked</Button>
+                      <Button variant="danger" disabled={act.busy} onClick={() => failed(p)}>Failed</Button>
                     </div>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

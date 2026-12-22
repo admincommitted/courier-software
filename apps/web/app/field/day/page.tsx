@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import FieldShell, { useField } from '@/components/FieldShell';
 import { api } from '@/lib/api';
 import { inr, queuedCash, todayIST } from '@/lib/field';
+import { Button, Input, Label } from '@/components/ui';
 
 const KIND: Record<string, string> = { TOPAY: 'To-pay', PICKUP: 'Pickup', OTHER: 'Other' };
 const HO: Record<string, string> = { PENDING: 'Waiting for office', RECEIVED: 'Received', SHORT: 'Short' };
@@ -65,8 +66,8 @@ export default function FieldDay() {
   return (
     <FieldShell title="Today's summary" back="/field">
       <div className="f-row" style={{ marginBottom: 10 }}>
-        <input type="date" value={date} max={todayIST()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Day" />
-        {!today && <button className="f-link" onClick={() => setDate(todayIST())}>Today</button>}
+        <Input type="date" value={date} max={todayIST()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Day" />
+        {!today && <Button className="f-link" onClick={() => setDate(todayIST())}>Today</Button>}
       </div>
       {err && <div className="f-err">{err}</div>}
       {unsent.length > 0 && <div className="f-banner wait">{unsent.length} cash entr{unsent.length > 1 ? 'ies' : 'y'} ({inr(unsent.reduce((a, b) => a + Number(b.amount), 0))}) saved on phone, not sent yet.</div>}
@@ -80,13 +81,13 @@ export default function FieldDay() {
             <small>Collected today {inr(s.collected)} · handed over {inr(s.handedOver)}</small>
           </div>
           {msg && <div className="f-result DELIVERED">{msg}</div>}
-          {Number(s.inHand) > 0 && !confirm && <button className="f-btn ok big wide" onClick={() => { setMsg(null); setConfirm(true); }}>Hand over {inr(s.inHand)} to office</button>}
+          {Number(s.inHand) > 0 && !confirm && <Button className="f-btn ok big wide" onClick={() => { setMsg(null); setConfirm(true); }}>Hand over {inr(s.inHand)} to office</Button>}
           {confirm && (
             <div className="f-card static">
               <b>Hand over {inr(s.inHand)}?</b>
               <div className="f-small">Give the cash to the office. They count it and confirm in the system.</div>
-              <label style={{ marginTop: 8 }}>Note (optional)<input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. given to Ramesh at hub" /></label>
-              <div className="f-actions"><button className="f-btn" onClick={() => setConfirm(false)}>Cancel</button><button className="f-btn ok" disabled={busy} onClick={handover}>{busy ? 'Saving…' : 'Confirm hand-over'}</button></div>
+              <Label style={{ marginTop: 8 }}>Note (optional)<Input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. given to Ramesh at hub" /></Label>
+              <div className="f-actions"><Button className="f-btn" onClick={() => setConfirm(false)}>Cancel</Button><Button className="f-btn ok" disabled={busy} onClick={handover}>{busy ? 'Saving…' : 'Confirm hand-over'}</Button></div>
             </div>
           )}
 
@@ -107,7 +108,7 @@ export default function FieldDay() {
               <div className="f-row"><b>{inr(e.amount)}</b><span className={`f-pill ${e.mode}`}>{e.mode === 'UPI' ? 'UPI' : e.handedOver ? 'Handed over' : 'Cash in hand'}</span></div>
               <div className="f-row f-small">
                 <span>{KIND[e.kind]}{e.awbNo ? ` · ${e.awbNo}` : ''}{e.note ? ` · ${e.note}` : ''}</span>
-                <span>{time(e.createdAt)}{!e.handedOver && today && <button className="f-link" style={{ marginLeft: 8 }} onClick={() => void remove(e.id)}>Remove</button>}</span>
+                <span>{time(e.createdAt)}{!e.handedOver && today && <Button className="f-link" style={{ marginLeft: 8 }} onClick={() => void remove(e.id)}>Remove</Button>}</span>
               </div>
             </div>
           ))}

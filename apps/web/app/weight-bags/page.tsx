@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 import { istToday, qs } from '@/lib/reports';
 
@@ -32,53 +32,53 @@ export default function WeightBags() {
     <Shell title="Weight bags">
       <h1>Weight bags</h1>
       <form className="panel row compact" onSubmit={(e) => { e.preventDefault(); setApplied(f); }}>
-        <label>From<input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-        <label>To<input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
-        <label>Manifest / run / master no.<input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></label>
-        <button className="primary">Show</button>
+        <Label>From<Input type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Label>
+        <Label>To<Input type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></Label>
+        <Label>Manifest / run / master no.<Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></Label>
+        <Button type="submit" variant="primary">Show</Button>
       </form>
       <ErrorBox error={list.error || m.error || act.error} />
       <div className="fr" style={{ gridTemplateColumns: openId ? '1fr 480px' : '1fr' }}>
-        <div className="panel" style={{ minWidth: 0 }}>
+        <Card style={{ minWidth: 0 }}>
           <div className="table-scroll">
-            <table className="dense">
-              <thead><tr><th>Manifest no.</th><th>Run no.</th><th>Master no.</th><th>Hub</th><th>Vendor</th><th className="r">Bags</th><th className="r">Weighed</th><th className="r">AWB wt</th><th className="r">Manifest wt</th><th className="r">Mobile app wt</th><th className="r">Difference</th><th>Status</th><th>Created</th></tr></thead>
-              <tbody>
+            <Table className="dense">
+              <TableHeader><TableRow><TableHead>Manifest no.</TableHead><TableHead>Run no.</TableHead><TableHead>Master no.</TableHead><TableHead>Hub</TableHead><TableHead>Vendor</TableHead><TableHead className="r">Bags</TableHead><TableHead className="r">Weighed</TableHead><TableHead className="r">AWB wt</TableHead><TableHead className="r">Manifest wt</TableHead><TableHead className="r">Mobile app wt</TableHead><TableHead className="r">Difference</TableHead><TableHead>Status</TableHead><TableHead>Created</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {list.data?.map((x) => (
-                  <tr key={x.id} className={openId === x.id ? 'sel' : ''} onClick={() => open(x.id)} style={{ cursor: 'pointer' }}>
-                    <td><b>{x.manifestNo}</b></td><td>{x.runNo ?? ''}</td><td>{x.mawbNo ?? ''}</td><td>{x.hub}</td><td>{x.vendor}</td><td className="r">{x.totalBags}</td><td className="r">{x.weighedBags}</td>
-                    <td className="r">{kg(x.awbWeight)}</td><td className="r">{kg(x.manifestWeight)}</td><td className="r">{kg(x.scaleWeight)}</td>
-                    <td className={`r ${x.difference > 0 ? 'neg' : ''}`}>{x.difference === null ? '' : `${x.difference > 0 ? '+' : ''}${kg(x.difference)}`}</td>
-                    <td><Badge value={x.status} /></td><td>{fmt.date(x.createdAt)}</td>
-                  </tr>
+                  <TableRow key={x.id} className={openId === x.id ? 'sel' : ''} onClick={() => open(x.id)} style={{ cursor: 'pointer' }}>
+                    <TableCell><b>{x.manifestNo}</b></TableCell><TableCell>{x.runNo ?? ''}</TableCell><TableCell>{x.mawbNo ?? ''}</TableCell><TableCell>{x.hub}</TableCell><TableCell>{x.vendor}</TableCell><TableCell className="r">{x.totalBags}</TableCell><TableCell className="r">{x.weighedBags}</TableCell>
+                    <TableCell className="r">{kg(x.awbWeight)}</TableCell><TableCell className="r">{kg(x.manifestWeight)}</TableCell><TableCell className="r">{kg(x.scaleWeight)}</TableCell>
+                    <TableCell className={`r ${x.difference > 0 ? 'neg' : ''}`}>{x.difference === null ? '' : `${x.difference > 0 ? '+' : ''}${kg(x.difference)}`}</TableCell>
+                    <TableCell><Badge value={x.status} /></TableCell><TableCell>{fmt.date(x.createdAt)}</TableCell>
+                  </TableRow>
                 ))}
-                {list.data && !list.data.length && <tr><td colSpan={13} className="muted">No manifests in these dates.</td></tr>}
-              </tbody>
-            </table>
+                {list.data && !list.data.length && <TableRow><TableCell colSpan={13} className="muted">No manifests in these dates.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
         {openId && m.data && (
-          <div className="panel">
-            <div className="row"><h2 style={{ margin: 0 }}>{m.data.manifestNo}</h2><Link href={`/manifests/${m.data.id}`}>Open manifest</Link><div className="spacer" /><button className="link" onClick={() => setOpenId('')}>Close</button></div>
-            <table className="dense" style={{ marginTop: 8 }}>
-              <thead><tr><th>Bag</th><th>Dest.</th><th className="r">AWBs</th><th className="r">PCS</th><th className="r">AWB wt</th><th className="r">Bag wt</th><th className="r">Weighed (kg)</th><th className="r">Diff</th></tr></thead>
-              <tbody>
+          <Card>
+            <div className="row"><h2 style={{ margin: 0 }}>{m.data.manifestNo}</h2><Link href={`/manifests/${m.data.id}`}>Open manifest</Link><div className="spacer" /><Button variant="link" onClick={() => setOpenId('')}>Close</Button></div>
+            <Table className="dense" style={{ marginTop: 8 }}>
+              <TableHeader><TableRow><TableHead>Bag</TableHead><TableHead>Dest.</TableHead><TableHead className="r">AWBs</TableHead><TableHead className="r">PCS</TableHead><TableHead className="r">AWB wt</TableHead><TableHead className="r">Bag wt</TableHead><TableHead className="r">Weighed (kg)</TableHead><TableHead className="r">Diff</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {m.data.bags.map((b: any) => {
                   const v = val(b);
                   const diff = v === '' || b.weight === null ? null : Number(v) - Number(b.weight);
                   return (
-                    <tr key={b.id}>
-                      <td>{b.bagNo}</td><td>{b.destination ?? ''}</td><td className="r">{b.awbs}</td><td className="r">{b.pieces}</td><td className="r">{kg(b.awbWeight)}</td><td className="r">{kg(b.weight)}</td>
-                      <td className="r"><input type="number" step="0.001" min={0} value={v} disabled={!can('manifest:update')} onChange={(e) => setW({ ...w, [b.id]: e.target.value })} style={{ width: 90, textAlign: 'right' }} /></td>
-                      <td className={`r ${diff !== null && diff > 0 ? 'neg' : ''}`}>{diff === null ? '' : `${diff > 0 ? '+' : ''}${kg(Math.round(diff * 1000) / 1000)}`}</td>
-                    </tr>
+                    <TableRow key={b.id}>
+                      <TableCell>{b.bagNo}</TableCell><TableCell>{b.destination ?? ''}</TableCell><TableCell className="r">{b.awbs}</TableCell><TableCell className="r">{b.pieces}</TableCell><TableCell className="r">{kg(b.awbWeight)}</TableCell><TableCell className="r">{kg(b.weight)}</TableCell>
+                      <TableCell className="r"><Input type="number" step="0.001" min={0} value={v} disabled={!can('manifest:update')} onChange={(e) => setW({ ...w, [b.id]: e.target.value })} style={{ width: 90, textAlign: 'right' }} /></TableCell>
+                      <TableCell className={`r ${diff !== null && diff > 0 ? 'neg' : ''}`}>{diff === null ? '' : `${diff > 0 ? '+' : ''}${kg(Math.round(diff * 1000) / 1000)}`}</TableCell>
+                    </TableRow>
                   );
                 })}
-                {!m.data.bags.length && <tr><td colSpan={8} className="muted">No bags on this manifest.</td></tr>}
-              </tbody>
-            </table>
-            {can('manifest:update') && <button className="primary" style={{ marginTop: 10 }} disabled={act.busy || !Object.keys(w).length} onClick={save}>Save weights</button>}
-          </div>
+                {!m.data.bags.length && <TableRow><TableCell colSpan={8} className="muted">No bags on this manifest.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+            {can('manifest:update') && <Button variant="primary" style={{ marginTop: 10 }} disabled={act.busy || !Object.keys(w).length} onClick={save}>Save weights</Button>}
+          </Card>
         )}
       </div>
     </Shell>

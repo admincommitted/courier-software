@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, openFile } from '@/lib/api';
 
 const STATUS_ORDER = ['HIGHER', 'LOWER', 'NOT_FOUND', 'NO_COST', 'DUPLICATE', 'BAD_VALUE', 'MATCHED'];
@@ -37,62 +37,62 @@ export default function VendorComparisons() {
     <Shell title={kind === 'WEIGHT' ? 'Weight comparison' : 'Charge comparison'}>
       <h1>Vendor weight / charge comparison</h1>
       <div className="tabs-inline">
-        {(['WEIGHT', 'CHARGE'] as const).map((k) => <button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setOpenId(''); }}>{k === 'WEIGHT' ? 'Weight comparison' : 'Charge comparison'}</button>)}
+        {(['WEIGHT', 'CHARGE'] as const).map((k) => <Button key={k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setOpenId(''); }}>{k === 'WEIGHT' ? 'Weight comparison' : 'Charge comparison'}</Button>)}
       </div>
       <ErrorBox error={list.error || one.error || act.error} />
       {can('purchase:import') && (
         <form className="panel row compact" onSubmit={submit}>
-          <label>Reference no.<input value={f.referenceNo} onChange={(e) => setF({ ...f, referenceNo: e.target.value })} required placeholder="Vendor bill / month" /></label>
-          <label>Vendor<select value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value })}><option value="">–</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</select></label>
-          <label>Allowed difference ({unit})<input type="number" step="0.001" min={0} value={f.tolerance} onChange={(e) => setF({ ...f, tolerance: e.target.value })} placeholder={kind === 'WEIGHT' ? '0' : '1'} style={{ width: 110 }} /></label>
-          <label>CSV file<input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required /></label>
-          <label style={{ flex: 1, minWidth: 160 }}>Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-          <button className="primary" disabled={act.busy || !file}>Import {kind === 'WEIGHT' ? 'weight' : 'charge'} comparison</button>
+          <Label>Reference no.<Input value={f.referenceNo} onChange={(e) => setF({ ...f, referenceNo: e.target.value })} required placeholder="Vendor bill / month" /></Label>
+          <Label>Vendor<NativeSelect value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value })}><option value="">–</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</NativeSelect></Label>
+          <Label>Allowed difference ({unit})<Input type="number" step="0.001" min={0} value={f.tolerance} onChange={(e) => setF({ ...f, tolerance: e.target.value })} placeholder={kind === 'WEIGHT' ? '0' : '1'} style={{ width: 110 }} /></Label>
+          <Label>CSV file<Input type="file" accept=".csv,text/csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required /></Label>
+          <Label style={{ flex: 1, minWidth: 160 }}>Notes<Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Label>
+          <Button type="submit" variant="primary" disabled={act.busy || !file}>Import {kind === 'WEIGHT' ? 'weight' : 'charge'} comparison</Button>
           <span className="muted" style={{ width: '100%', fontSize: 12 }}>CSV needs a column AWB / Forwarding / Tracking no. and a column {kind === 'WEIGHT' ? 'Weight' : 'Amount / Charge / Total'}. Our side: {kind === 'WEIGHT' ? 'chargeable weight' : 'vendor cost (or expected purchase)'}.</span>
         </form>
       )}
       <div className="fr" style={{ gridTemplateColumns: '380px 1fr' }}>
-        <div className="panel">
-          <input placeholder="Search reference…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
-          <table className="dense">
-            <thead><tr><th>Reference</th><th className="r">Rows</th><th className="r">Off</th><th>Created</th></tr></thead>
-            <tbody>
+        <Card>
+          <Input placeholder="Search reference…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
+          <Table className="dense">
+            <TableHeader><TableRow><TableHead>Reference</TableHead><TableHead className="r">Rows</TableHead><TableHead className="r">Off</TableHead><TableHead>Created</TableHead></TableRow></TableHeader>
+            <TableBody>
               {list.data?.map((c) => (
-                <tr key={c.id} className={openId === c.id ? 'sel' : ''} onClick={() => { setOpenId(c.id); setOnly(''); }} style={{ cursor: 'pointer' }}>
-                  <td>{c.referenceNo}</td><td className="r">{c.summary.rows}</td><td className="r">{c.summary.higher + c.summary.lower + c.summary.notFound}</td><td>{fmt.date(c.createdAt)}</td>
-                </tr>
+                <TableRow key={c.id} className={openId === c.id ? 'sel' : ''} onClick={() => { setOpenId(c.id); setOnly(''); }} style={{ cursor: 'pointer' }}>
+                  <TableCell>{c.referenceNo}</TableCell><TableCell className="r">{c.summary.rows}</TableCell><TableCell className="r">{c.summary.higher + c.summary.lower + c.summary.notFound}</TableCell><TableCell>{fmt.date(c.createdAt)}</TableCell>
+                </TableRow>
               ))}
-              {list.data && !list.data.length && <tr><td colSpan={4} className="muted">Nothing imported yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        <div className="panel" style={{ minWidth: 0 }}>
+              {list.data && !list.data.length && <TableRow><TableCell colSpan={4} className="muted">Nothing imported yet.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </Card>
+        <Card style={{ minWidth: 0 }}>
           {!one.data && <span className="muted">Pick a comparison on the left.</span>}
           {one.data && s && (
             <>
               <div className="row"><h2 style={{ margin: 0 }}>{one.data.referenceNo}</h2>{one.data.notes && <span className="muted">{one.data.notes}</span>}<div className="spacer" />
-                {can('purchase:export') && <button onClick={() => act.run(() => openFile(`/vendor-comparisons/${one.data.id}/export.csv`, `${kind.toLowerCase()}-comparison.csv`))}>Export CSV</button>}
-                {can('purchase:delete') && <button className="danger" onClick={() => remove(one.data.id)}>Delete</button>}
+                {can('purchase:export') && <Button onClick={() => act.run(() => openFile(`/vendor-comparisons/${one.data.id}/export.csv`, `${kind.toLowerCase()}-comparison.csv`))}>Export CSV</Button>}
+                {can('purchase:delete') && <Button variant="danger" onClick={() => remove(one.data.id)}>Delete</Button>}
               </div>
               <div className="sum-line" style={{ margin: '8px 0' }}>
                 {[['', 'All', s.rows], ['MATCHED', 'Matched', s.matched], ['HIGHER', 'Vendor higher', s.higher], ['LOWER', 'Vendor lower', s.lower], ['NOT_FOUND', 'Not found', s.notFound], ['NO_COST', 'No cost', s.noCost], ['DUPLICATE', 'Duplicate', s.duplicate]].map(([k, l, n]) => (
-                  <button key={k as string} type="button" className={`link ${only === k ? 'on' : ''}`} onClick={() => setOnly(k as string)} style={{ fontWeight: only === k ? 700 : 400 }}>{l} {n}</button>
+                  <Button key={k as string} type="button" variant="link" className={only === k ? 'on' : ''} onClick={() => setOnly(k as string)} style={{ fontWeight: only === k ? 700 : 400 }}>{l} {n}</Button>
                 ))}
                 <span>Extra billed <b className={s.extra > 0 ? 'neg' : ''}>{s.extra} {unit}</b></span>
               </div>
               <div className="table-scroll" style={{ maxHeight: 520 }}>
-                <table className="dense">
-                  <thead><tr><th>Ref in file</th><th>AWB</th><th className="r">Ours ({unit})</th><th className="r">Vendor ({unit})</th><th className="r">Difference</th><th>Status</th></tr></thead>
-                  <tbody>
+                <Table className="dense">
+                  <TableHeader><TableRow><TableHead>Ref in file</TableHead><TableHead>AWB</TableHead><TableHead className="r">Ours ({unit})</TableHead><TableHead className="r">Vendor ({unit})</TableHead><TableHead className="r">Difference</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {lines.map((l, i) => (
-                      <tr key={i}><td>{l.ref}</td><td>{l.shipmentId ? <Link href={`/shipments/${l.shipmentId}`}>{l.awbNo}</Link> : ''}</td><td className="r">{l.ours ?? ''}</td><td className="r">{l.theirs ?? ''}</td><td className={`r ${l.diff > 0 ? 'neg' : ''}`}>{l.diff === null ? '' : `${l.diff > 0 ? '+' : ''}${l.diff}`}</td><td><Badge value={l.status} /></td></tr>
+                      <TableRow key={i}><TableCell>{l.ref}</TableCell><TableCell>{l.shipmentId ? <Link href={`/shipments/${l.shipmentId}`}>{l.awbNo}</Link> : ''}</TableCell><TableCell className="r">{l.ours ?? ''}</TableCell><TableCell className="r">{l.theirs ?? ''}</TableCell><TableCell className={`r ${l.diff > 0 ? 'neg' : ''}`}>{l.diff === null ? '' : `${l.diff > 0 ? '+' : ''}${l.diff}`}</TableCell><TableCell><Badge value={l.status} /></TableCell></TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}
-        </div>
+        </Card>
       </div>
     </Shell>
   );

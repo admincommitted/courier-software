@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useApi } from '@/components/ui';
+import { ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useApi } from '@/components/ui';
 import { can, fmt } from '@/lib/api';
 import { qs } from '@/lib/reports';
 
@@ -24,31 +24,31 @@ export default function Customers() {
         <h1 style={{ margin: 0 }}>Customers</h1>
         <span className="muted">{list.data?.total ?? ''} found</span>
         <div className="spacer" />
-        {can('customers:create') && <Link className="btn primary" href="/customers/form">New customer</Link>}
+        {can('customers:create') && <ButtonLink look="btn" variant="primary" href="/customers/form">New customer</ButtonLink>}
       </div>
-      <div className="panel compact filters">
-        <label>Search<input placeholder="Code, name, account, GSTIN, phone" value={flt.q} onChange={(e) => set('q', e.target.value)} /></label>
-        <label>Type<select value={flt.customerType} onChange={(e) => set('customerType', e.target.value)}><option value="">All</option>{['Corporate', 'Retail', 'Franchise', 'Agent', 'E-commerce'].map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label>Salesman<select value={flt.salesmanId} onChange={(e) => set('salesmanId', e.target.value)}><option value="">All</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-        <label>Parent customer<select value={flt.parentCustomerId} onChange={(e) => set('parentCustomerId', e.target.value)}><option value="">All</option>{parents.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-        <label>Origin hub<select value={flt.originHubId} onChange={(e) => set('originHubId', e.target.value)}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-        <label>Status<select value={flt.active} onChange={(e) => set('active', e.target.value)}><option value="">All</option><option value="true">Active</option><option value="false">Inactive</option></select></label>
-      </div>
+      <Card className="compact filters">
+        <Label>Search<Input placeholder="Code, name, account, GSTIN, phone" value={flt.q} onChange={(e) => set('q', e.target.value)} /></Label>
+        <Label>Type<NativeSelect value={flt.customerType} onChange={(e) => set('customerType', e.target.value)}><option value="">All</option>{['Corporate', 'Retail', 'Franchise', 'Agent', 'E-commerce'].map((x) => <option key={x}>{x}</option>)}</NativeSelect></Label>
+        <Label>Salesman<NativeSelect value={flt.salesmanId} onChange={(e) => set('salesmanId', e.target.value)}><option value="">All</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Label>
+        <Label>Parent customer<NativeSelect value={flt.parentCustomerId} onChange={(e) => set('parentCustomerId', e.target.value)}><option value="">All</option>{parents.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+        <Label>Origin hub<NativeSelect value={flt.originHubId} onChange={(e) => set('originHubId', e.target.value)}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+        <Label>Status<NativeSelect value={flt.active} onChange={(e) => set('active', e.target.value)}><option value="">All</option><option value="true">Active</option><option value="false">Inactive</option></NativeSelect></Label>
+      </Card>
       <ErrorBox error={list.error} />
-      <div className="panel compact">
-        <table className="dense">
-          <thead><tr><th>Code</th><th>Account</th><th>Name</th><th>Type</th><th>City / state</th><th>GSTIN</th><th>Phone</th><th>Salesman</th><th>Hub</th><th className="r">Credit limit</th><th>Active</th><th></th></tr></thead>
-          <tbody>
+      <Card className="compact">
+        <Table className="dense">
+          <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Account</TableHead><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>City / state</TableHead><TableHead>GSTIN</TableHead><TableHead>Phone</TableHead><TableHead>Salesman</TableHead><TableHead>Hub</TableHead><TableHead className="r">Credit limit</TableHead><TableHead>Active</TableHead><TableHead></TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.items.map((c) => (
-              <tr key={c.id}>
-                <td>{c.code}</td><td>{c.accountCode}</td><td>{c.name}</td><td>{c.customerType}</td><td>{c.city} {c.state}</td><td>{c.gstin}</td><td>{c.phone}</td>
-                <td>{person(c.salesmanId)}</td><td>{hubCode(c.originHubId)}</td><td className="r">{fmt.money(c.creditLimit)}</td><td>{c.active ? 'Yes' : 'No'}</td>
-                <td><Link href={`/customers/form?id=${c.id}`}>{can('customers:update') ? 'Open / edit' : 'Open'}</Link></td>
-              </tr>
+              <TableRow key={c.id}>
+                <TableCell>{c.code}</TableCell><TableCell>{c.accountCode}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.customerType}</TableCell><TableCell>{c.city} {c.state}</TableCell><TableCell>{c.gstin}</TableCell><TableCell>{c.phone}</TableCell>
+                <TableCell>{person(c.salesmanId)}</TableCell><TableCell>{hubCode(c.originHubId)}</TableCell><TableCell className="r">{fmt.money(c.creditLimit)}</TableCell><TableCell>{c.active ? 'Yes' : 'No'}</TableCell>
+                <TableCell><Link href={`/customers/form?id=${c.id}`}>{can('customers:update') ? 'Open / edit' : 'Open'}</Link></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

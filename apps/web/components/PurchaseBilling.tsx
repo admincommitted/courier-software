@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ErrorBox, useAction } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 type Line = { name: string; amount: string };
@@ -43,46 +43,46 @@ export default function PurchaseBilling({ s, onSaved }: { s: any; onSaved: () =>
   return (
     <div className="billing-tab">
       <ErrorBox error={act.error} />
-      <table className="bill">
-        <tbody>
-          <tr><td>Vendor / service</td><td className="r">{s.service?.vendor?.name ?? '–'} · {s.service?.code}</td></tr>
-          <tr><td>Rate card cost</td><td className="r">{s.purchaseAmount ? fmt.money(s.purchaseAmount) : '–'}{purchase ? ` (FSC ${Number(purchase.fscPercent)}%)` : ''}</td></tr>
-          <tr><td>Vendor weight</td><td className="r">{s.vendorWeight ? <>{fmt.kg(s.vendorWeight)} {wDiff ? <span className={wDiff > 0 ? 'neg' : 'muted'}>({wDiff > 0 ? '+' : ''}{wDiff.toFixed(3)} kg)</span> : null}</> : '–'}</td></tr>
-          {!editing && ((s.vendorCharges as any[]) ?? []).map((c, i) => <tr key={i}><td>{c.name}</td><td className="r">{fmt.money(c.amount)}</td></tr>)}
-          <tr className="b"><td>Actual cost</td><td className="r">{actual !== null ? `${fmt.money(actual)} · ${SOURCE[s.vendorCostSource] ?? ''}` : 'Not entered (using rate card)'}</td></tr>
-          <tr><td>Sale (taxable)</td><td className="r">{fmt.money(s.taxableAmount)}</td></tr>
-          <tr className="b total"><td>Profit</td><td className={`r ${profit !== null && profit < 0 ? 'neg' : ''}`}>{profit === null ? '–' : `₹ ${fmt.money(profit)}`}{profit !== null && Number(s.taxableAmount) > 0 ? ` (${((profit / Number(s.taxableAmount)) * 100).toFixed(1)}%)` : ''}</td></tr>
-        </tbody>
-      </table>
+      <Table className="bill">
+        <TableBody>
+          <TableRow><TableCell>Vendor / service</TableCell><TableCell className="r">{s.service?.vendor?.name ?? '–'} · {s.service?.code}</TableCell></TableRow>
+          <TableRow><TableCell>Rate card cost</TableCell><TableCell className="r">{s.purchaseAmount ? fmt.money(s.purchaseAmount) : '–'}{purchase ? ` (FSC ${Number(purchase.fscPercent)}%)` : ''}</TableCell></TableRow>
+          <TableRow><TableCell>Vendor weight</TableCell><TableCell className="r">{s.vendorWeight ? <>{fmt.kg(s.vendorWeight)} {wDiff ? <span className={wDiff > 0 ? 'neg' : 'muted'}>({wDiff > 0 ? '+' : ''}{wDiff.toFixed(3)} kg)</span> : null}</> : '–'}</TableCell></TableRow>
+          {!editing && ((s.vendorCharges as any[]) ?? []).map((c, i) => <TableRow key={i}><TableCell>{c.name}</TableCell><TableCell className="r">{fmt.money(c.amount)}</TableCell></TableRow>)}
+          <TableRow className="b"><TableCell>Actual cost</TableCell><TableCell className="r">{actual !== null ? `${fmt.money(actual)} · ${SOURCE[s.vendorCostSource] ?? ''}` : 'Not entered (using rate card)'}</TableCell></TableRow>
+          <TableRow><TableCell>Sale (taxable)</TableCell><TableCell className="r">{fmt.money(s.taxableAmount)}</TableCell></TableRow>
+          <TableRow className="b total"><TableCell>Profit</TableCell><TableCell className={`r ${profit !== null && profit < 0 ? 'neg' : ''}`}>{profit === null ? '–' : `₹ ${fmt.money(profit)}`}{profit !== null && Number(s.taxableAmount) > 0 ? ` (${((profit / Number(s.taxableAmount)) * 100).toFixed(1)}%)` : ''}</TableCell></TableRow>
+        </TableBody>
+      </Table>
       {purchase === null && <p className="muted">No vendor rate contract found for this service and destination.</p>}
 
       {editing && (
         <>
-          <div className="bill-edit"><label>Vendor weight (kg)<input type="number" min={0} step="0.001" value={weight} onChange={(e) => setWeight(e.target.value)} /></label></div>
-          <table className="dims bill-lines">
-            <thead><tr><th>Charge</th><th>Amount</th><th /></tr></thead>
-            <tbody>
+          <div className="bill-edit"><Label>Vendor weight (kg)<Input type="number" min={0} step="0.001" value={weight} onChange={(e) => setWeight(e.target.value)} /></Label></div>
+          <Table className="dims bill-lines">
+            <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead>Amount</TableHead><TableHead /></TableRow></TableHeader>
+            <TableBody>
               {lines.map((l, i) => (
-                <tr key={i}>
-                  <td><input value={l.name} maxLength={40} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
-                  <td><input type="number" step="0.01" value={l.amount} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} /></td>
-                  <td><button type="button" className="link" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</button></td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell><Input value={l.name} maxLength={40} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></TableCell>
+                  <TableCell><Input type="number" step="0.01" value={l.amount} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} /></TableCell>
+                  <TableCell><Button type="button" variant="link" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</Button></TableCell>
+                </TableRow>
               ))}
-              <tr className="b"><td>Total</td><td className="r">{fmt.money(total)}</td><td /></tr>
-            </tbody>
-          </table>
+              <TableRow className="b"><TableCell>Total</TableCell><TableCell className="r">{fmt.money(total)}</TableCell><TableCell /></TableRow>
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 6 }}>
-            <button type="button" onClick={() => setLines([...lines, { name: '', amount: '' }])}>+ Add line</button>
+            <Button type="button" onClick={() => setLines([...lines, { name: '', amount: '' }])}>+ Add line</Button>
           </div>
         </>
       )}
       {editable && (
         <div className="row" style={{ marginTop: 10 }}>
-          {!editing && <button type="button" onClick={() => setEditing(true)}>Enter vendor cost</button>}
-          {editing && <button type="button" className="primary" disabled={act.busy} onClick={() => save()}>Save</button>}
-          {editing && <button type="button" onClick={() => setEditing(false)}>Cancel</button>}
-          {!editing && actual !== null && s.vendorCostSource !== 'BILL' && <button type="button" disabled={act.busy} onClick={() => save(true)}>Clear actual cost</button>}
+          {!editing && <Button type="button" onClick={() => setEditing(true)}>Enter vendor cost</Button>}
+          {editing && <Button type="button" variant="primary" disabled={act.busy} onClick={() => save()}>Save</Button>}
+          {editing && <Button type="button" onClick={() => setEditing(false)}>Cancel</Button>}
+          {!editing && actual !== null && s.vendorCostSource !== 'BILL' && <Button type="button" disabled={act.busy} onClick={() => save(true)}>Clear actual cost</Button>}
         </div>
       )}
     </div>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, openFile } from '@/lib/api';
 import { EXPORT_FORMS, FORM_LABEL, IMPORT_FORMS, KYC_TYPES, TAX_LABEL } from '@/lib/customs';
 
@@ -34,7 +34,7 @@ export default function CustomsEntryPage() {
   const docs = f.form === 'CSB_III' || f.form === 'CBE_XI';
   const bad = (field: string) => data.checks.some((c: any) => c.level === 'error' && (c.field === field || c.field.startsWith(field + '.')));
   const input = (k: string, label: string, props: Record<string, unknown> = {}) => (
-    <label>{label}<input value={f[k] ?? ''} disabled={locked} className={bad(k) ? 'bad' : ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} /></label>
+    <Label>{label}<Input value={f[k] ?? ''} disabled={locked} className={bad(k) ? 'bad' : ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...props} /></Label>
   );
   const itemsTotal = items.reduce((t, i) => t + Number(i.quantity || 0) * Number(i.unitValue || 0), 0);
   const valueInr = Number(f.invoiceValueFc || 0) * Number(f.exchangeRate || 0);
@@ -70,56 +70,56 @@ export default function CustomsEntryPage() {
         <Badge value={data.saved ? data.entry.status : 'NEW'} />
         {data.entry.batch && <Link href={`/customs/batches/${data.entry.batch.id}`}>Batch {data.entry.batch.batchNo}</Link>}
         <div className="spacer" />
-        <Link href={`/shipments/${s.awbNo}`} className="button">Open AWB</Link>
-        {data.saved && <button onClick={() => act.run(() => openFile(`/customs/shipments/${s.awbNo}/print`))}>Print {exp ? 'CSB' : 'CBE'}</button>}
-        {can('customs:update') && ['FILED', 'HELD'].includes(data.entry.status) && <button className="primary" disabled={status.busy} onClick={() => outcome('CLEARED')}>Mark cleared</button>}
-        {can('customs:update') && data.entry.status === 'FILED' && <button disabled={status.busy} onClick={() => outcome('HELD')}>Put on hold</button>}
+        <ButtonLink href={`/shipments/${s.awbNo}`}>Open AWB</ButtonLink>
+        {data.saved && <Button onClick={() => act.run(() => openFile(`/customs/shipments/${s.awbNo}/print`))}>Print {exp ? 'CSB' : 'CBE'}</Button>}
+        {can('customs:update') && ['FILED', 'HELD'].includes(data.entry.status) && <Button variant="primary" disabled={status.busy} onClick={() => outcome('CLEARED')}>Mark cleared</Button>}
+        {can('customs:update') && data.entry.status === 'FILED' && <Button disabled={status.busy} onClick={() => outcome('HELD')}>Put on hold</Button>}
       </div>
       <ErrorBox error={act.error || status.error} />
-      {data.entry.status === 'HELD' && <div className="panel" style={{ background: '#fff7e8', borderColor: '#f5d9a8' }}><b>On hold by customs:</b> {data.entry.holdReason}</div>}
+      {data.entry.status === 'HELD' && <Card style={{ background: '#fff7e8', borderColor: '#f5d9a8' }}><b>On hold by customs:</b> {data.entry.holdReason}</Card>}
 
       <div className="grid4" style={{ marginBottom: 16 }}>
-        <div className="panel kpi"><span className="muted">{exp ? 'Export' : 'Import'} · {s.originCountry} → {s.destCountry}</span><b style={{ fontSize: 16 }}>{s.customer.name}</b></div>
-        <div className="panel kpi"><span className="muted">Booked</span><b style={{ fontSize: 16 }}>{fmt.date(s.bookingDate)} · {s.docType}</b></div>
-        <div className="panel kpi"><span className="muted">Pieces / weight</span><b style={{ fontSize: 16 }}>{s.pieces} pcs · {Number(s.actualWeight)} kg</b></div>
-        <div className="panel kpi"><span className="muted">{exp ? 'FOB value' : 'Assessable value'}</span><b style={{ fontSize: 16 }}>₹ {fmt.money(valueInr)}</b></div>
+        <Card className="kpi"><span className="muted">{exp ? 'Export' : 'Import'} · {s.originCountry} → {s.destCountry}</span><b style={{ fontSize: 16 }}>{s.customer.name}</b></Card>
+        <Card className="kpi"><span className="muted">Booked</span><b style={{ fontSize: 16 }}>{fmt.date(s.bookingDate)} · {s.docType}</b></Card>
+        <Card className="kpi"><span className="muted">Pieces / weight</span><b style={{ fontSize: 16 }}>{s.pieces} pcs · {Number(s.actualWeight)} kg</b></Card>
+        <Card className="kpi"><span className="muted">{exp ? 'FOB value' : 'Assessable value'}</span><b style={{ fontSize: 16 }}>₹ {fmt.money(valueInr)}</b></Card>
       </div>
 
       <form onSubmit={save}>
         <div className="grid2" style={{ alignItems: 'start' }}>
           <div>
-            <div className="panel">
+            <Card>
               <h3 className="sec-title">Form and invoice</h3>
               <div className="grid3">
-                <label style={{ gridColumn: 'span 3' }}>Form
-                  <select value={f.form} disabled={locked} className={bad('form') ? 'bad' : ''} onChange={(e) => setF({ ...f, form: e.target.value })}>
+                <Label style={{ gridColumn: 'span 3' }}>Form
+                  <NativeSelect value={f.form} disabled={locked} className={bad('form') ? 'bad' : ''} onChange={(e) => setF({ ...f, form: e.target.value })}>
                     {(exp ? EXPORT_FORMS : IMPORT_FORMS).map((k) => <option key={k} value={k}>{FORM_LABEL[k]}</option>)}
-                  </select>
-                </label>
+                  </NativeSelect>
+                </Label>
                 {input('invoiceNo', 'Invoice no.')}
                 {input('invoiceDate', 'Invoice date', { type: 'date' })}
-                <label>E-commerce<select value={f.ecommerce ? 'Y' : 'N'} disabled={locked} onChange={(e) => setF({ ...f, ecommerce: e.target.value === 'Y' })}><option value="N">No</option><option value="Y">Yes</option></select></label>
+                <Label>E-commerce<NativeSelect value={f.ecommerce ? 'Y' : 'N'} disabled={locked} onChange={(e) => setF({ ...f, ecommerce: e.target.value === 'Y' })}><option value="N">No</option><option value="Y">Yes</option></NativeSelect></Label>
                 {input('currency', 'Currency', { maxLength: 3, style: { textTransform: 'uppercase' } })}
                 {input('exchangeRate', 'Exchange rate (₹)', { type: 'number', step: '0.0001', min: 0 })}
                 {input('invoiceValueFc', `Invoice value (${f.currency || 'FC'})`, { type: 'number', step: '0.01', min: 0 })}
               </div>
-            </div>
-            <div className="panel">
+            </Card>
+            <Card>
               <h3 className="sec-title">{exp ? 'Exporter KYC' : 'Importer KYC'}</h3>
               <div className="grid3">
                 {input('iec', 'IEC', { maxLength: 10, style: { textTransform: 'uppercase' } })}
                 {exp && input('adCode', 'AD code', { style: { textTransform: 'uppercase' } })}
                 {input('gstin', 'GSTIN', { maxLength: 15, style: { textTransform: 'uppercase' } })}
-                <label>KYC document<select value={f.kycType ?? ''} disabled={locked} className={bad('kycNo') ? 'bad' : ''} onChange={(e) => setF({ ...f, kycType: e.target.value })}><option value="">–</option>{KYC_TYPES.map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}</select></label>
+                <Label>KYC document<NativeSelect value={f.kycType ?? ''} disabled={locked} className={bad('kycNo') ? 'bad' : ''} onChange={(e) => setF({ ...f, kycType: e.target.value })}><option value="">–</option>{KYC_TYPES.map((k) => <option key={k} value={k}>{k.replace('_', ' ')}</option>)}</NativeSelect></Label>
                 {input('kycNo', 'KYC number')}
               </div>
-            </div>
-            <div className="panel">
+            </Card>
+            <Card>
               <h3 className="sec-title">{exp ? 'GST and origin' : 'Duty'}</h3>
               <div className="grid3">
                 {exp ? (
                   <>
-                    <label>GST on export<select value={f.taxStatus} disabled={locked} className={bad('taxStatus') ? 'bad' : ''} onChange={(e) => setF({ ...f, taxStatus: e.target.value })}>{Object.entries(TAX_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+                    <Label>GST on export<NativeSelect value={f.taxStatus} disabled={locked} className={bad('taxStatus') ? 'bad' : ''} onChange={(e) => setF({ ...f, taxStatus: e.target.value })}>{Object.entries(TAX_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></Label>
                     {f.taxStatus === 'LUT' && input('lutNo', 'LUT no.', { style: { textTransform: 'uppercase' } })}
                     {f.taxStatus === 'IGST_PAID' && input('igstAmount', 'IGST paid (₹)', { type: 'number', step: '0.01', min: 0 })}
                     {input('stateOfOrigin', 'State of origin')}
@@ -129,12 +129,12 @@ export default function CustomsEntryPage() {
                   input('dutyAmount', 'Duty assessed (₹)', { type: 'number', step: '0.01', min: 0 })
                 )}
               </div>
-              <label style={{ marginTop: 10 }}>Remarks<input value={f.remarks ?? ''} disabled={locked} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></label>
-            </div>
+              <Label style={{ marginTop: 10 }}>Remarks<Input value={f.remarks ?? ''} disabled={locked} onChange={(e) => setF({ ...f, remarks: e.target.value })} /></Label>
+            </Card>
           </div>
 
           <div>
-            <div className="panel">
+            <Card>
               <h3 className="sec-title">Checks before filing</h3>
               <ul className="checks">
                 {errors.map((c: any, i: number) => <li key={'e' + i} className="error">{c.message}</li>)}
@@ -142,53 +142,53 @@ export default function CustomsEntryPage() {
                 {!data.checks.length && <li className="ok">All checks pass. {data.saved ? 'Ready to add to a filing batch.' : 'Save to mark it ready.'}</li>}
               </ul>
               {!data.saved && <p className="muted" style={{ marginBottom: 0 }}>Filled in from the AWB and customer master. Check and save.</p>}
-            </div>
-            <div className="panel">
+            </Card>
+            <Card>
               <h3 className="sec-title">Parties</h3>
               <div className="grid2">
                 <div><div className="muted" style={{ fontSize: 12 }}>{exp ? 'Exporter / shipper' : 'Shipper (abroad)'}</div><b>{s.shipper.company || s.shipper.name}</b><div>{[s.shipper.city, s.shipper.state, s.shipper.country].filter(Boolean).join(', ')}</div></div>
                 <div><div className="muted" style={{ fontSize: 12 }}>{exp ? 'Consignee (abroad)' : 'Importer / consignee'}</div><b>{s.consignee.company || s.consignee.name}</b><div>{[s.consignee.city, s.consignee.state, s.consignee.country].filter(Boolean).join(', ')}</div></div>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
 
         {!docs && (
-          <div className="panel">
+          <Card>
             <div className="row" style={{ marginBottom: 8 }}>
               <h3 className="sec-title" style={{ margin: 0 }}>Items</h3>
               <div className="spacer" />
               <span className={Math.abs(itemsTotal - Number(f.invoiceValueFc || 0)) > 0.5 ? 'neg' : 'muted'}>Items total {f.currency} {fmt.money(itemsTotal)}</span>
             </div>
-            <table>
-              <thead><tr><th>#</th><th style={{ width: '38%' }}>Description</th><th>HS code (8 digits)</th><th className="r">Qty</th><th>Unit</th><th className="r">Unit value ({f.currency})</th><th className="r">Value</th><th></th></tr></thead>
-              <tbody>
+            <Table>
+              <TableHeader><TableRow><TableHead>#</TableHead><TableHead style={{ width: '38%' }}>Description</TableHead><TableHead>HS code (8 digits)</TableHead><TableHead className="r">Qty</TableHead><TableHead>Unit</TableHead><TableHead className="r">Unit value ({f.currency})</TableHead><TableHead className="r">Value</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableBody>
                 {items.map((it, i) => {
                   const upd = (k: keyof Item) => (e: { target: { value: string } }) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)));
                   return (
-                    <tr key={i}>
-                      <td>{i + 1}</td>
-                      <td><input value={it.description} disabled={locked} onChange={upd('description')} style={{ width: '100%' }} /></td>
-                      <td><input value={it.hsCode} disabled={locked} className={bad(`items.${i}`) ? 'bad' : ''} onChange={upd('hsCode')} style={{ width: 110 }} /></td>
-                      <td className="r"><input type="number" min={1} value={it.quantity} disabled={locked} onChange={upd('quantity')} style={{ width: 70 }} /></td>
-                      <td><input value={it.unit} disabled={locked} onChange={upd('unit')} style={{ width: 60 }} /></td>
-                      <td className="r"><input type="number" min={0} step="0.01" value={it.unitValue} disabled={locked} onChange={upd('unitValue')} style={{ width: 100 }} /></td>
-                      <td className="r">{fmt.money(Number(it.quantity || 0) * Number(it.unitValue || 0))}</td>
-                      <td>{!locked && <button type="button" className="link" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</button>}</td>
-                    </tr>
+                    <TableRow key={i}>
+                      <TableCell>{i + 1}</TableCell>
+                      <TableCell><Input value={it.description} disabled={locked} onChange={upd('description')} style={{ width: '100%' }} /></TableCell>
+                      <TableCell><Input value={it.hsCode} disabled={locked} className={bad(`items.${i}`) ? 'bad' : ''} onChange={upd('hsCode')} style={{ width: 110 }} /></TableCell>
+                      <TableCell className="r"><Input type="number" min={1} value={it.quantity} disabled={locked} onChange={upd('quantity')} style={{ width: 70 }} /></TableCell>
+                      <TableCell><Input value={it.unit} disabled={locked} onChange={upd('unit')} style={{ width: 60 }} /></TableCell>
+                      <TableCell className="r"><Input type="number" min={0} step="0.01" value={it.unitValue} disabled={locked} onChange={upd('unitValue')} style={{ width: 100 }} /></TableCell>
+                      <TableCell className="r">{fmt.money(Number(it.quantity || 0) * Number(it.unitValue || 0))}</TableCell>
+                      <TableCell>{!locked && <Button type="button" variant="link" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</Button>}</TableCell>
+                    </TableRow>
                   );
                 })}
-                {!items.length && <tr><td colSpan={8} className="muted">No items yet.</td></tr>}
-              </tbody>
-            </table>
-            {!locked && <button type="button" style={{ marginTop: 10 }} onClick={() => setItems([...items, { ...blankItem }])}>Add item</button>}
-          </div>
+                {!items.length && <TableRow><TableCell colSpan={8} className="muted">No items yet.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+            {!locked && <Button type="button" style={{ marginTop: 10 }} onClick={() => setItems([...items, { ...blankItem }])}>Add item</Button>}
+          </Card>
         )}
 
         {!locked && (
           <div className="row">
             <div className="spacer" />
-            <button className="primary" disabled={act.busy}>{act.busy ? 'Saving…' : 'Save customs details'}</button>
+            <Button type="submit" variant="primary" disabled={act.busy}>{act.busy ? 'Saving…' : 'Save customs details'}</Button>
           </div>
         )}
         {data.locked && <p className="muted">Filed with customs{data.entry.filedRef ? ` (ref ${data.entry.filedRef})` : ''}. Details are locked.</p>}

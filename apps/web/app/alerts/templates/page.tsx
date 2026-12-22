@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, ButtonLink, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 import { CHANNEL_LABEL, RECIPIENT_LABEL } from '@/lib/alerts';
 
@@ -23,29 +23,29 @@ function Editor({ t, vars, onSaved, onClose }: { t: any; vars: string[]; onSaved
     if (r) setSent(r.testMode ? 'Recorded in test mode (not actually sent).' : 'Sent.');
   }
   return (
-    <div className="panel" style={{ background: '#f8fbfd', margin: '6px 0 10px' }}>
+    <Card style={{ background: '#f8fbfd', margin: '6px 0 10px' }}>
       <ErrorBox error={act.error} />
-      {t.channel === 'EMAIL' && <label>Subject<input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></label>}
-      <label style={{ marginTop: 8 }}>Message<textarea rows={t.channel === 'EMAIL' ? 7 : 3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></label>
+      {t.channel === 'EMAIL' && <Label>Subject<Input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Label>}
+      <Label style={{ marginTop: 8 }}>Message<Textarea rows={t.channel === 'EMAIL' ? 7 : 3} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Label>
       <div className="muted" style={{ fontSize: 12, margin: '6px 0' }}>
-        Insert: {vars.map((v) => <button key={v} type="button" className="chip" onClick={() => insert(v)}>{`{{${v}}}`}</button>)}
+        Insert: {vars.map((v) => <Button key={v} type="button" className="chip" onClick={() => insert(v)}>{`{{${v}}}`}</Button>)}
         {t.channel !== 'EMAIL' && <span> · {f.body.length} characters</span>}
       </div>
       {t.channel !== 'EMAIL' && (
-        <label>{t.channel === 'SMS' ? 'MSG91 / DLT template id' : 'Approved WhatsApp template name'}
-          <input value={f.providerTemplateId} onChange={(e) => setF({ ...f, providerTemplateId: e.target.value })} placeholder="Required before real sending" />
+        <Label>{t.channel === 'SMS' ? 'MSG91 / DLT template id' : 'Approved WhatsApp template name'}
+          <Input value={f.providerTemplateId} onChange={(e) => setF({ ...f, providerTemplateId: e.target.value })} placeholder="Required before real sending" />
           <span className="muted" style={{ fontSize: 12 }}>The approved template must have the same variables in the same order as this message.</span>
-        </label>
+        </Label>
       )}
       <div className="row" style={{ marginTop: 10 }}>
-        <input placeholder={t.channel === 'EMAIL' ? 'Send a test to email' : 'Send a test to mobile'} value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 220 }} />
-        <button type="button" disabled={act.busy || !to} onClick={test}>Send test</button>
+        <Input placeholder={t.channel === 'EMAIL' ? 'Send a test to email' : 'Send a test to mobile'} value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 220 }} />
+        <Button type="button" disabled={act.busy || !to} onClick={test}>Send test</Button>
         {sent && <span className="muted">{sent}</span>}
         <div className="spacer" />
-        <button type="button" onClick={onClose}>Close</button>
-        <button className="primary" disabled={act.busy} onClick={save}>Save</button>
+        <Button type="button" onClick={onClose}>Close</Button>
+        <Button variant="primary" disabled={act.busy} onClick={save}>Save</Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -63,35 +63,35 @@ export default function AlertTemplates() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Message templates</h1>
         <div className="spacer" />
-        <Link href="/alerts" className="btn">Alert log</Link>
+        <ButtonLink href="/alerts" look="btn">Alert log</ButtonLink>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>Switch on the alerts you want. SMS needs a DLT-approved template and WhatsApp an approved template before real sending; email works as soon as the mail server is set up.</p>
       <ErrorBox error={error || act.error} />
       {data && Object.entries(data.events).map(([event, e]: [string, any]) => (
-        <div key={event} className="panel">
+        <Card key={event}>
           <h2>{e.label}</h2>
-          <table>
-            <tbody>
+          <Table>
+            <TableBody>
               {data.templates.filter((t: any) => t.event === event).map((t: any) => (
                 <Fragment key={t.id}>
-                  <tr key={t.id}>
-                    <td style={{ width: 150 }}>
-                      <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8, color: 'var(--text)' }}>
-                        <input type="checkbox" checked={t.active} disabled={!edit || act.busy} onChange={(ev) => act.run(async () => replace(await api(`/notifications/templates/${t.id}`, { method: 'PATCH', body: { active: ev.target.checked } })))} />
+                  <TableRow key={t.id}>
+                    <TableCell style={{ width: 150 }}>
+                      <Label style={{ flexDirection: 'row', alignItems: 'center', gap: 8, color: 'var(--text)' }}>
+                        <Input type="checkbox" checked={t.active} disabled={!edit || act.busy} onChange={(ev) => act.run(async () => replace(await api(`/notifications/templates/${t.id}`, { method: 'PATCH', body: { active: ev.target.checked } })))} />
                         <b>{CHANNEL_LABEL[t.channel]}</b>
-                      </label>
+                      </Label>
                       {!chOn(t.channel) && <span className="muted" style={{ fontSize: 11 }}>channel off on server</span>}
-                    </td>
-                    <td style={{ width: 110 }}>to {RECIPIENT_LABEL[t.recipient]}</td>
-                    <td className="muted" style={{ whiteSpace: 'pre-wrap' }}>{t.subject ? <b style={{ color: 'var(--text)' }}>{t.subject}<br /></b> : null}{t.body.length > 180 ? t.body.slice(0, 180) + '…' : t.body}</td>
-                    <td style={{ width: 70 }}>{edit && <button className="link" onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? 'Close' : 'Edit'}</button>}</td>
-                  </tr>
-                  {open === t.id && <tr key={t.id + '-e'}><td colSpan={4}><Editor t={t} vars={e.vars} onSaved={(x) => { replace(x); setOpen(null); }} onClose={() => setOpen(null)} /></td></tr>}
+                    </TableCell>
+                    <TableCell style={{ width: 110 }}>to {RECIPIENT_LABEL[t.recipient]}</TableCell>
+                    <TableCell className="muted" style={{ whiteSpace: 'pre-wrap' }}>{t.subject ? <b style={{ color: 'var(--text)' }}>{t.subject}<br /></b> : null}{t.body.length > 180 ? t.body.slice(0, 180) + '…' : t.body}</TableCell>
+                    <TableCell style={{ width: 70 }}>{edit && <Button variant="link" onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? 'Close' : 'Edit'}</Button>}</TableCell>
+                  </TableRow>
+                  {open === t.id && <TableRow key={t.id + '-e'}><TableCell colSpan={4}><Editor t={t} vars={e.vars} onSaved={(x) => { replace(x); setOpen(null); }} onClose={() => setOpen(null)} /></TableCell></TableRow>}
                 </Fragment>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       ))}
     </Shell>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui';
 
 /**
  * Camera barcode reader using the browser's BarcodeDetector (Chrome on
@@ -50,7 +51,7 @@ export default function Scanner({ onCode, onClose }: { onCode: (code: string) =>
       {error ? <p>{error}</p> : <video ref={video} playsInline muted />}
       <div className="f-row" style={{ marginTop: 8 }}>
         <span>{last ? `Last: ${last}` : 'Point at the AWB barcode'}</span>
-        <button type="button" className="f-btn" onClick={onClose}>Done</button>
+        <Button type="button" className="f-btn" onClick={onClose}>Done</Button>
       </div>
     </div>
   );

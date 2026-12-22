@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api } from '@/lib/api';
 
 const FIELDS = [
@@ -35,16 +35,16 @@ export default function CustomsSettings() {
       <h1>Customs settings</h1>
       <ErrorBox error={act.error || companies.error || settings.error} />
       <form className="panel" onSubmit={save} style={{ maxWidth: 760 }}>
-        <label style={{ maxWidth: 360, marginBottom: 12 }}>Company<select value={companyId} onChange={(e) => setCompanyId(e.target.value)}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
+        <Label style={{ maxWidth: 360, marginBottom: 12 }}>Company<NativeSelect value={companyId} onChange={(e) => setCompanyId(e.target.value)}>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
         <div className="grid2">
           {FIELDS.map(([k, label, hint]) => (
-            <label key={k}>{label}<input value={f[k] ?? ''} placeholder={hint} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+            <Label key={k}>{label}<Input value={f[k] ?? ''} placeholder={hint} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Label>
           ))}
         </div>
         <div className="row" style={{ marginTop: 12 }}>
           {saved && <span className="muted">Saved.</span>}
           <div className="spacer" />
-          <button className="primary" disabled={act.busy || !companyId}>Save</button>
+          <Button type="submit" variant="primary" disabled={act.busy || !companyId}>Save</Button>
         </div>
       </form>
     </Shell>

@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
-import { Badge, ErrorBox, useAction } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 /** One customer handover manifest: its AWBs, and (for staff at the hub) the receive-by-scan box. */
@@ -23,37 +23,37 @@ export default function ManifestDetail({ m, staff, onChange, onClose }: { m: any
   const run = (path: string) => async () => { const r = await act.run(() => api(path, { body: {} })); if (r) onChange(r); };
 
   return (
-    <div className="panel compact">
+    <Card className="compact">
       <div className="row" style={{ marginBottom: 6 }}>
         <h2 style={{ margin: 0 }}>{m.manifestNo}</h2>
         <Badge value={m.status} />
         <span className="muted">{staff && `${m.customer.code} · ${m.customer.name} · `}{fmt.date(m.manifestDate)} · hub {m.hub?.code ?? '–'} · {m.bags} bags · {got}/{m.items.length} received</span>
         <div className="spacer" />
-        {live && got === 0 && (staff ? can('transfer:update') : true) && <button type="button" onClick={run(`${base}/${m.id}/cancel`)} disabled={act.busy}>Cancel manifest</button>}
-        <button type="button" onClick={onClose}>Close</button>
+        {live && got === 0 && (staff ? can('transfer:update') : true) && <Button type="button" onClick={run(`${base}/${m.id}/cancel`)} disabled={act.busy}>Cancel manifest</Button>}
+        <Button type="button" onClick={onClose}>Close</Button>
       </div>
       {staff && live && can('awb:inscan') && (
         <form className="row" onSubmit={scan} style={{ marginBottom: 8 }}>
-          <label>Scan AWB<input ref={box} autoFocus value={awb} onChange={(e) => setAwb(e.target.value.toUpperCase())} required /></label>
-          <label>Weight (kg, optional)<input type="number" step="0.001" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} /></label>
-          <button className="primary" disabled={act.busy}>Receive</button>
+          <Label>Scan AWB<Input ref={box} autoFocus value={awb} onChange={(e) => setAwb(e.target.value.toUpperCase())} required /></Label>
+          <Label>Weight (kg, optional)<Input type="number" step="0.001" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} /></Label>
+          <Button variant="primary" type="submit" disabled={act.busy}>Receive</Button>
           <div className="spacer" />
-          <button type="button" onClick={run(`/customer-manifests/${m.id}/receive-all`)} disabled={act.busy}>Receive all remaining</button>
+          <Button type="button" onClick={run(`/customer-manifests/${m.id}/receive-all`)} disabled={act.busy}>Receive all remaining</Button>
         </form>
       )}
       <ErrorBox error={act.error} />
-      <table className="dense">
-        <thead><tr><th>AWB</th><th>Booked</th><th>Consignee</th><th>Destination</th><th>Service</th><th className="r">PCS</th><th className="r">Weight</th><th className="r">In-scan wt</th><th>Status</th><th>Received</th></tr></thead>
-        <tbody>
+      <Table className="dense">
+        <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Booked</TableHead><TableHead>Consignee</TableHead><TableHead>Destination</TableHead><TableHead>Service</TableHead><TableHead className="r">PCS</TableHead><TableHead className="r">Weight</TableHead><TableHead className="r">In-scan wt</TableHead><TableHead>Status</TableHead><TableHead>Received</TableHead></TableRow></TableHeader>
+        <TableBody>
           {m.items.map((i: any) => (
-            <tr key={i.id} className={i.receivedAt ? 'ok' : ''}>
-              <td>{i.shipment.awbNo}</td><td>{fmt.date(i.shipment.bookingDate)}</td><td>{i.shipment.consignee?.name}</td><td>{i.shipment.destCity} {i.shipment.destCountry}</td><td>{i.shipment.service?.code}</td>
-              <td className="r">{i.shipment.pieces}</td><td className="r">{Number(i.shipment.actualWeight)}</td><td className="r">{i.shipment.inScanWeight ? Number(i.shipment.inScanWeight) : ''}</td>
-              <td><Badge value={i.shipment.status} /></td><td>{i.receivedAt ? fmt.dateTime(i.receivedAt) : <span className="muted">pending</span>}</td>
-            </tr>
+            <TableRow key={i.id} className={i.receivedAt ? 'ok' : ''}>
+              <TableCell>{i.shipment.awbNo}</TableCell><TableCell>{fmt.date(i.shipment.bookingDate)}</TableCell><TableCell>{i.shipment.consignee?.name}</TableCell><TableCell>{i.shipment.destCity} {i.shipment.destCountry}</TableCell><TableCell>{i.shipment.service?.code}</TableCell>
+              <TableCell className="r">{i.shipment.pieces}</TableCell><TableCell className="r">{Number(i.shipment.actualWeight)}</TableCell><TableCell className="r">{i.shipment.inScanWeight ? Number(i.shipment.inScanWeight) : ''}</TableCell>
+              <TableCell><Badge value={i.shipment.status} /></TableCell><TableCell>{i.receivedAt ? fmt.dateTime(i.receivedAt) : <span className="muted">pending</span>}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

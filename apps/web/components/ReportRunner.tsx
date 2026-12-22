@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { openFile } from '@/lib/api';
 import { istToday, monthStart, qs } from '@/lib/reports';
 
@@ -30,43 +30,43 @@ export default function ReportRunner({ base, id, portal = false, canExport = tru
   return (
     <>
       <form className="panel row compact" onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(f); }}>
-        <label>Date on<select value={f.dateField} onChange={set('dateField')}>{DATE_FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label>From<input type="date" value={f.from} onChange={set('from')} required /></label>
-        <label>To<input type="date" value={f.to} onChange={set('to')} required /></label>
-        {!portal && <label>Customer<select value={f.customerId} onChange={set('customerId')}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>}
-        {!portal && <label>Service<select value={f.serviceId} onChange={set('serviceId')}><option value="">All</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select></label>}
-        {!portal && <label>Hub<select value={f.hubId} onChange={set('hubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>}
-        <label>Destination<input value={f.destCountry} onChange={set('destCountry')} maxLength={2} placeholder="US" style={{ width: 70 }} /></label>
-        <label style={{ flex: 1, minWidth: 200 }}>AWB / forwarding no. (many: comma or space)<input value={f.awb} onChange={set('awb')} /></label>
-        <button className="primary" disabled={r.loading}>{r.loading ? 'Loading…' : 'Show'}</button>
-        {canExport && <button type="button" onClick={() => act.run(() => openFile(`${base}/${id}/run.csv?${qs(applied)}`, `${(d?.report.name ?? 'report').replace(/\W+/g, '-')}-${applied.from}-${applied.to}.csv`))}>Export CSV</button>}
+        <Label>Date on<NativeSelect value={f.dateField} onChange={set('dateField')}>{DATE_FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
+        <Label>From<Input type="date" value={f.from} onChange={set('from')} required /></Label>
+        <Label>To<Input type="date" value={f.to} onChange={set('to')} required /></Label>
+        {!portal && <Label>Customer<NativeSelect value={f.customerId} onChange={set('customerId')}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>}
+        {!portal && <Label>Service<NativeSelect value={f.serviceId} onChange={set('serviceId')}><option value="">All</option>{services.data?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</NativeSelect></Label>}
+        {!portal && <Label>Hub<NativeSelect value={f.hubId} onChange={set('hubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>}
+        <Label>Destination<Input value={f.destCountry} onChange={set('destCountry')} maxLength={2} placeholder="US" style={{ width: 70 }} /></Label>
+        <Label style={{ flex: 1, minWidth: 200 }}>AWB / forwarding no. (many: comma or space)<Input value={f.awb} onChange={set('awb')} /></Label>
+        <Button variant="primary" type="submit" disabled={r.loading}>{r.loading ? 'Loading…' : 'Show'}</Button>
+        {canExport && <Button type="button" onClick={() => act.run(() => openFile(`${base}/${id}/run.csv?${qs(applied)}`, `${(d?.report.name ?? 'report').replace(/\W+/g, '-')}-${applied.from}-${applied.to}.csv`))}>Export CSV</Button>}
       </form>
       <ErrorBox error={r.error || act.error} />
       {d && (
-        <div className="panel">
+        <Card>
           <div className="row" style={{ marginBottom: 8 }}>
             <b>{d.report.name}</b><span className="muted">{d.total.toLocaleString('en-IN')} AWBs</span>
             <div className="spacer" />
-            <label className="check-inline">Rows<select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>{[50, 100, 250, 500].map((n) => <option key={n}>{n}</option>)}</select></label>
-            <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</button>
+            <Label className="check-inline">Rows<NativeSelect value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>{[50, 100, 250, 500].map((n) => <option key={n}>{n}</option>)}</NativeSelect></Label>
+            <Button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Prev</Button>
             <span className="muted">Page {page} / {pages}</span>
-            <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</button>
+            <Button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next ›</Button>
           </div>
           <div className="table-scroll">
-            <table className="dense">
-              <thead><tr><th className="r">#</th>{d.columns.map((c: any) => <th key={c.key} className={c.num ? 'r' : ''}>{c.label}</th>)}</tr></thead>
-              <tbody>
+            <Table className="dense">
+              <TableHeader><TableRow><TableHead className="r">#</TableHead>{d.columns.map((c: any) => <TableHead key={c.key} className={c.num ? 'r' : ''}>{c.label}</TableHead>)}</TableRow></TableHeader>
+              <TableBody>
                 {d.rows.map((row: unknown[], i: number) => (
-                  <tr key={i}><td className="r muted">{(page - 1) * d.pageSize + i + 1}</td>{row.map((v, j) => <td key={j} className={d.columns[j].num ? 'r' : ''}>{cell(v, d.columns[j].num)}</td>)}</tr>
+                  <TableRow key={i}><TableCell className="r muted">{(page - 1) * d.pageSize + i + 1}</TableCell>{row.map((v, j) => <TableCell key={j} className={d.columns[j].num ? 'r' : ''}>{cell(v, d.columns[j].num)}</TableCell>)}</TableRow>
                 ))}
-                {!d.rows.length && <tr><td colSpan={d.columns.length + 1} className="muted">No AWBs for these filters.</td></tr>}
-              </tbody>
+                {!d.rows.length && <TableRow><TableCell colSpan={d.columns.length + 1} className="muted">No AWBs for these filters.</TableCell></TableRow>}
+              </TableBody>
               {d.rows.length > 0 && d.totals.some((t: unknown) => t !== null) && (
-                <tfoot><tr><td>Page total</td>{d.totals.map((t: number | null, j: number) => <td key={j} className="r">{t === null ? '' : cell(t, true)}</td>)}</tr></tfoot>
+                <TableFooter><TableRow><TableCell>Page total</TableCell>{d.totals.map((t: number | null, j: number) => <TableCell key={j} className="r">{t === null ? '' : cell(t, true)}</TableCell>)}</TableRow></TableFooter>
               )}
-            </table>
+            </Table>
           </div>
-        </div>
+        </Card>
       )}
     </>
   );

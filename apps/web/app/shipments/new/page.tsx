@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, ApiError, can, fmt, openFile } from '@/lib/api';
 import { Addr, AddressFields, BoxRow, clean, emptyAddr, ItemRow, volKg } from '@/components/booking';
 import BookingExtras, { Catalog, Extra, extraBody, sectionShown } from '@/components/BookingExtras';
@@ -50,7 +50,7 @@ export default function NewBooking() {
   const [hdr, setHdr] = useState<Record<string, string>>({ bookingDate: istToday });
   const [ext, setExt] = useState<Extra>({});
   const h = (k: string, label: string, props: Record<string, unknown> = {}) => (
-    <label>{label}<input value={hdr[k] ?? ''} onChange={(e) => setHdr({ ...hdr, [k]: e.target.value })} {...props} /></label>
+    <Label>{label}<Input value={hdr[k] ?? ''} onChange={(e) => setHdr({ ...hdr, [k]: e.target.value })} {...props} /></Label>
   );
   // ITD Inventory / Material grid
   type Mat = { inventoryId: string; name: string; hsCode: string; quantity: string; unitRate: string; gstType: string; taxPercent: string };
@@ -209,34 +209,34 @@ export default function NewBooking() {
 
   return (
     <Shell title="New booking">
-      <div className="row" style={{ marginBottom: 8 }}><h1 style={{ margin: 0 }}>New booking</h1><div className="spacer" /><button className="primary" form="booking-form" disabled={saving}>{saving ? 'Saving…' : 'Save booking'}</button></div>
+      <div className="row" style={{ marginBottom: 8 }}><h1 style={{ margin: 0 }}>New booking</h1><div className="spacer" /><Button type="submit" variant="primary" form="booking-form" disabled={saving}>{saving ? 'Saving…' : 'Save booking'}</Button></div>
       <form id="booking-form" className="booking" onSubmit={submit}>
         <ErrorBox error={customers.error || services.error} />
         <div className="bk-grid">
-        <div className="panel sec tone-blue a-d">
+        <Card className="sec tone-blue a-d">
           <h2>Booking details</h2>
           <div className="addr-grid">
-            <label>Customer *
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+            <Label>Customer *
+              <NativeSelect value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 <option value="">Select…</option>
                 {customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
-              </select>
-            </label>
-            <label>Service *
-              <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} required>
+              </NativeSelect>
+            </Label>
+            <Label>Service *
+              <NativeSelect value={serviceId} onChange={(e) => setServiceId(e.target.value)} required>
                 <option value="">Select…</option>
                 {services.data?.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}
-              </select>
-            </label>
-            <label>Hub
-              <select value={hubId} onChange={(e) => setHubId(e.target.value)}>
+              </NativeSelect>
+            </Label>
+            <Label>Hub
+              <NativeSelect value={hubId} onChange={(e) => setHubId(e.target.value)}>
                 <option value="">–</option>
                 {hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code} · {h.name}</option>)}
-              </select>
-            </label>
+              </NativeSelect>
+            </Label>
             {!!products.data?.length && (
-              <label>Product
-                <select value={productCode} onChange={(e) => {
+              <Label>Product
+                <NativeSelect value={productCode} onChange={(e) => {
                   const code = e.target.value;
                   setProductCode(code);
                   const fmt = productRows.data?.items.find((p) => p.code === code)?.data?.format;
@@ -244,126 +244,126 @@ export default function NewBooking() {
                 }}>
                   <option value="">–</option>
                   {products.data.map((p) => <option key={p.id} value={p.code}>{p.code} · {p.name}</option>)}
-                </select>
-              </label>
+                </NativeSelect>
+              </Label>
             )}
             {!!dispatchTypes.data?.length && (
-              <label>Dispatch type<select value={dispatchType} onChange={(e) => setDispatchType(e.target.value)}><option value="">–</option>{dispatchTypes.data.map((p) => <option key={p.id} value={p.code}>{p.name}</option>)}</select></label>
+              <Label>Dispatch type<NativeSelect value={dispatchType} onChange={(e) => setDispatchType(e.target.value)}><option value="">–</option>{dispatchTypes.data.map((p) => <option key={p.id} value={p.code}>{p.name}</option>)}</NativeSelect></Label>
             )}
             {!!insurers.data?.length && (
-              <label>Insurance by<select value={insuranceBy} onChange={(e) => setInsuranceBy(e.target.value)}><option value="">–</option>{insurers.data.map((p) => <option key={p.id} value={p.code}>{p.name}</option>)}</select></label>
+              <Label>Insurance by<NativeSelect value={insuranceBy} onChange={(e) => setInsuranceBy(e.target.value)}><option value="">–</option>{insurers.data.map((p) => <option key={p.id} value={p.code}>{p.name}</option>)}</NativeSelect></Label>
             )}
-            <label>Type<select disabled={!!productCode} value={docType} onChange={(e) => setDocType(e.target.value as 'DOX' | 'NDOX')}><option value="NDOX">Non-document</option><option value="DOX">Document</option></select></label>
-            <label>AWB no.<input placeholder="auto" value={awbNo} onChange={(e) => setAwbNo(e.target.value.toUpperCase())} /></label>
-            <label>Reference no.<input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} /></label>
-            <label title="Accepted spot rate: the AWB is billed at that quote">Spot rate no.<input value={spotRequestNo} onChange={(e) => setSpotRequestNo(e.target.value.toUpperCase())} placeholder="SR000001" /></label>
-            <label>Booking date<input type="date" value={hdr.bookingDate ?? ''} max={istToday} onChange={(e) => setHdr({ ...hdr, bookingDate: e.target.value })} /></label>
-            {!!companies.data?.length && <label>Company<select value={hdr.companyId ?? ''} onChange={(e) => setHdr({ ...hdr, companyId: e.target.value })}><option value="">Default</option>{companies.data.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>}
-            <label>Salesman<select value={hdr.salesmanId ?? ''} onChange={(e) => setHdr({ ...hdr, salesmanId: e.target.value })}><option value="">–</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
-            {!!pickups.data?.length && <label>Pickup request<select value={hdr.pickupRequestId ?? ''} onChange={(e) => setHdr({ ...hdr, pickupRequestId: e.target.value })}><option value="">–</option>{pickups.data.filter((p) => p.status !== 'CANCELLED').map((p) => <option key={p.id} value={p.id}>{p.pickupNo} · {fmt.date(p.pickupDate)} · {p.status}</option>)}</select></label>}
-            <label>Payment<select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}><option>CREDIT</option><option>CASH</option><option>TOPAY</option><option>WALLET</option></select></label>
+            <Label>Type<NativeSelect disabled={!!productCode} value={docType} onChange={(e) => setDocType(e.target.value as 'DOX' | 'NDOX')}><option value="NDOX">Non-document</option><option value="DOX">Document</option></NativeSelect></Label>
+            <Label>AWB no.<Input placeholder="auto" value={awbNo} onChange={(e) => setAwbNo(e.target.value.toUpperCase())} /></Label>
+            <Label>Reference no.<Input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} /></Label>
+            <Label title="Accepted spot rate: the AWB is billed at that quote">Spot rate no.<Input value={spotRequestNo} onChange={(e) => setSpotRequestNo(e.target.value.toUpperCase())} placeholder="SR000001" /></Label>
+            <Label>Booking date<Input type="date" value={hdr.bookingDate ?? ''} max={istToday} onChange={(e) => setHdr({ ...hdr, bookingDate: e.target.value })} /></Label>
+            {!!companies.data?.length && <Label>Company<NativeSelect value={hdr.companyId ?? ''} onChange={(e) => setHdr({ ...hdr, companyId: e.target.value })}><option value="">Default</option>{companies.data.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>}
+            <Label>Salesman<NativeSelect value={hdr.salesmanId ?? ''} onChange={(e) => setHdr({ ...hdr, salesmanId: e.target.value })}><option value="">–</option>{staff.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Label>
+            {!!pickups.data?.length && <Label>Pickup request<NativeSelect value={hdr.pickupRequestId ?? ''} onChange={(e) => setHdr({ ...hdr, pickupRequestId: e.target.value })}><option value="">–</option>{pickups.data.filter((p) => p.status !== 'CANCELLED').map((p) => <option key={p.id} value={p.id}>{p.pickupNo} · {fmt.date(p.pickupDate)} · {p.status}</option>)}</NativeSelect></Label>}
+            <Label>Payment<NativeSelect value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}><option>CREDIT</option><option>CASH</option><option>TOPAY</option><option>WALLET</option></NativeSelect></Label>
           </div>
-        </div>
+        </Card>
           <AddressFields title="Shipper" value={shipper} onChange={setShipper} tone="tone-teal" customerId={customerId || undefined} kind="SHIPPER" saveAs={saveShipperAs} onSaveAs={setSaveShipperAs} hideMore={!sectionShown(catalog.data, 'Shipper / consignee more details', false)} />
           <AddressFields title="Consignee" value={consignee} onChange={setConsignee} tone="tone-violet" customerId={customerId || undefined} kind="CONSIGNEE" saveAs={saveConsigneeAs} onSaveAs={setSaveConsigneeAs} hideMore={!sectionShown(catalog.data, 'Shipper / consignee more details', false)} />
-        <div className="panel sec tone-orange a-w">
+        <Card className="sec tone-orange a-w">
           <h2>Weight & boxes</h2>
           <div className="dim-summary">
-            <label>Rows<input type="number" min="1" max="200" step="1" value={pcsText} onChange={(e) => setPcs(e.target.value)} onBlur={() => setPcsText(String(boxes.length))} /></label>
+            <Label>Rows<Input type="number" min="1" max="200" step="1" value={pcsText} onChange={(e) => setPcs(e.target.value)} onBlur={() => setPcsText(String(boxes.length))} /></Label>
             <div><span>PCS</span><b>{piecesTotal}</b></div>
-            <label>Unit<select value={unit} onChange={(e) => setUnit(e.target.value as 'KG' | 'GRAM')}><option value="KG">KG</option><option value="GRAM">GRAM</option></select></label>
+            <Label>Unit<NativeSelect value={unit} onChange={(e) => setUnit(e.target.value as 'KG' | 'GRAM')}><option value="KG">KG</option><option value="GRAM">GRAM</option></NativeSelect></Label>
             <div><span>Actual wt</span><b>{r2(tot.wt)} kg</b></div>
             <div><span>Volumetric wt</span><b>{r2(tot.vol)} kg</b></div>
             <div className="chg"><span>Chargeable wt</span><b>{r2(tot.chg)} kg</b></div>
-            {boxes.length > 1 && <button type="button" onClick={copyFirst}>Copy box 1 to all</button>}
+            {boxes.length > 1 && <Button type="button" onClick={copyFirst}>Copy box 1 to all</Button>}
           </div>
-          <table className="dims">
-            <thead><tr><th>Row</th><th title="Same-size boxes in this row">Boxes</th><th>Wt per box ({unit === 'GRAM' ? 'g' : 'kg'})</th><th>L (cm)</th><th>B (cm)</th><th>H (cm)</th><th className="r">Vol wt</th><th className="r">Chg wt</th></tr></thead>
-            <tbody>
+          <Table className="dims">
+            <TableHeader><TableRow><TableHead>Row</TableHead><TableHead title="Same-size boxes in this row">Boxes</TableHead><TableHead>Wt per box ({unit === 'GRAM' ? 'g' : 'kg'})</TableHead><TableHead>L (cm)</TableHead><TableHead>B (cm)</TableHead><TableHead>H (cm)</TableHead><TableHead className="r">Vol wt</TableHead><TableHead className="r">Chg wt</TableHead></TableRow></TableHeader>
+            <TableBody>
               {boxes.map((b, i) => (
-                <tr key={i}>
-                  <td className="muted">{i + 1}</td>
-                  <td><input type="number" min="1" step="1" value={b.count ?? '1'} onChange={(e) => setBox(i, 'count', e.target.value)} /></td>
+                <TableRow key={i}>
+                  <TableCell className="muted">{i + 1}</TableCell>
+                  <TableCell><Input type="number" min="1" step="1" value={b.count ?? '1'} onChange={(e) => setBox(i, 'count', e.target.value)} /></TableCell>
                   {(['weight', 'length', 'breadth', 'height'] as const).map((k) => (
-                    <td key={k}><input type="number" step="0.01" min="0" value={b[k]} onChange={(e) => setBox(i, k, e.target.value)} /></td>
+                    <TableCell key={k}><Input type="number" step="0.01" min="0" value={b[k]} onChange={(e) => setBox(i, k, e.target.value)} /></TableCell>
                   ))}
-                  <td className={`r ro ${volKg(b, divisor) > rowWt(b) ? 'neg' : ''}`}>{volKg(b, divisor) ? r2(volKg(b, divisor)) : '–'}</td>
-                  <td className="r ro">{volKg(b, divisor) || rowWt(b) ? r2(Math.max(volKg(b, divisor), rowWt(b))) : '–'}</td>
-                </tr>
+                  <TableCell className={`r ro ${volKg(b, divisor) > rowWt(b) ? 'neg' : ''}`}>{volKg(b, divisor) ? r2(volKg(b, divisor)) : '–'}</TableCell>
+                  <TableCell className="r ro">{volKg(b, divisor) || rowWt(b) ? r2(Math.max(volKg(b, divisor), rowWt(b))) : '–'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <p className="muted" style={{ fontSize: 11.5, margin: '6px 0 0' }}>Vol = L × B × H ÷ {divisor} × boxes; chargeable = highest of actual, vol, consigner and ADD weight. The server applies the customer's weight rules and rounding.</p>
           <div className="wt-extra">
-            <label>Consigner wt (kg)<input type="number" min="0" step="0.01" value={consignerWeight} onChange={(e) => setConsignerWeight(e.target.value)} /></label>
-            <label>ADD wt (kg)<input type="number" min="0" step="0.01" value={addWeight} onChange={(e) => setAddWeight(e.target.value)} /></label>
-            {can('awb.weight:manual') && <label className="inline-check"><input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} /> Edit weights by hand</label>}
+            <Label>Consigner wt (kg)<Input type="number" min="0" step="0.01" value={consignerWeight} onChange={(e) => setConsignerWeight(e.target.value)} /></Label>
+            <Label>ADD wt (kg)<Input type="number" min="0" step="0.01" value={addWeight} onChange={(e) => setAddWeight(e.target.value)} /></Label>
+            {can('awb.weight:manual') && <Label className="inline-check"><Input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} /> Edit weights by hand</Label>}
             {manual && (['actualWeight', 'volumetricWeight', 'chargeableWeight'] as const).map((k) => (
-              <label key={k}>{k === 'actualWeight' ? 'Actual' : k === 'volumetricWeight' ? 'Volumetric' : 'Chargeable'} (kg)<input type="number" min="0" step="0.001" value={ovr[k]} onChange={(e) => setOvr({ ...ovr, [k]: e.target.value })} /></label>
+              <Label key={k}>{k === 'actualWeight' ? 'Actual' : k === 'volumetricWeight' ? 'Volumetric' : 'Chargeable'} (kg)<Input type="number" min="0" step="0.001" value={ovr[k]} onChange={(e) => setOvr({ ...ovr, [k]: e.target.value })} /></Label>
             ))}
           </div>
-        </div>
-        <div className="panel sec tone-green a-i">
+        </Card>
+        <Card className="sec tone-green a-i">
           <h2>Contents</h2>
-          <table className="items-grid">
+          <Table className="items-grid">
             <colgroup><col style={{ width: '6%' }} /><col style={{ width: '30%' }} /><col style={{ width: '10%' }} /><col style={{ width: '10%' }} /><col style={{ width: '6%' }} /><col style={{ width: '7%' }} /><col style={{ width: '8%' }} /><col style={{ width: '10%' }} /><col style={{ width: '8%' }} /><col style={{ width: '5%' }} /></colgroup>
-            <thead><tr><th title="Box no.">Box</th><th>Description</th><th>HS code</th><th>Commodity code</th><th title="Country of origin">COO</th><th>Qty</th><th title="Unit weight (kg)">Unit wt</th><th>Unit value</th><th>GST %</th><th></th></tr></thead>
-            <tbody>
+            <TableHeader><TableRow><TableHead title="Box no.">Box</TableHead><TableHead>Description</TableHead><TableHead>HS code</TableHead><TableHead>Commodity code</TableHead><TableHead title="Country of origin">COO</TableHead><TableHead>Qty</TableHead><TableHead title="Unit weight (kg)">Unit wt</TableHead><TableHead>Unit value</TableHead><TableHead>GST %</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {items.map((it, i) => (
-                <tr key={i}>
-                  <td><input type="number" min="1" value={it.boxNo ?? ''} onChange={(e) => setItem(i, 'boxNo', e.target.value)} style={{ width: 46 }} /></td>
-                  <td><input value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} style={{ width: '100%' }} /></td>
-                  <td><input value={it.hsCode} onChange={(e) => setItem(i, 'hsCode', e.target.value)} style={{ width: 90 }} /></td>
-                  <td><input value={it.commodityCode ?? ''} onChange={(e) => setItem(i, 'commodityCode', e.target.value)} style={{ width: 80 }} /></td>
-                  <td><input value={it.countryOfOrigin ?? ''} maxLength={2} placeholder="IN" onChange={(e) => setItem(i, 'countryOfOrigin', e.target.value.toUpperCase())} style={{ width: 44 }} /></td>
-                  <td><input type="number" min="1" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} style={{ width: 70 }} /></td>
-                  <td><input type="number" min="0" step="0.001" value={it.weight ?? ''} onChange={(e) => setItem(i, 'weight', e.target.value)} style={{ width: 70 }} /></td>
-                  <td><input type="number" min="0" step="0.01" value={it.unitValue} onChange={(e) => setItem(i, 'unitValue', e.target.value)} style={{ width: 100 }} /></td>
-                  <td><input type="number" min="0" max="28" step="0.01" value={it.gstRate ?? ''} onChange={(e) => setItem(i, 'gstRate', e.target.value)} style={{ width: 56 }} /></td>
-                  <td>{items.length > 1 && <button type="button" className="link" title="Remove item" aria-label="Remove item" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</button>}</td>
-                </tr>
+                <TableRow key={i}>
+                  <TableCell><Input type="number" min="1" value={it.boxNo ?? ''} onChange={(e) => setItem(i, 'boxNo', e.target.value)} style={{ width: 46 }} /></TableCell>
+                  <TableCell><Input value={it.description} onChange={(e) => setItem(i, 'description', e.target.value)} style={{ width: '100%' }} /></TableCell>
+                  <TableCell><Input value={it.hsCode} onChange={(e) => setItem(i, 'hsCode', e.target.value)} style={{ width: 90 }} /></TableCell>
+                  <TableCell><Input value={it.commodityCode ?? ''} onChange={(e) => setItem(i, 'commodityCode', e.target.value)} style={{ width: 80 }} /></TableCell>
+                  <TableCell><Input value={it.countryOfOrigin ?? ''} maxLength={2} placeholder="IN" onChange={(e) => setItem(i, 'countryOfOrigin', e.target.value.toUpperCase())} style={{ width: 44 }} /></TableCell>
+                  <TableCell><Input type="number" min="1" value={it.quantity} onChange={(e) => setItem(i, 'quantity', e.target.value)} style={{ width: 70 }} /></TableCell>
+                  <TableCell><Input type="number" min="0" step="0.001" value={it.weight ?? ''} onChange={(e) => setItem(i, 'weight', e.target.value)} style={{ width: 70 }} /></TableCell>
+                  <TableCell><Input type="number" min="0" step="0.01" value={it.unitValue} onChange={(e) => setItem(i, 'unitValue', e.target.value)} style={{ width: 100 }} /></TableCell>
+                  <TableCell><Input type="number" min="0" max="28" step="0.01" value={it.gstRate ?? ''} onChange={(e) => setItem(i, 'gstRate', e.target.value)} style={{ width: 56 }} /></TableCell>
+                  <TableCell>{items.length > 1 && <Button type="button" variant="link" title="Remove item" aria-label="Remove item" onClick={() => setItems(items.filter((_, j) => j !== i))}>✕</Button>}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div className="row" style={{ marginTop: 8 }}>
-            <button type="button" onClick={() => setItems([...items, { description: '', hsCode: '', quantity: '1', unitValue: '' }])}>+ Add item</button>
-            <label>Declared value<input type="number" min="0" step="0.01" value={declaredValue} onChange={(e) => setDeclaredValue(e.target.value)} style={{ width: 140 }} /></label>
-            <label>Currency<input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} style={{ width: 80 }} /></label>
+            <Button type="button" onClick={() => setItems([...items, { description: '', hsCode: '', quantity: '1', unitValue: '' }])}>+ Add item</Button>
+            <Label>Declared value<Input type="number" min="0" step="0.01" value={declaredValue} onChange={(e) => setDeclaredValue(e.target.value)} style={{ width: 140 }} /></Label>
+            <Label>Currency<Input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} style={{ width: 80 }} /></Label>
           </div>
+        </Card>
         </div>
-        </div>
-        <div className="panel sec tone-teal">
-          <div className="row"><h2 style={{ margin: 0 }}>Inventory / material</h2><div className="spacer" /><button type="button" onClick={() => setMats([...mats, emptyMat()])}>+ Add material</button></div>
+        <Card className="sec tone-teal">
+          <div className="row"><h2 style={{ margin: 0 }}>Inventory / material</h2><div className="spacer" /><Button type="button" onClick={() => setMats([...mats, emptyMat()])}>+ Add material</Button></div>
           {mats.length > 0 && (
-            <table className="dims" style={{ marginTop: 6 }}>
-              <thead><tr><th>Inventory no.</th><th>Name</th><th className="r">Avail. qty</th><th>HS code</th><th>Qty</th><th>Unit rate</th><th>GST type</th><th>Tax %</th><th className="r">IGST</th><th className="r">CGST</th><th className="r">SGST</th><th className="r">Amount</th><th></th></tr></thead>
-              <tbody>
+            <Table className="dims" style={{ marginTop: 6 }}>
+              <TableHeader><TableRow><TableHead>Inventory no.</TableHead><TableHead>Name</TableHead><TableHead className="r">Avail. qty</TableHead><TableHead>HS code</TableHead><TableHead>Qty</TableHead><TableHead>Unit rate</TableHead><TableHead>GST type</TableHead><TableHead>Tax %</TableHead><TableHead className="r">IGST</TableHead><TableHead className="r">CGST</TableHead><TableHead className="r">SGST</TableHead><TableHead className="r">Amount</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableBody>
                 {mats.map((m, i) => {
                   const inv = invRows.find((r) => r.id === m.inventoryId);
                   const c = matCalc(m);
                   return (
-                    <tr key={i}>
-                      <td><select value={m.inventoryId} onChange={(e) => {
+                    <TableRow key={i}>
+                      <TableCell><NativeSelect value={m.inventoryId} onChange={(e) => {
                         const r = invRows.find((y) => y.id === e.target.value);
                         setMat(i, r ? { inventoryId: r.id, name: r.name, hsCode: r.data?.hsCode ?? '', unitRate: String(r.data?.unitRate ?? ''), gstType: r.data?.gstType || 'NONE', taxPercent: String(r.data?.taxPercent ?? 0) } : { inventoryId: '' });
-                      }}><option value="">Free text</option>{invRows.map((r) => <option key={r.id} value={r.id}>{r.code}</option>)}</select></td>
-                      <td><input value={m.name} onChange={(e) => setMat(i, { name: e.target.value })} style={{ width: 170 }} /></td>
-                      <td className="r ro">{inv ? Number(inv.data?.availableQty ?? 0) : '–'}</td>
-                      <td><input value={m.hsCode} onChange={(e) => setMat(i, { hsCode: e.target.value })} style={{ width: 90 }} /></td>
-                      <td><input type="number" min="0" step="any" value={m.quantity} onChange={(e) => setMat(i, { quantity: e.target.value })} style={{ width: 64 }} /></td>
-                      <td><input type="number" min="0" step="0.01" value={m.unitRate} onChange={(e) => setMat(i, { unitRate: e.target.value })} style={{ width: 84 }} /></td>
-                      <td><select value={m.gstType} onChange={(e) => setMat(i, { gstType: e.target.value })}><option value="NONE">None</option><option value="IGST">IGST</option><option value="CGST_SGST">CGST + SGST</option></select></td>
-                      <td><input type="number" min="0" max="28" step="0.01" value={m.taxPercent} onChange={(e) => setMat(i, { taxPercent: e.target.value })} style={{ width: 56 }} /></td>
-                      <td className="r ro">{fmt.money(c.igst)}</td><td className="r ro">{fmt.money(c.cgst)}</td><td className="r ro">{fmt.money(c.sgst)}</td><td className="r ro"><b>{fmt.money(c.amount)}</b></td>
-                      <td><button type="button" className="link" onClick={() => setMats(mats.filter((_, j) => j !== i))}>Remove</button></td>
-                    </tr>
+                      }}><option value="">Free text</option>{invRows.map((r) => <option key={r.id} value={r.id}>{r.code}</option>)}</NativeSelect></TableCell>
+                      <TableCell><Input value={m.name} onChange={(e) => setMat(i, { name: e.target.value })} style={{ width: 170 }} /></TableCell>
+                      <TableCell className="r ro">{inv ? Number(inv.data?.availableQty ?? 0) : '–'}</TableCell>
+                      <TableCell><Input value={m.hsCode} onChange={(e) => setMat(i, { hsCode: e.target.value })} style={{ width: 90 }} /></TableCell>
+                      <TableCell><Input type="number" min="0" step="any" value={m.quantity} onChange={(e) => setMat(i, { quantity: e.target.value })} style={{ width: 64 }} /></TableCell>
+                      <TableCell><Input type="number" min="0" step="0.01" value={m.unitRate} onChange={(e) => setMat(i, { unitRate: e.target.value })} style={{ width: 84 }} /></TableCell>
+                      <TableCell><NativeSelect value={m.gstType} onChange={(e) => setMat(i, { gstType: e.target.value })}><option value="NONE">None</option><option value="IGST">IGST</option><option value="CGST_SGST">CGST + SGST</option></NativeSelect></TableCell>
+                      <TableCell><Input type="number" min="0" max="28" step="0.01" value={m.taxPercent} onChange={(e) => setMat(i, { taxPercent: e.target.value })} style={{ width: 56 }} /></TableCell>
+                      <TableCell className="r ro">{fmt.money(c.igst)}</TableCell><TableCell className="r ro">{fmt.money(c.cgst)}</TableCell><TableCell className="r ro">{fmt.money(c.sgst)}</TableCell><TableCell className="r ro"><b>{fmt.money(c.amount)}</b></TableCell>
+                      <TableCell><Button type="button" variant="link" onClick={() => setMats(mats.filter((_, j) => j !== i))}>Remove</Button></TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
           {!mats.length && <p className="muted" style={{ fontSize: 11.5, margin: '4px 0 0' }}>Pick items from the customer's inventory (Masters &gt; Inventory); booking takes the quantity out of stock.</p>}
-        </div>
+        </Card>
         {info.data && (
           <div className="cust-info">
             <span><b>{info.data.code}</b> {info.data.name}</span>
@@ -379,7 +379,7 @@ export default function NewBooking() {
           </div>
         )}
         <div className="bk-more">
-          {sectionShown(catalog.data, 'Other details', otherFilled) && <div className="panel sec tone-blue">
+          {sectionShown(catalog.data, 'Other details', otherFilled) && <Card className="sec tone-blue">
             <h2>Other details</h2>
             <div className="addr-grid dense-grid">
               {h('poNumber', 'PO no.')}
@@ -407,88 +407,88 @@ export default function NewBooking() {
               {x('projectName', 'Project name')}
               {x('estimateNo', 'Estimate no.')}
               {x('brand', 'Brand')}
-              <label className="inline-check"><input type="checkbox" checked={hdr['x.signatureRequired'] === 'on'} onChange={(e) => setHdr({ ...hdr, 'x.signatureRequired': e.target.checked ? 'on' : '' })} /> Signature required</label>
-              <label className="inline-check"><input type="checkbox" checked={hdr['x.isDraft'] === 'on'} onChange={(e) => setHdr({ ...hdr, 'x.isDraft': e.target.checked ? 'on' : '' })} /> Draft entry</label>
+              <Label className="inline-check"><Input type="checkbox" checked={hdr['x.signatureRequired'] === 'on'} onChange={(e) => setHdr({ ...hdr, 'x.signatureRequired': e.target.checked ? 'on' : '' })} /> Signature required</Label>
+              <Label className="inline-check"><Input type="checkbox" checked={hdr['x.isDraft'] === 'on'} onChange={(e) => setHdr({ ...hdr, 'x.isDraft': e.target.checked ? 'on' : '' })} /> Draft entry</Label>
               <div className="span2">{h('alertEmails', 'Alert emails (comma separated)')}</div>
               <div className="span2">{h('remarks', 'Remarks')}</div>
             </div>
-          </div>}
+          </Card>}
           <BookingExtras value={ext} onChange={setExt} exporting={shipper.country === 'IN' && consignee.country.length === 2 && consignee.country !== 'IN'} serviceText={serviceText} catalog={catalog} />
           {shipper.country === 'IN' && consignee.country.length === 2 && consignee.country !== 'IN' && (
-            <div className="panel sec tone-green">
+            <Card className="sec tone-green">
               <h2>Export & customs</h2>
               <div className="addr-grid">
-                <label>Export type<select value={exp.exportType ?? ''} onChange={(e) => setExp({ ...exp, exportType: e.target.value })}><option value="">–</option>{['COMMERCIAL', 'SAMPLE', 'GIFT', 'PERSONAL', 'ECOMMERCE', 'DOCUMENT'].map((x) => <option key={x}>{x}</option>)}</select></label>
-                <label>CSB form<select value={exp.csbForm ?? ''} onChange={(e) => setExp({ ...exp, csbForm: e.target.value })}><option value="">Auto</option><option value="CSB_III">CSB III</option><option value="CSB_IV">CSB IV</option><option value="CSB_V">CSB V</option></select></label>
-                <label>Incoterm<select value={exp.incoterm ?? ''} onChange={(e) => setExp({ ...exp, incoterm: e.target.value })}><option value="">–</option>{['DAP', 'DDP', 'DDU', 'EXW', 'FCA', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP'].map((x) => <option key={x}>{x}</option>)}</select></label>
-                <label>Export reason<input value={exp.exportReason ?? ''} onChange={(e) => setExp({ ...exp, exportReason: e.target.value })} /></label>
-                <label>Commercial invoice no.<input value={exp.commercialInvoiceNo ?? ''} onChange={(e) => setExp({ ...exp, commercialInvoiceNo: e.target.value })} /></label>
-                <label>Invoice date<input type="date" value={exp.commercialInvoiceDate ?? ''} onChange={(e) => setExp({ ...exp, commercialInvoiceDate: e.target.value })} /></label>
-                <label className="inline-check"><input type="checkbox" checked={igstPaid} onChange={(e) => setIgstPaid(e.target.checked)} /> IGST paid (export under payment of IGST)</label>
+                <Label>Export type<NativeSelect value={exp.exportType ?? ''} onChange={(e) => setExp({ ...exp, exportType: e.target.value })}><option value="">–</option>{['COMMERCIAL', 'SAMPLE', 'GIFT', 'PERSONAL', 'ECOMMERCE', 'DOCUMENT'].map((x) => <option key={x}>{x}</option>)}</NativeSelect></Label>
+                <Label>CSB form<NativeSelect value={exp.csbForm ?? ''} onChange={(e) => setExp({ ...exp, csbForm: e.target.value })}><option value="">Auto</option><option value="CSB_III">CSB III</option><option value="CSB_IV">CSB IV</option><option value="CSB_V">CSB V</option></NativeSelect></Label>
+                <Label>Incoterm<NativeSelect value={exp.incoterm ?? ''} onChange={(e) => setExp({ ...exp, incoterm: e.target.value })}><option value="">–</option>{['DAP', 'DDP', 'DDU', 'EXW', 'FCA', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP'].map((x) => <option key={x}>{x}</option>)}</NativeSelect></Label>
+                <Label>Export reason<Input value={exp.exportReason ?? ''} onChange={(e) => setExp({ ...exp, exportReason: e.target.value })} /></Label>
+                <Label>Commercial invoice no.<Input value={exp.commercialInvoiceNo ?? ''} onChange={(e) => setExp({ ...exp, commercialInvoiceNo: e.target.value })} /></Label>
+                <Label>Invoice date<Input type="date" value={exp.commercialInvoiceDate ?? ''} onChange={(e) => setExp({ ...exp, commercialInvoiceDate: e.target.value })} /></Label>
+                <Label className="inline-check"><Input type="checkbox" checked={igstPaid} onChange={(e) => setIgstPaid(e.target.checked)} /> IGST paid (export under payment of IGST)</Label>
               </div>
               <p className="muted" style={{ fontSize: 11.5, margin: '4px 0 0' }}>CSB V (e-commerce) needs 1 piece, LUT, bank account and AD code on the customer; these are checked on save.</p>
-            </div>
+            </Card>
           )}
         </div>
-        <div className="panel sec tone-pink">
+        <Card className="sec tone-pink">
           <div className="row">
             <h2 style={{ margin: 0 }}>Rates</h2>
-            <button type="button" onClick={getQuotes} disabled={quote.busy}>{quote.busy ? 'Calculating…' : 'Compare service rates'}</button>
+            <Button type="button" onClick={getQuotes} disabled={quote.busy}>{quote.busy ? 'Calculating…' : 'Compare service rates'}</Button>
           </div>
           <ErrorBox error={quote.error} />
           {quotes && (
-            <table style={{ marginTop: 10 }}>
-              <thead><tr><th>Service</th><th className="r">Chg Wt</th><th className="r">Freight</th><th className="r">FSC</th><th className="r">Other</th><th className="r">Total (excl. GST)</th>{can('awb.vendor:view') && <th className="r">Purchase</th>}<th></th></tr></thead>
-              <tbody>
+            <Table style={{ marginTop: 10 }}>
+              <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="r">Chg Wt</TableHead><TableHead className="r">Freight</TableHead><TableHead className="r">FSC</TableHead><TableHead className="r">Other</TableHead><TableHead className="r">Total (excl. GST)</TableHead>{can('awb.vendor:view') && <TableHead className="r">Purchase</TableHead>}<TableHead></TableHead></TableRow></TableHeader>
+              <TableBody>
                 {quotes.map((q) => (
-                  <tr key={q.serviceId}>
-                    <td>{q.serviceCode} <span className="muted">{q.serviceName}</span></td>
-                    <td className="r">{Number(q.weights.chargeableWeight)}</td>
+                  <TableRow key={q.serviceId}>
+                    <TableCell>{q.serviceCode} <span className="muted">{q.serviceName}</span></TableCell>
+                    <TableCell className="r">{Number(q.weights.chargeableWeight)}</TableCell>
                     {q.sale ? (
                       <>
-                        <td className="r">{fmt.money(q.sale.freight)}</td>
-                        <td className="r">{fmt.money(q.sale.fuelSurcharge)}</td>
-                        <td className="r">{fmt.money(q.sale.otherCharges)}</td>
-                        <td className="r"><b>{fmt.money(q.sale.taxableAmount)}</b></td>
+                        <TableCell className="r">{fmt.money(q.sale.freight)}</TableCell>
+                        <TableCell className="r">{fmt.money(q.sale.fuelSurcharge)}</TableCell>
+                        <TableCell className="r">{fmt.money(q.sale.otherCharges)}</TableCell>
+                        <TableCell className="r"><b>{fmt.money(q.sale.taxableAmount)}</b></TableCell>
                       </>
                     ) : (
-                      <td colSpan={4} className="muted">{q.error}</td>
+                      <TableCell colSpan={4} className="muted">{q.error}</TableCell>
                     )}
-                    {can('awb.vendor:view') && <td className="r">{q.purchase ? fmt.money(q.purchase.taxableAmount) : '–'}</td>}
-                    <td>{q.sale && <button type="button" className="link" onClick={() => setServiceId(q.serviceId)}>{serviceId === q.serviceId ? 'Selected' : 'Use'}</button>}</td>
-                  </tr>
+                    {can('awb.vendor:view') && <TableCell className="r">{q.purchase ? fmt.money(q.purchase.taxableAmount) : '–'}</TableCell>}
+                    <TableCell>{q.sale && <Button type="button" variant="link" onClick={() => setServiceId(q.serviceId)}>{serviceId === q.serviceId ? 'Selected' : 'Use'}</Button>}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
-        </div>
+        </Card>
         {can('awb.sales:edit') && selectedSale && (
-          <div className="panel">
+          <Card>
             <h2>Sales billing · {quotes?.find((q) => q.serviceId === serviceId)?.serviceCode}</h2>
             <BookingSalesBilling sale={{ ...selectedSale, chargeableWeight: quotes?.find((q) => q.serviceId === serviceId)?.weights.chargeableWeight }} value={sales} onChange={setSales} />
-          </div>
+          </Card>
         )}
         <ErrorBox error={save.error} />
         {confirm && (
           <div className="confirm-bar" role="alert">
             <span>{confirm.message}</span>
             <div className="spacer" />
-            <button type="button" onClick={() => setConfirm(null)}>No, let me check</button>
-            <button type="button" className="primary" disabled={saving} onClick={() => {
+            <Button type="button" onClick={() => setConfirm(null)}>No, let me check</Button>
+            <Button type="button" variant="primary" disabled={saving} onClick={() => {
               if (confirm.code === 'CONFIRM_VALUE') { setOkValue(true); void submit(undefined, { confirmValue: true }); }
               else { setOkLimit(true); void submit(undefined, { confirmOverLimit: true }); }
-            }}>Yes, save</button>
+            }}>Yes, save</Button>
           </div>
         )}
         <div className="row save-bar" style={{ marginBottom: 40 }}>
           {can('awb:carrier_book') && (
-            <label style={{ flexDirection: 'row', alignItems: 'center', gap: 6, color: 'var(--text)' }}>
-              <input type="checkbox" checked={bookWithCarrier} onChange={(e) => setBookWithCarrier(e.target.checked)} /> Also book with carrier API now
-            </label>
+            <Label style={{ flexDirection: 'row', alignItems: 'center', gap: 6, color: 'var(--text)' }}>
+              <Input type="checkbox" checked={bookWithCarrier} onChange={(e) => setBookWithCarrier(e.target.checked)} /> Also book with carrier API now
+            </Label>
           )}
           <div className="spacer" />
-          <button type="submit" disabled={saving} onClick={() => setPrintLabel(true)}>Save and print label</button>
-          <button className="primary" disabled={saving} onClick={() => setPrintLabel(false)}>{saving ? 'Saving…' : 'Save booking'}</button>
+          <Button type="submit" disabled={saving} onClick={() => setPrintLabel(true)}>Save and print label</Button>
+          <Button type="submit" variant="primary" disabled={saving} onClick={() => setPrintLabel(false)}>{saving ? 'Saving…' : 'Save booking'}</Button>
         </div>
       </form>
     </Shell>

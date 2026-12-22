@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useEffect, useMemo, useState } from 'react';
 import HistoryButton from '@/components/History';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can, openFile } from '@/lib/api';
 
 type Field = { key: string; label: string; kind: string; required?: boolean; options?: string[]; ref?: string; list?: boolean; hint?: string };
@@ -39,12 +39,12 @@ function Masters() {
     <Shell title="Masters">
       <div className="masters">
         <aside className="panel masters-nav">
-          <input placeholder="Find a master" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <Input placeholder="Find a master" value={filter} onChange={(e) => setFilter(e.target.value)} />
           {Object.entries(groups).map(([g, list]) => (
             <div key={g}>
               <div className="masters-group">{g}</div>
               {list.map((t) => (
-                <button key={t.type} className={`link${t.type === current ? ' on' : ''}`} onClick={() => router.replace(`/masters?type=${t.type}`)}>{t.label}</button>
+                <Button key={t.type} variant="link" className={t.type === current ? 'on' : ''} onClick={() => router.replace(`/masters?type=${t.type}`)}>{t.label}</Button>
               ))}
             </div>
           ))}
@@ -102,62 +102,62 @@ function MasterScreen({ def }: { def: MType }) {
         <h1 style={{ margin: 0 }}>{def.label}</h1>
         {def.hint && <span className="muted">{def.hint}</span>}
         <div className="spacer" />
-        {can('masters:export') && <button onClick={() => openFile(`/masters/${def.type}/export.csv`, `master-${def.type}.csv`)}>Export</button>}
+        {can('masters:export') && <Button onClick={() => openFile(`/masters/${def.type}/export.csv`, `master-${def.type}.csv`)}>Export</Button>}
         {can('masters:import') && (
-          <label className="button">Import<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} /></label>
+          <Label className="button">Import<Input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} /></Label>
         )}
-        {can('masters:create') && <button className="primary" onClick={() => setEditing('new')}>New {def.label.toLowerCase()}</button>}
+        {can('masters:create') && <Button variant="primary" onClick={() => setEditing('new')}>New {def.label.toLowerCase()}</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {importRes && (
-        <div className="panel">
+        <Card>
           Import: {importRes.created} added, {importRes.updated} updated{importRes.errors.length ? `, ${importRes.errors.length} rows with errors` : ''}.
           {importRes.errors.slice(0, 5).map((e: any) => <div key={e.row} className="neg">Row {e.row}: {e.error}</div>)}
           <p className="muted" style={{ marginBottom: 0 }}>CSV columns: {[...(codeMode === 'none' ? [] : ['code']), 'name', ...def.fields.map((f) => f.key), 'active'].join(', ')}. Rows with an existing code are updated.</p>
-        </div>
+        </Card>
       )}
       {editing && <RecordForm def={def} rec={editing === 'new' ? null : editing} onDone={async (saved) => { setEditing(null); if (saved) await list.reload(); }} />}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder={codeMode === 'none' ? 'Search name' : 'Search code or name'} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
-          <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="true">Active</option><option value="false">Inactive</option></select>
+          <Input placeholder={codeMode === 'none' ? 'Search name' : 'Search code or name'} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="true">Active</option><option value="false">Inactive</option></NativeSelect>
           <span className="muted">{list.data?.total ?? 0} records</span>
           <div className="spacer" />
           {pages > 1 && (
             <>
-              <button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
+              <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</Button>
               <span className="muted">{page} / {pages}</span>
-              <button disabled={page >= pages} onClick={() => setPage(page + 1)}>›</button>
+              <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>›</Button>
             </>
           )}
         </div>
-        <table>
-          <thead>
-            <tr>
-              {codeMode !== 'none' && <th>{def.codeLabel ?? 'Code'}</th>}
-              <th>{def.nameLabel ?? 'Name'}</th>
-              {listCols.map((f) => <th key={f.key}>{f.label}</th>)}
-              <th>Status</th><th />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {codeMode !== 'none' && <TableHead>{def.codeLabel ?? 'Code'}</TableHead>}
+              <TableHead>{def.nameLabel ?? 'Name'}</TableHead>
+              {listCols.map((f) => <TableHead key={f.key}>{f.label}</TableHead>)}
+              <TableHead>Status</TableHead><TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {(list.data?.items ?? []).map((r) => (
-              <tr key={r.id}>
-                {codeMode !== 'none' && <td><b>{r.code ?? ''}</b></td>}
-                <td>{r.name}</td>
-                {listCols.map((f) => <td key={f.key}>{show(r, f)}</td>)}
-                <td>{r.active ? <span className="badge DELIVERED">Active</span> : <span className="badge">Inactive</span>}</td>
-                <td className="nowrap">
-                  {can('masters:update') && <button className="link" onClick={() => setEditing(r)}>Edit</button>}
-                  {can('masters:delete') && <button className="link danger" onClick={() => remove(r)}>Delete</button>}
+              <TableRow key={r.id}>
+                {codeMode !== 'none' && <TableCell><b>{r.code ?? ''}</b></TableCell>}
+                <TableCell>{r.name}</TableCell>
+                {listCols.map((f) => <TableCell key={f.key}>{show(r, f)}</TableCell>)}
+                <TableCell>{r.active ? <Badge value="DELIVERED">Active</Badge> : <Badge value="">Inactive</Badge>}</TableCell>
+                <TableCell className="nowrap">
+                  {can('masters:update') && <Button variant="link" onClick={() => setEditing(r)}>Edit</Button>}
+                  {can('masters:delete') && <Button variant="link-danger" onClick={() => remove(r)}>Delete</Button>}
                   <HistoryButton entity={`master:${def.type}`} id={r.id} title={`${def.label ?? def.type} ${r.code ?? r.name}`} />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-            {list.data && !list.data.items.length && <tr><td colSpan={listCols.length + 4} className="muted">No records yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {list.data && !list.data.items.length && <TableRow><TableCell colSpan={listCols.length + 4} className="muted">No records yet.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }
@@ -190,22 +190,22 @@ function RecordForm({ def, rec, onDone }: { def: MType; rec: Rec | null; onDone:
       <ErrorBox error={act.error} />
       <div className="grid4">
         {codeMode !== 'none' && (
-          <label>{def.codeLabel ?? 'Code'}{codeMode === 'required' && ' *'}<input required={codeMode === 'required'} maxLength={60} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
+          <Label>{def.codeLabel ?? 'Code'}{codeMode === 'required' && ' *'}<Input required={codeMode === 'required'} maxLength={60} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Label>
         )}
-        <label>{def.nameLabel ?? 'Name'} *<input required maxLength={300} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <Label>{def.nameLabel ?? 'Name'} *<Input required maxLength={300} value={name} onChange={(e) => setName(e.target.value)} /></Label>
         {plain.map((f) => <FieldInput key={f.key} f={f} value={data[f.key]} onChange={(v) => set(f.key, v)} />)}
       </div>
       {areas.map((f) => (
-        <label key={f.key} style={{ marginTop: 8 }}>{f.label}{f.required && ' *'}<textarea rows={2} required={f.required} value={data[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} /></label>
+        <Label key={f.key} style={{ marginTop: 8 }}>{f.label}{f.required && ' *'}<Textarea rows={2} required={f.required} value={data[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} /></Label>
       ))}
       <div className="row" style={{ marginTop: 8 }}>
         {checks.map((f) => (
-          <label key={f.key} className="check"><input type="checkbox" checked={!!data[f.key]} onChange={(e) => set(f.key, e.target.checked)} />{f.label}</label>
+          <Label key={f.key} className="check"><Input type="checkbox" checked={!!data[f.key]} onChange={(e) => set(f.key, e.target.checked)} />{f.label}</Label>
         ))}
-        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />Active</label>
+        <Label className="check"><Input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />Active</Label>
         <div className="spacer" />
-        <button type="button" onClick={() => onDone(false)}>Cancel</button>
-        <button className="primary" disabled={act.busy}>Save</button>
+        <Button type="button" onClick={() => onDone(false)}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
       </div>
     </form>
   );
@@ -215,32 +215,32 @@ function FieldInput({ f, value, onChange }: { f: Field; value: any; onChange: (v
   const label = `${f.label}${f.required ? ' *' : ''}`;
   if (f.kind === 'select') {
     return (
-      <label>{label}
-        <select required={f.required} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <Label>{label}
+        <NativeSelect required={f.required} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
           <option value="">—</option>
           {f.options?.map((o) => <option key={o} value={o}>{pretty(o)}</option>)}
-        </select>
-      </label>
+        </NativeSelect>
+      </Label>
     );
   }
   if (LINKS.includes(f.kind)) return <RefSelect f={f} label={label} value={value} onChange={onChange} />;
   if (f.kind === 'list') {
-    return <label>{label}<input placeholder="comma separated" value={Array.isArray(value) ? value.join(', ') : value ?? ''} onChange={(e) => onChange(e.target.value)} /></label>;
+    return <Label>{label}<Input placeholder="comma separated" value={Array.isArray(value) ? value.join(', ') : value ?? ''} onChange={(e) => onChange(e.target.value)} /></Label>;
   }
   const type = f.kind === 'number' ? 'number' : f.kind === 'date' ? 'date' : f.kind === 'email' ? 'email' : 'text';
-  return <label title={f.hint}>{label}<input type={type} step={f.kind === 'number' ? 'any' : undefined} required={f.required} placeholder={f.hint} value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></label>;
+  return <Label title={f.hint}>{label}<Input type={type} step={f.kind === 'number' ? 'any' : undefined} required={f.required} placeholder={f.hint} value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></Label>;
 }
 
 function RefSelect({ f, label, value, onChange }: { f: Field; label: string; value: any; onChange: (v: unknown) => void }) {
   const res = useApi<Opt[] | { items: Opt[] }>(SOURCE[f.kind] ?? `/masters/${f.ref}/options`);
   const opts = { data: Array.isArray(res.data) ? res.data : res.data?.items ?? null };
   return (
-    <label>{label}
-      <select required={f.required} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+    <Label>{label}
+      <NativeSelect required={f.required} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
         <option value="">—</option>
         {(opts.data ?? []).map((o) => <option key={o.id} value={o.id}>{optLabel(o)}</option>)}
-      </select>
-    </label>
+      </NativeSelect>
+    </Label>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Opt = { key: string; label: string };
@@ -48,7 +48,7 @@ export default function InvoiceLayouts() {
       <legend>{title} ({f![sec].length}/{cat.data![sec].length})</legend>
       <div className="sw-grid">
         {cat.data![sec].filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase())).map((o) => (
-          <label key={o.key} className="sf-check"><input type="checkbox" checked={f![sec].includes(o.key)} disabled={!canEdit} onChange={() => toggle(sec, o.key)} /> {o.label}</label>
+          <Label key={o.key} className="sf-check"><Input type="checkbox" checked={f![sec].includes(o.key)} disabled={!canEdit} onChange={() => toggle(sec, o.key)} /> {o.label}</Label>
         ))}
       </div>
     </fieldset>
@@ -59,78 +59,78 @@ export default function InvoiceLayouts() {
       <div className="row" style={{ marginBottom: 8 }}>
         <h1 style={{ margin: 0 }}>Custom invoice</h1>
         <div className="spacer" />
-        {canEdit && <button className="primary" onClick={() => setF(blank())}>New layout</button>}
+        {canEdit && <Button variant="primary" onClick={() => setF(blank())}>New layout</Button>}
       </div>
       <ErrorBox error={list.error || cat.error || act.error} />
-      <div className="panel">
-        <table>
-          <thead><tr><th>Code</th><th>Invoice header</th><th>Columns</th><th>Default</th><th>Status</th><th></th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Invoice header</TableHead><TableHead>Columns</TableHead><TableHead>Default</TableHead><TableHead>Status</TableHead><TableHead></TableHead></TableRow></TableHeader>
+          <TableBody>
             {(list.data ?? []).map((l) => (
-              <tr key={l.id}>
-                <td><b>{l.code}</b></td><td>{l.name}</td><td>{l.columns.length} + {l.charges.length} charges</td><td>{l.isSystemDefault ? 'System default' : ''}</td><td>{l.active ? 'Active' : 'Inactive'}</td>
-                <td><button className="link" onClick={() => setF(l)}>{canEdit ? 'Edit' : 'View'}</button></td>
-              </tr>
+              <TableRow key={l.id}>
+                <TableCell><b>{l.code}</b></TableCell><TableCell>{l.name}</TableCell><TableCell>{l.columns.length} + {l.charges.length} charges</TableCell><TableCell>{l.isSystemDefault ? 'System default' : ''}</TableCell><TableCell>{l.active ? 'Active' : 'Inactive'}</TableCell>
+                <TableCell><Button variant="link" onClick={() => setF(l)}>{canEdit ? 'Edit' : 'View'}</Button></TableCell>
+              </TableRow>
             ))}
-            {list.data?.length === 0 && <tr><td colSpan={6} className="muted">No layouts yet. Invoices print in the built-in layout.</td></tr>}
-          </tbody>
-        </table>
+            {list.data?.length === 0 && <TableRow><TableCell colSpan={6} className="muted">No layouts yet. Invoices print in the built-in layout.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
         <p className="muted" style={{ fontSize: 11.5 }}>A customer prints with the layout picked in Customer form &gt; Options &gt; Custom invoice, else the system default, else the built-in invoice.</p>
-      </div>
+      </Card>
       {f && cat.data && (
-        <div className="panel sec tone-blue">
+        <Card className="sec tone-blue">
           <div className="row"><h2 style={{ margin: 0 }}>{f.id ? `Layout ${f.code}` : 'New layout'}</h2><div className="spacer" />
-            <button onClick={() => setF(null)}>Close</button>{canEdit && <button className="primary" disabled={act.busy} onClick={save}>{act.busy ? 'Saving…' : 'Save'}</button>}</div>
+            <Button onClick={() => setF(null)}>Close</Button>{canEdit && <Button variant="primary" disabled={act.busy} onClick={save}>{act.busy ? 'Saving…' : 'Save'}</Button>}</div>
           <div className="addr-grid dense-grid" style={{ marginTop: 8 }}>
-            <label>Code *<input value={f.code} maxLength={20} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></label>
-            <label>Invoice header *<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label>Invoice no. prefix<input value={f.prefix ?? ''} onChange={(e) => setF({ ...f, prefix: e.target.value || undefined })} /></label>
-            <label>Invoice no. suffix<input value={f.suffix ?? ''} onChange={(e) => setF({ ...f, suffix: e.target.value || undefined })} /></label>
-            <label>Company name colour<input type="color" value={f.companyNameColor ?? '#1f2937'} onChange={(e) => setF({ ...f, companyNameColor: e.target.value })} /></label>
-            <label className="inline-check"><input type="checkbox" checked={f.isSystemDefault} onChange={(e) => setF({ ...f, isSystemDefault: e.target.checked })} /> System default</label>
-            <label className="inline-check"><input type="checkbox" checked={f.isNtd} onChange={(e) => setF({ ...f, isNtd: e.target.checked })} /> NTD invoice</label>
-            <label className="inline-check"><input type="checkbox" checked={f.isVat} onChange={(e) => setF({ ...f, isVat: e.target.checked })} /> VAT invoice</label>
-            <label className="inline-check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active</label>
-            <label className="span2">Description<textarea rows={2} value={f.description ?? ''} onChange={(e) => setF({ ...f, description: e.target.value || undefined })} /></label>
-            <label className="span2">Payment info (printed at the bottom)<textarea rows={2} value={f.paymentInfo ?? ''} onChange={(e) => setF({ ...f, paymentInfo: e.target.value || undefined })} /></label>
+            <Label>Code *<Input value={f.code} maxLength={20} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Label>
+            <Label>Invoice header *<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Label>
+            <Label>Invoice no. prefix<Input value={f.prefix ?? ''} onChange={(e) => setF({ ...f, prefix: e.target.value || undefined })} /></Label>
+            <Label>Invoice no. suffix<Input value={f.suffix ?? ''} onChange={(e) => setF({ ...f, suffix: e.target.value || undefined })} /></Label>
+            <Label>Company name colour<Input type="color" value={f.companyNameColor ?? '#1f2937'} onChange={(e) => setF({ ...f, companyNameColor: e.target.value })} /></Label>
+            <Label className="inline-check"><Input type="checkbox" checked={f.isSystemDefault} onChange={(e) => setF({ ...f, isSystemDefault: e.target.checked })} /> System default</Label>
+            <Label className="inline-check"><Input type="checkbox" checked={f.isNtd} onChange={(e) => setF({ ...f, isNtd: e.target.checked })} /> NTD invoice</Label>
+            <Label className="inline-check"><Input type="checkbox" checked={f.isVat} onChange={(e) => setF({ ...f, isVat: e.target.checked })} /> VAT invoice</Label>
+            <Label className="inline-check"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active</Label>
+            <Label className="span2">Description<Textarea rows={2} value={f.description ?? ''} onChange={(e) => setF({ ...f, description: e.target.value || undefined })} /></Label>
+            <Label className="span2">Payment info (printed at the bottom)<Textarea rows={2} value={f.paymentInfo ?? ''} onChange={(e) => setF({ ...f, paymentInfo: e.target.value || undefined })} /></Label>
           </div>
           <h3 style={{ margin: '10px 0 4px', fontSize: 13 }}>Invoice columns (order and width in px)</h3>
           <div className="ci-cols">
-            <table>
-              <thead><tr><th>#</th><th>Column</th><th>Width</th><th></th></tr></thead>
-              <tbody>
+            <Table>
+              <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Column</TableHead><TableHead>Width</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableBody>
                 {f.columns.map((c, i) => (
-                  <tr key={c.key}>
-                    <td>{i + 1}</td><td>{labels[c.key] ?? c.key}</td>
-                    <td><input type="number" min={10} max={600} value={c.width} style={{ width: 70 }} onChange={(e) => setF({ ...f, columns: f.columns.map((x, j) => (j === i ? { ...x, width: Number(e.target.value) } : x)) })} /></td>
-                    <td><button className="link" onClick={() => move(i, -1)}>↑</button> <button className="link" onClick={() => move(i, 1)}>↓</button> <button className="link" onClick={() => setF({ ...f, columns: f.columns.filter((_, j) => j !== i) })}>Remove</button></td>
-                  </tr>
+                  <TableRow key={c.key}>
+                    <TableCell>{i + 1}</TableCell><TableCell>{labels[c.key] ?? c.key}</TableCell>
+                    <TableCell><Input type="number" min={10} max={600} value={c.width} style={{ width: 70 }} onChange={(e) => setF({ ...f, columns: f.columns.map((x, j) => (j === i ? { ...x, width: Number(e.target.value) } : x)) })} /></TableCell>
+                    <TableCell><Button variant="link" onClick={() => move(i, -1)}>↑</Button> <Button variant="link" onClick={() => move(i, 1)}>↓</Button> <Button variant="link" onClick={() => setF({ ...f, columns: f.columns.filter((_, j) => j !== i) })}>Remove</Button></TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <div>
-              <label>Add column<select value="" onChange={(e) => e.target.value && setF({ ...f, columns: [...f.columns, { key: e.target.value, width: 80 }] })}>
+              <Label>Add column<NativeSelect value="" onChange={(e) => e.target.value && setF({ ...f, columns: [...f.columns, { key: e.target.value, width: 80 }] })}>
                 <option value="">Pick a column…</option>
                 {cat.data.columns.filter((c) => !f.columns.some((x) => x.key === c.key)).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </select></label>
-              <label>Add charge column<select value="" onChange={(e) => e.target.value && setF({ ...f, charges: [...f.charges, { code: e.target.value, width: 80 }] })}>
+              </NativeSelect></Label>
+              <Label>Add charge column<NativeSelect value="" onChange={(e) => e.target.value && setF({ ...f, charges: [...f.charges, { code: e.target.value, width: 80 }] })}>
                 <option value="">Pick a charge…</option>
                 {(charges.data ?? []).filter((c) => !f.charges.some((x) => x.code === c.code)).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}
-              </select></label>
+              </NativeSelect></Label>
               {f.charges.map((c, i) => (
                 <div key={c.code} className="row" style={{ gap: 6, marginTop: 4 }}>
                   <span style={{ minWidth: 80 }}>{c.code}</span>
-                  <input type="number" min={10} max={600} value={c.width} style={{ width: 70 }} onChange={(e) => setF({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, width: Number(e.target.value) } : x)) })} />
-                  <button className="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</button>
+                  <Input type="number" min={10} max={600} value={c.width} style={{ width: 70 }} onChange={(e) => setF({ ...f, charges: f.charges.map((x, j) => (j === i ? { ...x, width: Number(e.target.value) } : x)) })} />
+                  <Button variant="link" onClick={() => setF({ ...f, charges: f.charges.filter((_, j) => j !== i) })}>Remove</Button>
                 </div>
               ))}
             </div>
           </div>
-          <div className="row" style={{ margin: '10px 0 4px' }}><input placeholder="Find a setting" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} /></div>
+          <div className="row" style={{ margin: '10px 0 4px' }}><Input placeholder="Find a setting" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 240 }} /></div>
           {flagGrid('company', 'Company details')}
           {flagGrid('options', 'Invoice options')}
           {flagGrid('customer', 'Customer details')}
-        </div>
+        </Card>
       )}
     </Shell>
   );

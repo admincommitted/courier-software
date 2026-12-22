@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const blank = () => ({
@@ -52,93 +52,93 @@ export default function VendorBills() {
         <form className="panel" onSubmit={save}>
           <h2>Enter a vendor bill</h2>
           <div className="row">
-            <label>Vendor<select value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value })} required><option value="">Select…</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label>
-            <label>Our company<select value={f.companyId} onChange={(e) => setF({ ...f, companyId: e.target.value })} required><option value="">Select…</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label>Vendor bill no.<input value={f.billNo} onChange={(e) => setF({ ...f, billNo: e.target.value })} required /></label>
-            <label>Bill date<input type="date" value={f.billDate} onChange={(e) => setF({ ...f, billDate: e.target.value })} required /></label>
-            <label>Period from<input type="date" value={f.periodFrom} onChange={(e) => setF({ ...f, periodFrom: e.target.value })} /></label>
-            <label>Period to<input type="date" value={f.periodTo} onChange={(e) => setF({ ...f, periodTo: e.target.value })} /></label>
-            <label>Due date<input type="date" value={f.dueDate} onChange={sf('dueDate')} /></label>
-            {!items.length && <label>Taxable<input type="number" step="0.01" min="0" value={f.taxableAmount} onChange={(e) => setF({ ...f, taxableAmount: e.target.value })} required /></label>}
-            {!items.length && <label>GST<input type="number" step="0.01" min="0" value={f.gstAmount} onChange={(e) => setF({ ...f, gstAmount: e.target.value })} /></label>}
+            <Label>Vendor<NativeSelect value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value })} required><option value="">Select…</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</NativeSelect></Label>
+            <Label>Our company<NativeSelect value={f.companyId} onChange={(e) => setF({ ...f, companyId: e.target.value })} required><option value="">Select…</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect></Label>
+            <Label>Vendor bill no.<Input value={f.billNo} onChange={(e) => setF({ ...f, billNo: e.target.value })} required /></Label>
+            <Label>Bill date<Input type="date" value={f.billDate} onChange={(e) => setF({ ...f, billDate: e.target.value })} required /></Label>
+            <Label>Period from<Input type="date" value={f.periodFrom} onChange={(e) => setF({ ...f, periodFrom: e.target.value })} /></Label>
+            <Label>Period to<Input type="date" value={f.periodTo} onChange={(e) => setF({ ...f, periodTo: e.target.value })} /></Label>
+            <Label>Due date<Input type="date" value={f.dueDate} onChange={sf('dueDate')} /></Label>
+            {!items.length && <Label>Taxable<Input type="number" step="0.01" min="0" value={f.taxableAmount} onChange={(e) => setF({ ...f, taxableAmount: e.target.value })} required /></Label>}
+            {!items.length && <Label>GST<Input type="number" step="0.01" min="0" value={f.gstAmount} onChange={(e) => setF({ ...f, gstAmount: e.target.value })} /></Label>}
           </div>
           <div className="row" style={{ marginTop: 8 }}>
-            <label>MAWB no.<input value={f.mawbNo} onChange={sf('mawbNo')} style={{ width: 130 }} /></label>
-            <label>Flight no.<input value={f.flightNo} onChange={sf('flightNo')} style={{ width: 90 }} /></label>
-            <label>Gross weight<input type="number" step="0.001" min="0" value={f.grossWeight} onChange={sf('grossWeight')} style={{ width: 100 }} /></label>
-            <label>Port of departure<input value={f.portOfDeparture} onChange={sf('portOfDeparture')} style={{ width: 120 }} /></label>
-            <label>Port of arrival<input value={f.portOfArrival} onChange={sf('portOfArrival')} style={{ width: 120 }} /></label>
-            <label>Job no.<input value={f.jobNo} onChange={sf('jobNo')} style={{ width: 100 }} /></label>
-            <label>Sub agent<input value={f.subAgent} onChange={sf('subAgent')} style={{ width: 130 }} /></label>
-            <label>Shipper name<input value={f.shipperName} onChange={sf('shipperName')} style={{ width: 140 }} /></label>
-            <label style={{ flex: 1, minWidth: 180 }}>Goods description<input value={f.goodsDescription} onChange={sf('goodsDescription')} /></label>
-            <label style={{ flex: 1, minWidth: 180 }}>Remark<input value={f.notes} onChange={sf('notes')} /></label>
+            <Label>MAWB no.<Input value={f.mawbNo} onChange={sf('mawbNo')} style={{ width: 130 }} /></Label>
+            <Label>Flight no.<Input value={f.flightNo} onChange={sf('flightNo')} style={{ width: 90 }} /></Label>
+            <Label>Gross weight<Input type="number" step="0.001" min="0" value={f.grossWeight} onChange={sf('grossWeight')} style={{ width: 100 }} /></Label>
+            <Label>Port of departure<Input value={f.portOfDeparture} onChange={sf('portOfDeparture')} style={{ width: 120 }} /></Label>
+            <Label>Port of arrival<Input value={f.portOfArrival} onChange={sf('portOfArrival')} style={{ width: 120 }} /></Label>
+            <Label>Job no.<Input value={f.jobNo} onChange={sf('jobNo')} style={{ width: 100 }} /></Label>
+            <Label>Sub agent<Input value={f.subAgent} onChange={sf('subAgent')} style={{ width: 130 }} /></Label>
+            <Label>Shipper name<Input value={f.shipperName} onChange={sf('shipperName')} style={{ width: 140 }} /></Label>
+            <Label style={{ flex: 1, minWidth: 180 }}>Goods description<Input value={f.goodsDescription} onChange={sf('goodsDescription')} /></Label>
+            <Label style={{ flex: 1, minWidth: 180 }}>Remark<Input value={f.notes} onChange={sf('notes')} /></Label>
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <b>Items</b><span className="muted">optional: when added, taxable and GST come from these rows</span>
-            <div className="spacer" /><button type="button" onClick={() => setItems([...items, blankItem()])}>Add item</button>
+            <div className="spacer" /><Button type="button" onClick={() => setItems([...items, blankItem()])}>Add item</Button>
           </div>
           {items.length > 0 && (
-            <table style={{ marginTop: 6 }}>
-              <thead><tr><th>Manifest MAWB</th><th>Description</th><th className="r">Weight</th><th className="r">Unit rate</th><th className="r">Rate</th><th>GST type</th><th className="r">Tax %</th><th className="r">IGST</th><th className="r">CGST</th><th className="r">SGST</th><th className="r">Total</th><th /></tr></thead>
-              <tbody>
+            <Table style={{ marginTop: 6 }}>
+              <TableHeader><TableRow><TableHead>Manifest MAWB</TableHead><TableHead>Description</TableHead><TableHead className="r">Weight</TableHead><TableHead className="r">Unit rate</TableHead><TableHead className="r">Rate</TableHead><TableHead>GST type</TableHead><TableHead className="r">Tax %</TableHead><TableHead className="r">IGST</TableHead><TableHead className="r">CGST</TableHead><TableHead className="r">SGST</TableHead><TableHead className="r">Total</TableHead><TableHead /></TableRow></TableHeader>
+              <TableBody>
                 {items.map((i, n) => {
                   const amt = itemAmt(i), tax = itemTax(i);
                   return (
-                    <tr key={n}>
-                      <td><input value={i.mawb} onChange={(e) => setItem(n, 'mawb', e.target.value)} style={{ width: 110 }} /></td>
-                      <td><input value={i.description} onChange={(e) => setItem(n, 'description', e.target.value)} required style={{ width: 160 }} /></td>
-                      <td className="r"><input type="number" step="0.001" value={i.weight} onChange={(e) => setItem(n, 'weight', e.target.value)} style={{ width: 80 }} /></td>
-                      <td className="r"><input type="number" step="0.01" value={i.unitRate} onChange={(e) => setItem(n, 'unitRate', e.target.value)} style={{ width: 80 }} /></td>
-                      <td className="r">{fmt.money(amt)}</td>
-                      <td><select value={i.gstType} onChange={(e) => setItem(n, 'gstType', e.target.value)}><option value="IGST">IGST</option><option value="CGST_SGST">CGST + SGST</option><option value="NONE">No GST</option></select></td>
-                      <td className="r"><input type="number" value={i.taxPercent} onChange={(e) => setItem(n, 'taxPercent', e.target.value)} style={{ width: 55 }} /></td>
-                      <td className="r">{i.gstType === 'IGST' ? fmt.money(tax) : '–'}</td>
-                      <td className="r">{i.gstType === 'CGST_SGST' ? fmt.money(tax / 2) : '–'}</td>
-                      <td className="r">{i.gstType === 'CGST_SGST' ? fmt.money(tax / 2) : '–'}</td>
-                      <td className="r">{fmt.money(amt + tax)}</td>
-                      <td><button type="button" className="link" onClick={() => setItems(items.filter((_, j) => j !== n))}>Remove</button></td>
-                    </tr>
+                    <TableRow key={n}>
+                      <TableCell><Input value={i.mawb} onChange={(e) => setItem(n, 'mawb', e.target.value)} style={{ width: 110 }} /></TableCell>
+                      <TableCell><Input value={i.description} onChange={(e) => setItem(n, 'description', e.target.value)} required style={{ width: 160 }} /></TableCell>
+                      <TableCell className="r"><Input type="number" step="0.001" value={i.weight} onChange={(e) => setItem(n, 'weight', e.target.value)} style={{ width: 80 }} /></TableCell>
+                      <TableCell className="r"><Input type="number" step="0.01" value={i.unitRate} onChange={(e) => setItem(n, 'unitRate', e.target.value)} style={{ width: 80 }} /></TableCell>
+                      <TableCell className="r">{fmt.money(amt)}</TableCell>
+                      <TableCell><NativeSelect value={i.gstType} onChange={(e) => setItem(n, 'gstType', e.target.value)}><option value="IGST">IGST</option><option value="CGST_SGST">CGST + SGST</option><option value="NONE">No GST</option></NativeSelect></TableCell>
+                      <TableCell className="r"><Input type="number" value={i.taxPercent} onChange={(e) => setItem(n, 'taxPercent', e.target.value)} style={{ width: 55 }} /></TableCell>
+                      <TableCell className="r">{i.gstType === 'IGST' ? fmt.money(tax) : '–'}</TableCell>
+                      <TableCell className="r">{i.gstType === 'CGST_SGST' ? fmt.money(tax / 2) : '–'}</TableCell>
+                      <TableCell className="r">{i.gstType === 'CGST_SGST' ? fmt.money(tax / 2) : '–'}</TableCell>
+                      <TableCell className="r">{fmt.money(amt + tax)}</TableCell>
+                      <TableCell><Button type="button" variant="link" onClick={() => setItems(items.filter((_, j) => j !== n))}>Remove</Button></TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
-          <label style={{ marginTop: 12 }}>
+          <Label style={{ marginTop: 12 }}>
             AWB-wise lines for reconciliation (optional). Paste CSV with columns awb, weight, amount, or pick the vendor&apos;s file.
-            <textarea rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'awb,weight,amount\nCC00000012,2.5,1850\n7781401232121,1,950'} style={{ fontFamily: 'monospace' }} />
-          </label>
-          <input type="file" accept=".csv,text/csv" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setCsv(await file.text()); }} />
+            <Textarea rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'awb,weight,amount\nCC00000012,2.5,1850\n7781401232121,1,950'} style={{ fontFamily: 'monospace' }} />
+          </Label>
+          <Input type="file" accept=".csv,text/csv" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setCsv(await file.text()); }} />
           <ErrorBox error={act.error} />
-          <div className="row" style={{ marginTop: 12 }}><button className="primary" disabled={act.busy}>Save and reconcile</button></div>
+          <div className="row" style={{ marginTop: 12 }}><Button type="submit" variant="primary" disabled={act.busy}>Save and reconcile</Button></div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <ErrorBox error={list.error} />
         <form className="row" style={{ marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); setApplied(flt); }}>
-          <label>AWB / forwarding / ref no.<input value={flt.ref} onChange={fs('ref')} style={{ width: 170 }} /></label>
-          <label>Bill / MAWB / job no.<input value={flt.q} onChange={fs('q')} style={{ width: 140 }} /></label>
-          <label>Vendor<select value={flt.vendorId} onChange={fs('vendorId')}><option value="">All</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</select></label>
-          <label>Status<select value={flt.status} onChange={fs('status')}><option value="">All</option><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option></select></label>
-          <label>From<input type="date" value={flt.from} onChange={fs('from')} /></label>
-          <label>To<input type="date" value={flt.to} onChange={fs('to')} /></label>
-          <button className="primary">Search</button>
-          <button type="button" onClick={() => { setFlt(noFilter); setApplied(noFilter); }}>Reset</button>
+          <Label>AWB / forwarding / ref no.<Input value={flt.ref} onChange={fs('ref')} style={{ width: 170 }} /></Label>
+          <Label>Bill / MAWB / job no.<Input value={flt.q} onChange={fs('q')} style={{ width: 140 }} /></Label>
+          <Label>Vendor<NativeSelect value={flt.vendorId} onChange={fs('vendorId')}><option value="">All</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.code}</option>)}</NativeSelect></Label>
+          <Label>Status<NativeSelect value={flt.status} onChange={fs('status')}><option value="">All</option><option value="ACTIVE">Active</option><option value="CANCELLED">Cancelled</option></NativeSelect></Label>
+          <Label>From<Input type="date" value={flt.from} onChange={fs('from')} /></Label>
+          <Label>To<Input type="date" value={flt.to} onChange={fs('to')} /></Label>
+          <Button type="submit" variant="primary">Search</Button>
+          <Button type="button" onClick={() => { setFlt(noFilter); setApplied(noFilter); }}>Reset</Button>
         </form>
-        <table>
-          <thead><tr><th>Bill no.</th><th>Vendor</th><th>Date</th><th>Period</th><th>MAWB</th><th>Ports</th><th>Job no.</th><th className="r">Lines</th><th className="r">Missing AWB</th><th className="r">Taxable</th><th className="r">Total</th><th>Status</th></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Bill no.</TableHead><TableHead>Vendor</TableHead><TableHead>Date</TableHead><TableHead>Period</TableHead><TableHead>MAWB</TableHead><TableHead>Ports</TableHead><TableHead>Job no.</TableHead><TableHead className="r">Lines</TableHead><TableHead className="r">Missing AWB</TableHead><TableHead className="r">Taxable</TableHead><TableHead className="r">Total</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((b) => (
-              <tr key={b.id}>
-                <td><Link href={`/purchase/${b.id}`}>{b.billNo}</Link></td><td>{b.vendor.name}</td><td>{fmt.date(b.billDate)}</td>
-                <td>{b.periodFrom ? `${fmt.date(b.periodFrom)} – ${fmt.date(b.periodTo)}` : '–'}</td>
-                <td>{b.mawbNo ?? ''}</td><td>{[b.portOfDeparture, b.portOfArrival].filter(Boolean).join(' → ')}</td><td>{b.jobNo ?? ''}</td><td className="r">{b._count.lines}</td><td className={`r${b.missingAwbs ? ' neg' : ''}`}>{b.missingAwbs || ''}</td>
-                <td className="r">{fmt.money(b.taxableAmount)}</td><td className="r">{fmt.money(b.total)}</td><td><Badge value={b.status} /></td>
-              </tr>
+              <TableRow key={b.id}>
+                <TableCell><Link href={`/purchase/${b.id}`}>{b.billNo}</Link></TableCell><TableCell>{b.vendor.name}</TableCell><TableCell>{fmt.date(b.billDate)}</TableCell>
+                <TableCell>{b.periodFrom ? `${fmt.date(b.periodFrom)} – ${fmt.date(b.periodTo)}` : '–'}</TableCell>
+                <TableCell>{b.mawbNo ?? ''}</TableCell><TableCell>{[b.portOfDeparture, b.portOfArrival].filter(Boolean).join(' → ')}</TableCell><TableCell>{b.jobNo ?? ''}</TableCell><TableCell className="r">{b._count.lines}</TableCell><TableCell className={`r${b.missingAwbs ? ' neg' : ''}`}>{b.missingAwbs || ''}</TableCell>
+                <TableCell className="r">{fmt.money(b.taxableAmount)}</TableCell><TableCell className="r">{fmt.money(b.total)}</TableCell><TableCell><Badge value={b.status} /></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

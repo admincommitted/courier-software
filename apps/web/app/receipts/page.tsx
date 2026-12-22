@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const MODES = ['NEFT', 'UPI', 'CHEQUE', 'CASH', 'CARD', 'OTHER'];
@@ -59,55 +59,55 @@ export default function Receipts() {
         <form className="panel" onSubmit={save}>
           <h2>New receipt</h2>
           <div className="row">
-            <label>Customer<select value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value })} required><option value="">Select…</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <label>Date<input type="date" value={f.receiptDate} onChange={(e) => setF({ ...f, receiptDate: e.target.value })} required /></label>
-            <label>Amount received<input type="number" step="0.01" min="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></label>
-            <label>TDS deducted<input type="number" step="0.01" min="0" value={f.tdsAmount} onChange={(e) => setF({ ...f, tdsAmount: e.target.value })} /></label>
-            <label>Mode<select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</select></label>
-            <label>Into account<select value={f.bankAccountId} onChange={(e) => setF({ ...f, bankAccountId: e.target.value })}><option value="">—</option>{banks.data?.filter((b: any) => b.active).map((b: any) => <option key={b.id} value={b.id}>{b.companyCode} · {b.name} {b.accountNo}</option>)}</select></label>
-            <label>UTR / cheque no.<input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></label>
-            <label>Cheque date<input type="date" value={f.chequeDate} onChange={(e) => setF({ ...f, chequeDate: e.target.value })} /></label>
-            <label>Other deduction<input type="number" step="0.01" min="0" value={f.deductionAmount} onChange={(e) => setF({ ...f, deductionAmount: e.target.value })} /></label>
-            <label>Round off<input type="number" step="0.01" min="-100" max="100" value={f.roundOff} onChange={(e) => setF({ ...f, roundOff: e.target.value })} /></label>
-            <label>Gateway<select value={f.gatewayType} onChange={(e) => setF({ ...f, gatewayType: e.target.value })}><option value="">—</option>{['RAZORPAY', 'PAYU', 'CCAVENUE', 'PAYTM', 'PHONEPE', 'OTHER'].map((g) => <option key={g}>{g}</option>)}</select></label>
-            <label>Include it<select value={f.against} onChange={(e) => setF({ ...f, against: e.target.value })}>
+            <Label>Customer<NativeSelect value={f.customerId} onChange={(e) => setF({ ...f, customerId: e.target.value })} required><option value="">Select…</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+            <Label>Date<Input type="date" value={f.receiptDate} onChange={(e) => setF({ ...f, receiptDate: e.target.value })} required /></Label>
+            <Label>Amount received<Input type="number" step="0.01" min="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Label>
+            <Label>TDS deducted<Input type="number" step="0.01" min="0" value={f.tdsAmount} onChange={(e) => setF({ ...f, tdsAmount: e.target.value })} /></Label>
+            <Label>Mode<NativeSelect value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</NativeSelect></Label>
+            <Label>Into account<NativeSelect value={f.bankAccountId} onChange={(e) => setF({ ...f, bankAccountId: e.target.value })}><option value="">—</option>{banks.data?.filter((b: any) => b.active).map((b: any) => <option key={b.id} value={b.id}>{b.companyCode} · {b.name} {b.accountNo}</option>)}</NativeSelect></Label>
+            <Label>UTR / cheque no.<Input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></Label>
+            <Label>Cheque date<Input type="date" value={f.chequeDate} onChange={(e) => setF({ ...f, chequeDate: e.target.value })} /></Label>
+            <Label>Other deduction<Input type="number" step="0.01" min="0" value={f.deductionAmount} onChange={(e) => setF({ ...f, deductionAmount: e.target.value })} /></Label>
+            <Label>Round off<Input type="number" step="0.01" min="-100" max="100" value={f.roundOff} onChange={(e) => setF({ ...f, roundOff: e.target.value })} /></Label>
+            <Label>Gateway<NativeSelect value={f.gatewayType} onChange={(e) => setF({ ...f, gatewayType: e.target.value })}><option value="">—</option>{['RAZORPAY', 'PAYU', 'CCAVENUE', 'PAYTM', 'PHONEPE', 'OTHER'].map((g) => <option key={g}>{g}</option>)}</NativeSelect></Label>
+            <Label>Include it<NativeSelect value={f.against} onChange={(e) => setF({ ...f, against: e.target.value })}>
               <option value="">Against invoices below</option><option value="OPENING_BALANCE">Against opening balance</option><option value="DEBIT_NOTE">Against debit note</option>
               <option value="UNBILLED">Against unbilled AWBs</option><option value="FUTURE_INVOICES">In future invoices</option><option value="FUTURE_DEBIT_NOTE">In future debit note</option>
-            </select></label>
-            <label>Notes<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
+            </NativeSelect></Label>
+            <Label>Notes<Input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Label>
           </div>
           {open.length > 0 && (
             <div style={{ marginTop: 12 }}>
               <div className="row" style={{ alignItems: 'center' }}>
                 <b>Adjust against invoices</b><span className="muted">Allocated ₹ {fmt.money(allocated)} of ₹ {fmt.money(gross)} · rest stays on account</span>
-                <div className="spacer" /><button type="button" onClick={autoAllocate} disabled={!gross}>Auto (oldest first)</button>
+                <div className="spacer" /><Button type="button" onClick={autoAllocate} disabled={!gross}>Auto (oldest first)</Button>
               </div>
-              <table>
-                <thead><tr><th>Invoice</th><th>Date</th><th className="r">Outstanding</th><th className="r" style={{ width: 160 }}>Adjust</th></tr></thead>
-                <tbody>{open.map((i) => <tr key={i.id}><td>{i.invoiceNo}</td><td>{fmt.date(i.invoiceDate)}</td><td className="r">{fmt.money(i.outstanding)}</td><td className="r"><input type="number" step="0.01" min="0" max={Number(i.outstanding)} value={alloc[i.id] ?? ''} onChange={(e) => setAlloc({ ...alloc, [i.id]: e.target.value })} style={{ width: 140, textAlign: 'right' }} /></td></tr>)}</tbody>
-              </table>
+              <Table>
+                <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead>Date</TableHead><TableHead className="r">Outstanding</TableHead><TableHead className="r" style={{ width: 160 }}>Adjust</TableHead></TableRow></TableHeader>
+                <TableBody>{open.map((i) => <TableRow key={i.id}><TableCell>{i.invoiceNo}</TableCell><TableCell>{fmt.date(i.invoiceDate)}</TableCell><TableCell className="r">{fmt.money(i.outstanding)}</TableCell><TableCell className="r"><Input type="number" step="0.01" min="0" max={Number(i.outstanding)} value={alloc[i.id] ?? ''} onChange={(e) => setAlloc({ ...alloc, [i.id]: e.target.value })} style={{ width: 140, textAlign: 'right' }} /></TableCell></TableRow>)}</TableBody>
+              </Table>
             </div>
           )}
           <ErrorBox error={act.error} />
-          <div className="row" style={{ marginTop: 12 }}><button className="primary" disabled={act.busy || allocated > gross + 0.001}>Save receipt</button></div>
+          <div className="row" style={{ marginTop: 12 }}><Button type="submit" variant="primary" disabled={act.busy || allocated > gross + 0.001}>Save receipt</Button></div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <ErrorBox error={list.error} />
-        <table>
-          <thead><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Mode</th><th>Reference</th><th className="r">Amount</th><th className="r">TDS</th><th className="r">Deduction</th><th className="r">Round off</th><th className="r">Total paid</th><th>Against</th><th className="r">Invoices</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Receipt</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Mode</TableHead><TableHead>Reference</TableHead><TableHead className="r">Amount</TableHead><TableHead className="r">TDS</TableHead><TableHead className="r">Deduction</TableHead><TableHead className="r">Round off</TableHead><TableHead className="r">Total paid</TableHead><TableHead>Against</TableHead><TableHead className="r">Invoices</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((r) => (
-              <tr key={r.id}>
-                <td>{r.receiptNo}</td><td>{fmt.date(r.receiptDate)}</td><td><Link href={`/accounts/ledger/${r.customerId}`}>{r.customer.name}</Link></td><td>{r.mode}</td><td>{r.reference}</td>
-                <td className="r">{fmt.money(r.amount)}</td><td className="r">{fmt.money(r.tdsAmount)}</td><td className="r">{fmt.money(r.deductionAmount)}</td><td className="r">{fmt.money(r.roundOff)}</td>
-                <td className="r">{fmt.money(Number(r.amount) + Number(r.tdsAmount) + Number(r.deductionAmount ?? 0) + Number(r.roundOff ?? 0))}</td><td>{r.against ? r.against.replace(/_/g, ' ').toLowerCase() : ''}</td><td className="r">{r._count.allocations}</td><td><Badge value={r.status} /></td>
-                <td>{can('accounts:delete') && r.status === 'ACTIVE' && <button className="link" onClick={() => cancel(r.id)}>Cancel</button>}</td>
-              </tr>
+              <TableRow key={r.id}>
+                <TableCell>{r.receiptNo}</TableCell><TableCell>{fmt.date(r.receiptDate)}</TableCell><TableCell><Link href={`/accounts/ledger/${r.customerId}`}>{r.customer.name}</Link></TableCell><TableCell>{r.mode}</TableCell><TableCell>{r.reference}</TableCell>
+                <TableCell className="r">{fmt.money(r.amount)}</TableCell><TableCell className="r">{fmt.money(r.tdsAmount)}</TableCell><TableCell className="r">{fmt.money(r.deductionAmount)}</TableCell><TableCell className="r">{fmt.money(r.roundOff)}</TableCell>
+                <TableCell className="r">{fmt.money(Number(r.amount) + Number(r.tdsAmount) + Number(r.deductionAmount ?? 0) + Number(r.roundOff ?? 0))}</TableCell><TableCell>{r.against ? r.against.replace(/_/g, ' ').toLowerCase() : ''}</TableCell><TableCell className="r">{r._count.allocations}</TableCell><TableCell><Badge value={r.status} /></TableCell>
+                <TableCell>{can('accounts:delete') && r.status === 'ACTIVE' && <Button variant="link" onClick={() => cancel(r.id)}>Cancel</Button>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

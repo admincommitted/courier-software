@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt, openFile, upload } from '@/lib/api';
 import ManifestDetails, { ManifestCharges } from '@/components/ManifestDetails';
 
@@ -34,13 +34,13 @@ export default function ManifestPage() {
         <h1 style={{ margin: 0 }}>Manifest {m.manifestNo}</h1>
         <Badge value={m.status} />
         <div className="spacer" />
-        {can('manifest:export') && <button onClick={() => act.run(() => openFile(`/manifests/${m.id}/export.csv`, `${m.manifestNo}.csv`))}>Export CSV</button>}
-        {open && <button className="primary" disabled={act.busy} onClick={() => call('/close')}>Close manifest</button>}
-        {m.status === 'CLOSED' && can('manifest:update') && <button className="primary" disabled={act.busy} onClick={() => call('/dispatch')}>Dispatch</button>}
-        {m.status === 'CLOSED' && can('manifest:unlock') && <button disabled={act.busy} onClick={() => call('/reopen')}>Reopen</button>}
+        {can('manifest:export') && <Button onClick={() => act.run(() => openFile(`/manifests/${m.id}/export.csv`, `${m.manifestNo}.csv`))}>Export CSV</Button>}
+        {open && <Button variant="primary" disabled={act.busy} onClick={() => call('/close')}>Close manifest</Button>}
+        {m.status === 'CLOSED' && can('manifest:update') && <Button variant="primary" disabled={act.busy} onClick={() => call('/dispatch')}>Dispatch</Button>}
+        {m.status === 'CLOSED' && can('manifest:unlock') && <Button disabled={act.busy} onClick={() => call('/reopen')}>Reopen</Button>}
       </div>
       <ErrorBox error={act.error} />
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
           <span><b>{m.hub.code}</b> → {m.destHub?.code ?? m.destination ?? '–'} · {m.vendor.name}{m.lineHaulVendor && ` · line haul ${m.lineHaulVendor.code}`}</span>
           <div className="spacer" />
@@ -51,40 +51,40 @@ export default function ManifestPage() {
           {(['cd', 'mawb'] as const).map((k) => (
             <span key={k} className="row" style={{ gap: 6 }}>
               <b>{k === 'cd' ? 'CD image' : 'MAWB image'}</b>
-              {(k === 'cd' ? m.hasCdImage : m.hasMawbImage) ? <button className="link" onClick={() => act.run(() => openFile(`/manifests/${m.id}/images/${k}`))}>View</button> : <span className="muted">none</span>}
+              {(k === 'cd' ? m.hasCdImage : m.hasMawbImage) ? <Button variant="link" onClick={() => act.run(() => openFile(`/manifests/${m.id}/images/${k}`))}>View</Button> : <span className="muted">none</span>}
               {can('manifest:update') && (
-                <label className="link" style={{ cursor: 'pointer' }}>Upload
-                  <input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void act.run(async () => setData(await upload(`/manifests/${m.id}/images/${k}`, file))); }} />
-                </label>
+                <Label className="link" style={{ cursor: 'pointer' }}>Upload
+                  <Input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void act.run(async () => setData(await upload(`/manifests/${m.id}/images/${k}`, file))); }} />
+                </Label>
               )}
             </span>
           ))}
         </div>
-      </div>
+      </Card>
       <ManifestCharges m={m} onSaved={setData} />
       {open && (
         <form className="panel row" onSubmit={addBag}>
-          <label>Add closed bag<input value={bagNo} onChange={(e) => setBagNo(e.target.value.toUpperCase())} list="closed-bags" required /></label>
+          <Label>Add closed bag<Input value={bagNo} onChange={(e) => setBagNo(e.target.value.toUpperCase())} list="closed-bags" required /></Label>
           <datalist id="closed-bags">{closedBags.data?.filter((b) => !b.manifestId).map((b) => <option key={b.id} value={b.bagNo}>{b.destination}</option>)}</datalist>
-          <button className="primary" disabled={act.busy}>Add bag</button>
+          <Button type="submit" variant="primary" disabled={act.busy}>Add bag</Button>
         </form>
       )}
       {m.bags.map((b: any) => (
-        <div className="panel" key={b.id}>
+        <Card key={b.id}>
           <div className="row" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}><Link href={`/bags/${b.id}`}>{b.bagNo}</Link> <span className="muted">→ {b.destination ?? '–'} · {b.shipments.length} AWBs</span></h2>
             <div className="spacer" />
-            {open && <button className="link" onClick={() => call('/bags/remove', { bagNo: b.bagNo })}>Remove bag</button>}
+            {open && <Button variant="link" onClick={() => call('/bags/remove', { bagNo: b.bagNo })}>Remove bag</Button>}
           </div>
-          <table>
-            <thead><tr><th>AWB</th><th>Forwarding</th><th>Consignee</th><th>Dest.</th><th className="r">Pcs</th><th className="r">Wt</th><th>Contents</th></tr></thead>
-            <tbody>
+          <Table>
+            <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Forwarding</TableHead><TableHead>Consignee</TableHead><TableHead>Dest.</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Wt</TableHead><TableHead>Contents</TableHead></TableRow></TableHeader>
+            <TableBody>
               {b.shipments.map((s: any) => (
-                <tr key={s.id}><td><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></td><td>{s.forwardingNo}</td><td>{s.consignee?.name}</td><td>{s.destCity} {s.destCountry}</td><td className="r">{s.pieces}</td><td className="r">{Number(s.actualWeight)}</td><td>{s.contents}</td></tr>
+                <TableRow key={s.id}><TableCell><Link href={`/shipments/${s.awbNo}`}>{s.awbNo}</Link></TableCell><TableCell>{s.forwardingNo}</TableCell><TableCell>{s.consignee?.name}</TableCell><TableCell>{s.destCity} {s.destCountry}</TableCell><TableCell className="r">{s.pieces}</TableCell><TableCell className="r">{Number(s.actualWeight)}</TableCell><TableCell>{s.contents}</TableCell></TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       ))}
     </Shell>
   );

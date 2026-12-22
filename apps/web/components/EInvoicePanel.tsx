@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const REASONS: [string, string][] = [['1', 'Duplicate'], ['2', 'Data entry mistake'], ['3', 'Order cancelled'], ['4', 'Others']];
@@ -25,14 +25,14 @@ export default function EInvoicePanel({ kind, id, onChange }: { kind: 'invoice' 
   }
 
   return (
-    <div className="panel einv">
+    <Card className="einv">
       <div className="row">
         <h2 style={{ margin: 0 }}>GST e-invoice</h2>
-        <span className={`badge einv-${data.state}`}>{STATE_LABEL[data.state] ?? data.state}</span>
+        <Badge value={`einv-${data.state}`}>{STATE_LABEL[data.state] ?? data.state}</Badge>
         {data.mode === 'SANDBOX' && <span className="muted">sandbox mode (test IRNs, not reported to GST)</span>}
         <div className="spacer" />
-        {edit && ['PENDING', 'FAILED'].includes(data.state) && <button className="primary" disabled={act.busy} onClick={() => run('generate')}>Generate IRN</button>}
-        {edit && data.cancellable && !cancelling && <button className="danger" onClick={() => setCancelling(true)}>Cancel IRN</button>}
+        {edit && ['PENDING', 'FAILED'].includes(data.state) && <Button variant="primary" disabled={act.busy} onClick={() => run('generate')}>Generate IRN</Button>}
+        {edit && data.cancellable && !cancelling && <Button variant="danger" onClick={() => setCancelling(true)}>Cancel IRN</Button>}
       </div>
       <ErrorBox error={act.error} />
       {data.reason && <p className="muted" style={{ marginBottom: 0 }}>{data.reason}</p>}
@@ -50,13 +50,13 @@ export default function EInvoicePanel({ kind, id, onChange }: { kind: 'invoice' 
       )}
       {cancelling && (
         <form className="row tab-form" style={{ marginTop: 10 }} onSubmit={(ev) => { ev.preventDefault(); void run('cancel', { reason, remark }); }}>
-          <label>Reason<select value={reason} onChange={(ev) => setReason(ev.target.value)}>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-          <label style={{ flex: 1 }}>Remark<input value={remark} onChange={(ev) => setRemark(ev.target.value)} required minLength={3} maxLength={100} /></label>
-          <button className="danger" disabled={act.busy}>Cancel IRN on portal</button>
-          <button type="button" onClick={() => setCancelling(false)}>Back</button>
+          <Label>Reason<NativeSelect value={reason} onChange={(ev) => setReason(ev.target.value)}>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
+          <Label style={{ flex: 1 }}>Remark<Input value={remark} onChange={(ev) => setRemark(ev.target.value)} required minLength={3} maxLength={100} /></Label>
+          <Button variant="danger" type="submit" disabled={act.busy}>Cancel IRN on portal</Button>
+          <Button type="button" onClick={() => setCancelling(false)}>Back</Button>
         </form>
       )}
-    </div>
+    </Card>
   );
 }
 

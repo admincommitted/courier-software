@@ -5,6 +5,7 @@ import { useState } from 'react';
 import FieldShell, { useField } from '@/components/FieldShell';
 import { session } from '@/lib/api';
 import { addressLine, inr, queuedCash, summarize } from '@/lib/field';
+import { Button } from '@/components/ui';
 
 const PICK_LABEL: Record<string, string> = { ASSIGNED: 'To pick', PICKED: 'Picked', FAILED: 'Not picked' };
 const DEL_LABEL: Record<string, string> = { PENDING: 'To deliver', DELIVERED: 'Delivered', UNDELIVERED: 'Not delivered' };
@@ -23,8 +24,8 @@ export default function FieldHome() {
   return (
     <FieldShell title={`Hi, ${w.user.name.split(' ')[0]}`}>
       <div className="f-tiles">
-        {w.canPickup && <button className={`f-tile ${active === 'pickups' ? 'on' : ''}`} onClick={() => setTab('pickups')}><b>{s.pickupsOpen}</b><span>pickups left</span><small>{s.pickupsDone} picked</small></button>}
-        {w.canDeliver && <button className={`f-tile ${active === 'deliveries' ? 'on' : ''}`} onClick={() => setTab('deliveries')}><b>{s.deliveriesOpen}</b><span>deliveries left</span><small>{s.delivered} delivered · {s.undelivered} not</small></button>}
+        {w.canPickup && <Button className={`f-tile ${active === 'pickups' ? 'on' : ''}`} onClick={() => setTab('pickups')}><b>{s.pickupsOpen}</b><span>pickups left</span><small>{s.pickupsDone} picked</small></Button>}
+        {w.canDeliver && <Button className={`f-tile ${active === 'deliveries' ? 'on' : ''}`} onClick={() => setTab('deliveries')}><b>{s.deliveriesOpen}</b><span>deliveries left</span><small>{s.delivered} delivered · {s.undelivered} not</small></Button>}
       </div>
       <Link href="/field/day" className="f-daylink">
         <span><b>Today's summary</b><small>Day report · cash hand-over</small></span>
@@ -63,7 +64,7 @@ export default function FieldHome() {
       )}
       <div className="f-foot">
         <span className="f-muted">{w.fetchedAt ? `Updated ${new Date(w.fetchedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
-        <button className="f-link" onClick={() => { session.clear(); location.href = '/login'; }}>Sign out</button>
+        <Button className="f-link" onClick={() => { session.clear(); location.href = '/login'; }}>Sign out</Button>
       </div>
     </FieldShell>
   );

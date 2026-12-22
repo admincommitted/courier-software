@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, fmt, upload } from '@/lib/api';
 
 const LABEL: Record<string, string> = { GSTIN: 'GSTIN', PAN: 'PAN', AADHAAR: 'Aadhaar', PASSPORT: 'Passport', VOTER_ID: 'Voter ID', OTHER: 'Other' };
@@ -30,26 +30,26 @@ export default function PortalKyc() {
     <PortalShell title="KYC">
       <h1>KYC</h1>
       <ErrorBox error={k.error} />
-      {k.data?.required && <div className="panel warn">Please submit your KYC to continue using the portal.</div>}
+      {k.data?.required && <Card className="warn">Please submit your KYC to continue using the portal.</Card>}
       {kyc && (
-        <div className="panel">
+        <Card>
           <div className="row"><b>{LABEL[kyc.type] ?? kyc.type}</b> {kyc.number} <Badge value={kyc.status} /></div>
           <p className="muted">Submitted {fmt.dateTime(kyc.submittedAt)}{kyc.reviewedAt ? ` · checked ${fmt.dateTime(kyc.reviewedAt)}` : ''}</p>
           {kyc.status === 'REJECTED' && kyc.note && <p className="neg">Rejected: {kyc.note}</p>}
           {kyc.status === 'SUBMITTED' && <p>We are checking your KYC. You can use the portal meanwhile.</p>}
-        </div>
+        </Card>
       )}
-      {done && <div className="panel ok">Thank you. Your KYC is submitted.</div>}
+      {done && <Card className="ok">Thank you. Your KYC is submitted.</Card>}
       {kyc?.status !== 'VERIFIED' && k.data && (
         <form className="panel" onSubmit={submit}>
           <h2>{kyc ? 'Submit again' : 'Submit KYC'}</h2>
           <div className="row">
-            <label>KYC type *<select value={type || 'GSTIN'} onChange={(e) => setType(e.target.value)}>{(k.data.types as string[]).map((t) => <option key={t} value={t}>{LABEL[t] ?? t}</option>)}</select></label>
-            <label>KYC number *<input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} required maxLength={30} /></label>
-            <label>Document (JPG, PNG or PDF, max 5 MB){kyc?.hasDoc ? '' : ' *'}<input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required={!kyc?.hasDoc} /></label>
+            <Label>KYC type *<NativeSelect value={type || 'GSTIN'} onChange={(e) => setType(e.target.value)}>{(k.data.types as string[]).map((t) => <option key={t} value={t}>{LABEL[t] ?? t}</option>)}</NativeSelect></Label>
+            <Label>KYC number *<Input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} required maxLength={30} /></Label>
+            <Label>Document (JPG, PNG or PDF, max 5 MB){kyc?.hasDoc ? '' : ' *'}<Input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required={!kyc?.hasDoc} /></Label>
           </div>
           <ErrorBox error={save.error} />
-          <div className="row"><button className="primary" disabled={save.busy}>{save.busy ? 'Submitting…' : 'Submit KYC'}</button></div>
+          <div className="row"><Button type="submit" variant="primary" disabled={save.busy}>{save.busy ? 'Submitting…' : 'Submit KYC'}</Button></div>
         </form>
       )}
     </PortalShell>

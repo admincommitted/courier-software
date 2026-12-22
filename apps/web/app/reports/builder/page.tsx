@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useMemo, useState } from 'react';
 import ReportTabs from '@/components/ReportTabs';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Alert, Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Col = { key: string; label: string; group: string; cost: boolean; num: boolean };
@@ -61,40 +61,40 @@ export default function ReportBuilder() {
       <ReportTabs />
       <ErrorBox error={cat.error || list.error || act.error} />
       <div className="rb">
-        <div className="panel rb-list">
-          <div className="row" style={{ marginBottom: 6 }}><b>Saved reports</b><div className="spacer" />{can('reports:create') && <button className="primary" onClick={() => open()}>+ New report</button>}</div>
-          <table className="dense">
-            <thead><tr><th>Name</th><th className="r">Cols</th><th></th></tr></thead>
-            <tbody>
+        <Card className="rb-list">
+          <div className="row" style={{ marginBottom: 6 }}><b>Saved reports</b><div className="spacer" />{can('reports:create') && <Button variant="primary" onClick={() => open()}>+ New report</Button>}</div>
+          <Table className="dense">
+            <TableHeader><TableRow><TableHead>Name</TableHead><TableHead className="r">Cols</TableHead><TableHead></TableHead></TableRow></TableHeader>
+            <TableBody>
               {list.data?.map((r) => (
-                <tr key={r.id} className={f?.id === r.id ? 'sel' : ''}>
-                  <td>
+                <TableRow key={r.id} className={f?.id === r.id ? 'sel' : ''}>
+                  <TableCell>
                     <Link href={`/reports/custom?id=${r.id}`}>{r.name}</Link>
-                    {!r.active && <span className="badge CANCELLED" style={{ marginLeft: 6 }}>Off</span>}
-                    {r.portal && <span className="badge RECEIVED" style={{ marginLeft: 6 }}>Portal</span>}
-                  </td>
-                  <td className="r">{(r.columns as string[]).length}</td>
-                  <td className="r">{edit && <button className="link" onClick={() => open(r)}>Edit</button>}</td>
-                </tr>
+                    {!r.active && <Badge value="CANCELLED" style={{ marginLeft: 6 }}>Off</Badge>}
+                    {r.portal && <Badge value="RECEIVED" style={{ marginLeft: 6 }}>Portal</Badge>}
+                  </TableCell>
+                  <TableCell className="r">{(r.columns as string[]).length}</TableCell>
+                  <TableCell className="r">{edit && <Button variant="link" onClick={() => open(r)}>Edit</Button>}</TableCell>
+                </TableRow>
               ))}
-              {list.data && !list.data.length && <tr><td colSpan={3} className="muted">No reports yet. Make one with “New report”.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+              {list.data && !list.data.length && <TableRow><TableCell colSpan={3} className="muted">No reports yet. Make one with “New report”.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </Card>
 
         {f && cat.data && (
           <form className="panel rb-form" onSubmit={save}>
             <div className="row">
-              <label style={{ flex: 1 }}>Report name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={2} maxLength={120} /></label>
-              <label className="check-inline"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</label>
-              <label className="check-inline" title="Customers see it under Reports in their portal (own AWBs only)"><input type="checkbox" checked={f.portal} onChange={(e) => setF({ ...f, portal: e.target.checked })} />Customer portal</label>
+              <Label style={{ flex: 1 }}>Report name<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={2} maxLength={120} /></Label>
+              <Label className="check-inline"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</Label>
+              <Label className="check-inline" title="Customers see it under Reports in their portal (own AWBs only)"><Input type="checkbox" checked={f.portal} onChange={(e) => setF({ ...f, portal: e.target.checked })} />Customer portal</Label>
             </div>
-            {f.portal && costPicked && <div className="error">Vendor / cost columns cannot be on a portal report. Remove them or untick Customer portal.</div>}
+            {f.portal && costPicked && <Alert variant="error">Vendor / cost columns cannot be on a portal report. Remove them or untick Customer portal.</Alert>}
 
             <div className="rb-grid">
               <div>
                 <h3>Columns <span className="muted">({f.columns.length} picked)</span></h3>
-                <input placeholder="Search columns…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
+                <Input placeholder="Search columns…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: '100%', marginBottom: 6 }} />
                 <div className="rb-cols">
                   {groups.map((g) => {
                     const items = cols.filter((c) => c.group === g && (!q || c.label.toLowerCase().includes(q)));
@@ -103,7 +103,7 @@ export default function ReportBuilder() {
                       <fieldset key={g}>
                         <legend>{g}</legend>
                         {items.map((c) => (
-                          <label key={c.key} className="check-inline"><input type="checkbox" checked={f.columns.includes(c.key)} onChange={() => toggleCol(c.key)} />{c.label}{c.cost && <span className="muted"> (cost)</span>}</label>
+                          <Label key={c.key} className="check-inline"><Input type="checkbox" checked={f.columns.includes(c.key)} onChange={() => toggleCol(c.key)} />{c.label}{c.cost && <span className="muted"> (cost)</span>}</Label>
                         ))}
                       </fieldset>
                     );
@@ -116,47 +116,47 @@ export default function ReportBuilder() {
                   {f.columns.map((k, i) => (
                     <li key={k}>
                       <span>{byKey.get(k)?.label ?? k}</span>
-                      <button type="button" className="link" onClick={() => move(i, -1)} disabled={i === 0} title="Move up">▲</button>
-                      <button type="button" className="link" onClick={() => move(i, 1)} disabled={i === f.columns.length - 1} title="Move down">▼</button>
-                      <button type="button" className="link" onClick={() => toggleCol(k)} title="Remove">✕</button>
+                      <Button type="button" variant="link" onClick={() => move(i, -1)} disabled={i === 0} title="Move up">▲</Button>
+                      <Button type="button" variant="link" onClick={() => move(i, 1)} disabled={i === f.columns.length - 1} title="Move down">▼</Button>
+                      <Button type="button" variant="link" onClick={() => toggleCol(k)} title="Remove">✕</Button>
                     </li>
                   ))}
                 </ol>
                 <h3>Filters (always applied)</h3>
                 <div className="rb-switches">
                   {cat.data.filters.map((x) => (
-                    <label key={x.key} className="check-inline"><input type="checkbox" checked={!!f.filters[x.key]} onChange={(e) => setF({ ...f, filters: { ...f.filters, [x.key]: e.target.checked } })} />{x.label}</label>
+                    <Label key={x.key} className="check-inline"><Input type="checkbox" checked={!!f.filters[x.key]} onChange={(e) => setF({ ...f, filters: { ...f.filters, [x.key]: e.target.checked } })} />{x.label}</Label>
                   ))}
                 </div>
                 <h3>Fixed columns <span className="muted">(same value on every row, at the end)</span></h3>
                 {f.settings.fixedColumns.map((c, i) => (
                   <div key={i} className="row" style={{ gap: 6, marginBottom: 4 }}>
-                    <input placeholder="Column name" value={c.name} onChange={(e) => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) } })} />
-                    <input placeholder="Value" value={c.value} onChange={(e) => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) } })} />
-                    <button type="button" className="link" onClick={() => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.filter((_, j) => j !== i) } })}>✕</button>
+                    <Input placeholder="Column name" value={c.name} onChange={(e) => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) } })} />
+                    <Input placeholder="Value" value={c.value} onChange={(e) => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) } })} />
+                    <Button type="button" variant="link" onClick={() => setF({ ...f, settings: { fixedColumns: f.settings.fixedColumns.filter((_, j) => j !== i) } })}>✕</Button>
                   </div>
                 ))}
-                {f.settings.fixedColumns.length < 10 && <button type="button" className="link" onClick={() => setF({ ...f, settings: { fixedColumns: [...f.settings.fixedColumns, { name: '', value: '' }] } })}>+ Add fixed column</button>}
+                {f.settings.fixedColumns.length < 10 && <Button type="button" variant="link" onClick={() => setF({ ...f, settings: { fixedColumns: [...f.settings.fixedColumns, { name: '', value: '' }] } })}>+ Add fixed column</Button>}
                 <h3>Who can run it <span className="muted">(none ticked = every role with Reports)</span></h3>
                 <div className="rb-switches">
                   {cat.data.roles.map((r) => (
-                    <label key={r} className="check-inline"><input type="checkbox" checked={f.roles.includes(r)} onChange={(e) => setF({ ...f, roles: e.target.checked ? [...f.roles, r] : f.roles.filter((x) => x !== r) })} />{r}</label>
+                    <Label key={r} className="check-inline"><Input type="checkbox" checked={f.roles.includes(r)} onChange={(e) => setF({ ...f, roles: e.target.checked ? [...f.roles, r] : f.roles.filter((x) => x !== r) })} />{r}</Label>
                   ))}
                 </div>
               </div>
             </div>
             <div className="row" style={{ marginTop: 10 }}>
-              <button className="primary" disabled={act.busy || !f.columns.length || (f.portal && costPicked)}>{f.id ? 'Save changes' : 'Create report'}</button>
+              <Button type="submit" variant="primary" disabled={act.busy || !f.columns.length || (f.portal && costPicked)}>{f.id ? 'Save changes' : 'Create report'}</Button>
               {f.id && <Link href={`/reports/custom?id=${f.id}`}>Run report →</Link>}
               {msg && <span className="ok">{msg}</span>}
               <div className="spacer" />
-              {f.id && can('reports:create') && <button type="button" onClick={copy}>Copy as new</button>}
-              {f.id && can('reports:delete') && <button type="button" className="danger" onClick={remove}>Delete</button>}
-              <button type="button" onClick={() => setF(null)}>Close</button>
+              {f.id && can('reports:create') && <Button type="button" onClick={copy}>Copy as new</Button>}
+              {f.id && can('reports:delete') && <Button type="button" variant="danger" onClick={remove}>Delete</Button>}
+              <Button type="button" onClick={() => setF(null)}>Close</Button>
             </div>
           </form>
         )}
-        {!f && <div className="panel muted rb-form">Pick a report on the left to edit it, or click its name to run it. A report is a list of AWB columns plus fixed filters (like “only unbilled” or “POD missing”); dates, customer, service and hub are chosen when you run it.</div>}
+        {!f && <Card className="muted rb-form">Pick a report on the left to edit it, or click its name to run it. A report is a list of AWB columns plus fixed filters (like “only unbilled” or “POD missing”); dates, customer, service and hub are chosen when you run it.</Card>}
       </div>
     </Shell>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
 
 export type Catalog = { modules: string[]; actions: string[]; special: Record<string, string> };
 
@@ -48,32 +49,32 @@ export default function PermissionMatrix({ catalog, base, extra = [], denied = [
   return (
     <div className="pm">
       <div className="row" style={{ marginBottom: 6 }}>
-        <label className="check-inline"><input type="checkbox" disabled={disabled} checked={all.every(on)} onChange={(e) => setMany(all, e.target.checked)} />Select all</label>
+        <Label className="check-inline"><Input type="checkbox" disabled={disabled} checked={all.every(on)} onChange={(e) => setMany(all, e.target.checked)} />Select all</Label>
         {mode === 'user' && <span className="muted" style={{ fontSize: 12 }}>Ticks come from the role. A cell with a dot is changed for this user only.</span>}
       </div>
       <div className="table-scroll">
-        <table className="dense pm-table">
-          <thead><tr><th>Module</th><th>All</th>{catalog.actions.map((a) => <th key={a}>{label(a)}</th>)}</tr></thead>
-          <tbody>
+        <Table className="dense pm-table">
+          <TableHeader><TableRow><TableHead>Module</TableHead><TableHead>All</TableHead>{catalog.actions.map((a) => <TableHead key={a}>{label(a)}</TableHead>)}</TableRow></TableHeader>
+          <TableBody>
             {catalog.modules.map((m) => {
               const keys = catalog.actions.map((a) => `${m}:${a}`);
               return (
-                <tr key={m}>
-                  <td>{label(m)}</td>
-                  <td><input type="checkbox" disabled={disabled} checked={keys.every(on)} onChange={(e) => setMany(keys, e.target.checked)} /></td>
+                <TableRow key={m}>
+                  <TableCell>{label(m)}</TableCell>
+                  <TableCell><Input type="checkbox" disabled={disabled} checked={keys.every(on)} onChange={(e) => setMany(keys, e.target.checked)} /></TableCell>
                   {keys.map((k) => (
-                    <td key={k} className={changed(k) ? 'pm-changed' : ''}><input type="checkbox" disabled={disabled} checked={on(k)} onChange={(e) => setMany([k], e.target.checked)} title={k} /></td>
+                    <TableCell key={k} className={changed(k) ? 'pm-changed' : ''}><Input type="checkbox" disabled={disabled} checked={on(k)} onChange={(e) => setMany([k], e.target.checked)} title={k} /></TableCell>
                   ))}
-                </tr>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <h3 style={{ fontSize: 13, margin: '12px 0 6px' }}>Special rights</h3>
       <div className="pm-special">
         {Object.entries(catalog.special).map(([k, d]) => (
-          <label key={k} className={`check-inline ${changed(k) ? 'pm-changed' : ''}`} title={k}><input type="checkbox" disabled={disabled} checked={on(k)} onChange={(e) => setMany([k], e.target.checked)} />{d}</label>
+          <Label key={k} className={`check-inline ${changed(k) ? 'pm-changed' : ''}`} title={k}><Input type="checkbox" disabled={disabled} checked={on(k)} onChange={(e) => setMany([k], e.target.checked)} />{d}</Label>
         ))}
       </div>
     </div>

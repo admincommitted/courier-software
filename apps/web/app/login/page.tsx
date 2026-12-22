@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
-import { ErrorBox, useAction } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, useAction } from '@/components/ui';
 import { api, session } from '@/lib/api';
 import { isFieldUser } from '@/lib/field';
 
@@ -26,11 +26,11 @@ export default function LoginPage() {
       <form className="panel" onSubmit={submit} style={{ width: 340 }}>
         <h1>Sign in</h1>
         <ErrorBox error={error} />
-        <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus /></label>
+        <Label>Email<Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus /></Label>
         <div style={{ height: 10 }} />
-        <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+        <Label>Password<Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></Label>
         <div style={{ height: 16 }} />
-        <button className="primary" disabled={busy} style={{ width: '100%' }}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <Button variant="primary" type="submit" disabled={busy} style={{ width: '100%' }}>{busy ? 'Signing in…' : 'Sign in'}</Button>
       </form>
     </div>
   );

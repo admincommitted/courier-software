@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import HistoryButton from '@/components/History';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 const TYPES = ['ORIGIN', 'TRANSIT', 'DESTINATION', 'BRANCH', 'FRANCHISE'];
@@ -41,7 +41,7 @@ export default function Hubs() {
       <div className="row" style={{ marginBottom: 8 }}>
         <h1 style={{ margin: 0 }}>Hub master</h1>
         <div className="spacer" />
-        {can('hubs:create') && <button className="primary" onClick={() => setF({ active: true, isDestination: false, country: 'IN' })}>New hub</button>}
+        {can('hubs:create') && <Button variant="primary" onClick={() => setF({ active: true, isDestination: false, country: 'IN' })}>New hub</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {f && (
@@ -49,41 +49,41 @@ export default function Hubs() {
           <h2>{f.id ? `Edit ${f.code}` : 'New hub'}</h2>
           <div className="grid4">
             {TEXT.map(([k, label]) => (
-              <label key={k}>{label}<input required={label.endsWith('*')} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: UPPER.has(k) ? e.target.value.toUpperCase() : e.target.value })} /></label>
+              <Label key={k}>{label}<Input required={label.endsWith('*')} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: UPPER.has(k) ? e.target.value.toUpperCase() : e.target.value })} /></Label>
             ))}
-            <label>Type<select value={f.type ?? ''} onChange={(e) => setF({ ...f, type: e.target.value })}><option value="">—</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-            <label>Company<select value={f.companyId ?? ''} onChange={(e) => setF({ ...f, companyId: e.target.value })}><option value="">—</option>{(companies.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
+            <Label>Type<NativeSelect value={f.type ?? ''} onChange={(e) => setF({ ...f, type: e.target.value })}><option value="">—</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</NativeSelect></Label>
+            <Label>Company<NativeSelect value={f.companyId ?? ''} onChange={(e) => setF({ ...f, companyId: e.target.value })}><option value="">—</option>{(companies.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
           </div>
-          <label style={{ marginTop: 8 }}>Address<textarea rows={2} value={f.address ?? ''} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+          <Label style={{ marginTop: 8 }}>Address<Textarea rows={2} value={f.address ?? ''} onChange={(e) => setF({ ...f, address: e.target.value })} /></Label>
           <div className="row" style={{ marginTop: 8 }}>
-            <label className="check-inline"><input type="checkbox" checked={!!f.isDestination} onChange={(e) => setF({ ...f, isDestination: e.target.checked })} />Is destination hub</label>
-            <label className="check-inline"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</label>
+            <Label className="check-inline"><Input type="checkbox" checked={!!f.isDestination} onChange={(e) => setF({ ...f, isDestination: e.target.checked })} />Is destination hub</Label>
+            <Label className="check-inline"><Input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />Active</Label>
             <div className="spacer" />
-            <button type="button" onClick={() => setF(null)}>Cancel</button>
-            <button className="primary" disabled={act.busy}>Save</button>
+            <Button type="button" onClick={() => setF(null)}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
           </div>
         </form>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder="Code, name or city" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
-          <select value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+          <Input placeholder="Code, name or city" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+          <NativeSelect value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</NativeSelect>
           <span className="muted">{rows.length} hubs</span>
         </div>
-        <div className="table-scroll"><table>
-          <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>City</th><th>State</th><th>Airport</th><th>Contact</th><th>Company</th><th>Destination</th><th>Status</th><th /></tr></thead>
-          <tbody>
+        <div className="table-scroll"><Table>
+          <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>City</TableHead><TableHead>State</TableHead><TableHead>Airport</TableHead><TableHead>Contact</TableHead><TableHead>Company</TableHead><TableHead>Destination</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {rows.map((h) => (
-              <tr key={h.id}>
-                <td><b>{h.code}</b></td><td>{h.name}</td><td>{h.type ?? ''}</td><td>{h.city ?? ''}</td><td>{h.state ?? ''}</td><td>{h.airportCode ?? ''}</td>
-                <td>{[h.phone, h.email].filter(Boolean).join(' · ')}</td><td>{co(h.companyId)}</td><td>{h.isDestination ? 'Yes' : ''}</td>
-                <td>{h.active ? <span className="badge DELIVERED">Active</span> : <span className="badge">Inactive</span>}</td>
-                <td className="nowrap">{can('hubs:update') && <button className="link" onClick={() => setF({ ...h })}>Edit</button>}<HistoryButton entity="hub" id={h.id} title={`Hub ${h.code}`} /></td>
-              </tr>
+              <TableRow key={h.id}>
+                <TableCell><b>{h.code}</b></TableCell><TableCell>{h.name}</TableCell><TableCell>{h.type ?? ''}</TableCell><TableCell>{h.city ?? ''}</TableCell><TableCell>{h.state ?? ''}</TableCell><TableCell>{h.airportCode ?? ''}</TableCell>
+                <TableCell>{[h.phone, h.email].filter(Boolean).join(' · ')}</TableCell><TableCell>{co(h.companyId)}</TableCell><TableCell>{h.isDestination ? 'Yes' : ''}</TableCell>
+                <TableCell>{h.active ? <Badge value="DELIVERED">Active</Badge> : <Badge value="">Inactive</Badge>}</TableCell>
+                <TableCell className="nowrap">{can('hubs:update') && <Button variant="link" onClick={() => setF({ ...h })}>Edit</Button>}<HistoryButton entity="hub" id={h.id} title={`Hub ${h.code}`} /></TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table></div>
-      </div>
+          </TableBody>
+        </Table></div>
+      </Card>
     </Shell>
   );
 }

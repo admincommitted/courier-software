@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ReportTabs from '@/components/ReportTabs';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { can, fmt, openFile } from '@/lib/api';
 import { istToday, monthStart, qs } from '@/lib/reports';
 
@@ -22,39 +22,39 @@ export default function WeightDifference() {
     <Shell title="Weight difference">
       <h1>Reports</h1>
       <ReportTabs />
-      <div className="panel row">
-        <label>From<input type="date" value={f.from} onChange={set('from')} /></label>
-        <label>To<input type="date" value={f.to} onChange={set('to')} /></label>
-        <label>Min. difference (kg)<input type="number" min={0} step="0.01" value={f.minDiff} onChange={set('minDiff')} style={{ width: 90 }} /></label>
+      <Card className="row">
+        <Label>From<Input type="date" value={f.from} onChange={set('from')} /></Label>
+        <Label>To<Input type="date" value={f.to} onChange={set('to')} /></Label>
+        <Label>Min. difference (kg)<Input type="number" min={0} step="0.01" value={f.minDiff} onChange={set('minDiff')} style={{ width: 90 }} /></Label>
         <div className="spacer" />
-        {can('reports:export') && <button onClick={() => act.run(() => openFile(`/reports/weight-difference.csv?${query}`, `weight-difference-${f.from}-${f.to}.csv`))}>Export CSV</button>}
-      </div>
+        {can('reports:export') && <Button onClick={() => act.run(() => openFile(`/reports/weight-difference.csv?${query}`, `weight-difference-${f.from}-${f.to}.csv`))}>Export CSV</Button>}
+      </Card>
       <ErrorBox error={r.error || act.error} />
       {t && (
         <div className="grid4" style={{ marginBottom: 16 }}>
-          <div className="panel kpi"><span className="muted">AWBs</span><b>{t.awbs}</b></div>
-          <div className="panel kpi"><span className="muted">Vendor heavier</span><b className={t.heavier ? 'neg' : ''}>{t.heavier}</b></div>
-          <div className="panel kpi"><span className="muted">Vendor lighter</span><b>{t.lighter}</b></div>
-          <div className="panel kpi"><span className="muted">Extra kg billed</span><b>{Number(t.extraKg)} kg</b></div>
+          <Card className="kpi"><span className="muted">AWBs</span><b>{t.awbs}</b></Card>
+          <Card className="kpi"><span className="muted">Vendor heavier</span><b className={t.heavier ? 'neg' : ''}>{t.heavier}</b></Card>
+          <Card className="kpi"><span className="muted">Vendor lighter</span><b>{t.lighter}</b></Card>
+          <Card className="kpi"><span className="muted">Extra kg billed</span><b>{Number(t.extraKg)} kg</b></Card>
         </div>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>AWB</th><th>Date</th><th>Customer</th><th>Service</th><th>Vendor</th><th>Dest</th><th className="r">Our chg wt</th><th className="r">Scale wt</th><th className="r">Vendor wt</th><th className="r">Difference</th><th>Vendor bill</th><th>Invoiced</th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Service</TableHead><TableHead>Vendor</TableHead><TableHead>Dest</TableHead><TableHead className="r">Our chg wt</TableHead><TableHead className="r">Scale wt</TableHead><TableHead className="r">Vendor wt</TableHead><TableHead className="r">Difference</TableHead><TableHead>Vendor bill</TableHead><TableHead>Invoiced</TableHead></TableRow></TableHeader>
+          <TableBody>
             {rows.map((x) => (
-              <tr key={x.id}>
-                <td><Link href={`/shipments/${x.awbNo}`}>{x.awbNo}</Link></td>
-                <td>{fmt.date(x.bookingDate)}</td><td>{x.customer}</td><td>{x.service}</td><td>{x.vendor}</td><td>{x.dest}</td>
-                <td className="r">{Number(x.ourWeight)}</td><td className="r">{x.scaleWeight ? Number(x.scaleWeight) : '–'}</td><td className="r">{Number(x.vendorWeight)}</td>
-                <td className={`r ${Number(x.diff) > 0 ? 'neg' : ''}`}>{Number(x.diff) > 0 ? '+' : ''}{Number(x.diff)} kg</td>
-                <td>{x.billNo ?? '–'}</td><td>{x.invoiced ? 'Yes' : 'No'}</td>
-              </tr>
+              <TableRow key={x.id}>
+                <TableCell><Link href={`/shipments/${x.awbNo}`}>{x.awbNo}</Link></TableCell>
+                <TableCell>{fmt.date(x.bookingDate)}</TableCell><TableCell>{x.customer}</TableCell><TableCell>{x.service}</TableCell><TableCell>{x.vendor}</TableCell><TableCell>{x.dest}</TableCell>
+                <TableCell className="r">{Number(x.ourWeight)}</TableCell><TableCell className="r">{x.scaleWeight ? Number(x.scaleWeight) : '–'}</TableCell><TableCell className="r">{Number(x.vendorWeight)}</TableCell>
+                <TableCell className={`r ${Number(x.diff) > 0 ? 'neg' : ''}`}>{Number(x.diff) > 0 ? '+' : ''}{Number(x.diff)} kg</TableCell>
+                <TableCell>{x.billNo ?? '–'}</TableCell><TableCell>{x.invoiced ? 'Yes' : 'No'}</TableCell>
+              </TableRow>
             ))}
-            {!rows.length && !r.loading && <tr><td colSpan={12} className="muted">No weight difference in this period.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {!rows.length && !r.loading && <TableRow><TableCell colSpan={12} className="muted">No weight difference in this period.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

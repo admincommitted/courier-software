@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, useAction, useApi } from '@/components/ui';
 import { api, fmt, openFile } from '@/lib/api';
 
 /** Documents our team shared and the notes on this AWB; the customer can reply. */
@@ -20,21 +20,21 @@ function Notes({ awb }: { awb: string }) {
   }
   return (
     <div className="grid2">
-      <div className="panel">
+      <Card>
         <h2>Documents</h2>
         {docs.data?.rows.length ? (
           <ul>{docs.data.rows.map((d) => <li key={d.id}><a href="#" onClick={(e) => { e.preventDefault(); void act.run(() => openFile(`/portal/shipments/${awb}/attachments/${d.id}`)); }}>{d.name}</a> <span className="muted">{fmt.date(d.createdAt)}</span></li>)}</ul>
         ) : <p className="muted">No documents shared yet.</p>}
-      </div>
-      <div className="panel">
+      </Card>
+      <Card>
         <h2>Notes</h2>
         <ErrorBox error={act.error} />
         <form className="row" onSubmit={add} style={{ marginBottom: 10 }}>
-          <input style={{ flex: 1 }} value={text} onChange={(e) => setText(e.target.value)} required minLength={2} maxLength={1000} placeholder="Write a note to our team" />
-          <button disabled={act.busy}>Send</button>
+          <Input style={{ flex: 1 }} value={text} onChange={(e) => setText(e.target.value)} required minLength={2} maxLength={1000} placeholder="Write a note to our team" />
+          <Button type="submit" disabled={act.busy}>Send</Button>
         </form>
         <ul className="comments">{notes.data?.rows.map((c) => <li key={c.id} className="shared"><div>{c.text}</div><span className="muted">{c.by ?? 'You'} · {fmt.dateTime(c.createdAt)}</span></li>)}</ul>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -60,14 +60,14 @@ function Detail() {
         <h1 style={{ margin: 0 }}>AWB {s.awbNo}</h1>
         <Badge value={s.status} />
         <div className="spacer" />
-        {s.status !== 'CANCELLED' && s.labelAllowed !== false && <button onClick={() => act.run(() => openFile(`/portal/shipments/${s.awbNo}/label`))}>Print label</button>}
-        <Link href={`/portal/complaints?awb=${s.awbNo}`} className="btn">Raise complaint</Link>
-        {s.status === 'BOOKED' && <button className="danger" disabled={act.busy} onClick={cancel}>Cancel booking</button>}
+        {s.status !== 'CANCELLED' && s.labelAllowed !== false && <Button onClick={() => act.run(() => openFile(`/portal/shipments/${s.awbNo}/label`))}>Print label</Button>}
+        <ButtonLink href={`/portal/complaints?awb=${s.awbNo}`} look="btn">Raise complaint</ButtonLink>
+        {s.status === 'BOOKED' && <Button variant="danger" disabled={act.busy} onClick={cancel}>Cancel booking</Button>}
       </div>
-      {sp.get('booked') && <div className="panel" style={{ background: '#e3f4ea', borderColor: '#b7e1c6' }}>Booked. Print the label and stick it on the parcel. Our team will pick it up or you can drop it at our office.</div>}
+      {sp.get('booked') && <Card style={{ background: '#e3f4ea', borderColor: '#b7e1c6' }}>Booked. Print the label and stick it on the parcel. Our team will pick it up or you can drop it at our office.</Card>}
       <ErrorBox error={act.error} />
       <div className="grid2">
-        <div className="panel kv">
+        <Card className="kv">
           <div>Booked on</div><div>{fmt.date(s.bookingDate)}</div>
           <div>Service</div><div>{s.service?.name}</div>
           {s.forwardingNo && <><div>Carrier tracking no.</div><div>{s.forwardingNo}</div></>}
@@ -79,8 +79,8 @@ function Detail() {
           {s.taxableAmount != null && <><div>Charges</div><div>Freight {fmt.money(s.freight)} + fuel {fmt.money(s.fuelSurcharge)} + other {fmt.money(s.otherCharges)} = <b>₹ {fmt.money(s.taxableAmount)}</b> <span className="muted">(excl. GST)</span></div></>}
           <div>Invoice</div><div>{s.invoice ? s.invoice.invoiceNo : 'Not billed yet'}</div>
           {s.deliveredAt && <><div>Delivered</div><div>{fmt.dateTime(s.deliveredAt)}{s.receiverName ? ` · received by ${s.receiverName}` : ''}</div></>}
-        </div>
-        <div className="panel">
+        </Card>
+        <Card>
           <h2>Tracking</h2>
           {s.events.length ? (
             <ul className="track">
@@ -89,7 +89,7 @@ function Detail() {
               ))}
             </ul>
           ) : <p className="muted">No updates yet.</p>}
-        </div>
+        </Card>
       </div>
       <Notes awb={s.awbNo} />
     </>

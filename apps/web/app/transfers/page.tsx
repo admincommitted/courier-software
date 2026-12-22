@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 export default function Transfers() {
@@ -41,11 +41,11 @@ export default function Transfers() {
     if (r) router.push(`/transfers/${r.id}`);
   }
 
-  const Table = ({ rows }: { rows: any[] | null }) => (
-    <table className="dense">
-      <thead><tr><th>Transfer</th><th>Created</th><th>From</th><th>To</th><th>Vehicle</th><th className="r">AWBs</th><th className="r">PCS</th><th className="r">Weight</th><th className="r">AWBs left</th><th className="r">PCS remaining</th><th>Dispatched</th><th>Received</th><th>Status</th></tr></thead>
-      <tbody>{rows?.map((t) => <tr key={t.id}><td><Link href={`/transfers/${t.id}`}>{t.transferNo}</Link></td><td>{fmt.date(t.createdAt)}</td><td>{t.fromHub.code}</td><td>{t.toHub.code}</td><td>{t.vehicleNo}</td><td className="r">{t.awbCount}</td><td className="r">{t.pieces}</td><td className="r">{t.weight}</td><td className="r">{t.status === 'OPEN' ? '' : t.awbRemaining}</td><td className={`r${t.status === 'RECEIVED' && t.pcsRemaining ? ' neg' : ''}`}>{t.status === 'OPEN' ? '' : t.pcsRemaining}</td><td>{fmt.dateTime(t.dispatchedAt)}</td><td>{fmt.dateTime(t.receivedAt)}</td><td><Badge value={t.status} /></td></tr>)}</tbody>
-    </table>
+  const TransferTable = ({ rows }: { rows: any[] | null }) => (
+    <Table className="dense">
+      <TableHeader><TableRow><TableHead>Transfer</TableHead><TableHead>Created</TableHead><TableHead>From</TableHead><TableHead>To</TableHead><TableHead>Vehicle</TableHead><TableHead className="r">AWBs</TableHead><TableHead className="r">PCS</TableHead><TableHead className="r">Weight</TableHead><TableHead className="r">AWBs left</TableHead><TableHead className="r">PCS remaining</TableHead><TableHead>Dispatched</TableHead><TableHead>Received</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+      <TableBody>{rows?.map((t) => <TableRow key={t.id}><TableCell><Link href={`/transfers/${t.id}`}>{t.transferNo}</Link></TableCell><TableCell>{fmt.date(t.createdAt)}</TableCell><TableCell>{t.fromHub.code}</TableCell><TableCell>{t.toHub.code}</TableCell><TableCell>{t.vehicleNo}</TableCell><TableCell className="r">{t.awbCount}</TableCell><TableCell className="r">{t.pieces}</TableCell><TableCell className="r">{t.weight}</TableCell><TableCell className="r">{t.status === 'OPEN' ? '' : t.awbRemaining}</TableCell><TableCell className={`r${t.status === 'RECEIVED' && t.pcsRemaining ? ' neg' : ''}`}>{t.status === 'OPEN' ? '' : t.pcsRemaining}</TableCell><TableCell>{fmt.dateTime(t.dispatchedAt)}</TableCell><TableCell>{fmt.dateTime(t.receivedAt)}</TableCell><TableCell><Badge value={t.status} /></TableCell></TableRow>)}</TableBody>
+    </Table>
   );
 
   return (
@@ -54,52 +54,52 @@ export default function Transfers() {
       <ErrorBox error={act.error || list.error} />
       {can('transfer:create') && (
         <form className="panel row" onSubmit={create}>
-          <label>From hub<select value={f.fromHubId} onChange={(e) => setF({ ...f, fromHubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-          <label>To hub<select value={f.toHubId} onChange={(e) => setF({ ...f, toHubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.filter((h) => h.id !== f.fromHubId).map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-          <label>Vehicle<input value={f.vehicleNo} onChange={(e) => setF({ ...f, vehicleNo: e.target.value.toUpperCase() })} style={{ width: 130 }} /></label>
-          <label>Driver<input value={f.driverName} onChange={(e) => setF({ ...f, driverName: e.target.value })} /></label>
-          <button className="primary" disabled={act.busy}>New transfer</button>
+          <Label>From hub<NativeSelect value={f.fromHubId} onChange={(e) => setF({ ...f, fromHubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+          <Label>To hub<NativeSelect value={f.toHubId} onChange={(e) => setF({ ...f, toHubId: e.target.value })} required><option value="">Select…</option>{hubs.data?.filter((h) => h.id !== f.fromHubId).map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+          <Label>Vehicle<Input value={f.vehicleNo} onChange={(e) => setF({ ...f, vehicleNo: e.target.value.toUpperCase() })} style={{ width: 130 }} /></Label>
+          <Label>Driver<Input value={f.driverName} onChange={(e) => setF({ ...f, driverName: e.target.value })} /></Label>
+          <Button type="submit" variant="primary" disabled={act.busy}>New transfer</Button>
         </form>
       )}
       {!!incoming.data?.length && (
-        <div className="panel">
+        <Card>
           <div className="row" style={{ marginBottom: 8 }}>
             <h2 style={{ margin: 0 }}>Incoming to my hub ({incoming.data.length})</h2>
             <div className="spacer" />
             {can('transfer:update') && (
               <form className="row" onSubmit={receive}>
-                <label>Receive scan (AWB / forwarding / reference)<input value={scan} onChange={(e) => setScan(e.target.value)} required style={{ width: 220 }} /></label>
-                <button className="primary" disabled={scanAct.busy}>Receive</button>
+                <Label>Receive scan (AWB / forwarding / reference)<Input value={scan} onChange={(e) => setScan(e.target.value)} required style={{ width: 220 }} /></Label>
+                <Button type="submit" variant="primary" disabled={scanAct.busy}>Receive</Button>
               </form>
             )}
-            <button type="button" onClick={() => setShowAwbs(!showAwbs)}>{showAwbs ? 'Hide incoming AWBs' : 'Get all incoming AWBs'}</button>
+            <Button type="button" onClick={() => setShowAwbs(!showAwbs)}>{showAwbs ? 'Hide incoming AWBs' : 'Get all incoming AWBs'}</Button>
           </div>
           <ErrorBox error={scanAct.error} />
           {last && <p className="ok-msg" style={{ margin: '0 0 8px' }}>Received {last.awbNo} on {last.transferNo}{last.remaining ? ` · ${last.remaining} AWB(s) left` : ' · transfer complete'}</p>}
-          <Table rows={incoming.data} />
+          <TransferTable rows={incoming.data} />
           {showAwbs && (
-            <table className="dense" style={{ marginTop: 10 }}>
-              <thead><tr><th>AWB</th><th>Forwarding</th><th>Customer</th><th>Dest.</th><th className="r">PCS</th><th className="r">Wt</th><th>Transfer</th><th>From</th><th>Dispatched</th></tr></thead>
-              <tbody>{awbs.data?.map((a) => <tr key={a.id}><td><Link href={`/shipments/${a.awbNo}`}>{a.awbNo}</Link></td><td>{a.forwardingNo}</td><td>{a.customer.code}</td><td>{a.destCity} {a.destCountry}</td><td className="r">{a.pieces}</td><td className="r">{Number(a.actualWeight)}</td><td><Link href={`/transfers/${a.transfer.id}`}>{a.transfer.transferNo}</Link></td><td>{a.transfer.fromHub.code}</td><td>{fmt.dateTime(a.transfer.dispatchedAt)}</td></tr>)}</tbody>
-            </table>
+            <Table className="dense" style={{ marginTop: 10 }}>
+              <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Forwarding</TableHead><TableHead>Customer</TableHead><TableHead>Dest.</TableHead><TableHead className="r">PCS</TableHead><TableHead className="r">Wt</TableHead><TableHead>Transfer</TableHead><TableHead>From</TableHead><TableHead>Dispatched</TableHead></TableRow></TableHeader>
+              <TableBody>{awbs.data?.map((a) => <TableRow key={a.id}><TableCell><Link href={`/shipments/${a.awbNo}`}>{a.awbNo}</Link></TableCell><TableCell>{a.forwardingNo}</TableCell><TableCell>{a.customer.code}</TableCell><TableCell>{a.destCity} {a.destCountry}</TableCell><TableCell className="r">{a.pieces}</TableCell><TableCell className="r">{Number(a.actualWeight)}</TableCell><TableCell><Link href={`/transfers/${a.transfer.id}`}>{a.transfer.transferNo}</Link></TableCell><TableCell>{a.transfer.fromHub.code}</TableCell><TableCell>{fmt.dateTime(a.transfer.dispatchedAt)}</TableCell></TableRow>)}</TableBody>
+            </Table>
           )}
-        </div>
+        </Card>
       )}
-      <div className="panel">
+      <Card>
         <h2>All transfers</h2>
         <form className="row" style={{ marginBottom: 10 }} onSubmit={(e) => { e.preventDefault(); setApplied(flt); }}>
-          <label>Search<input placeholder="Transfer / vehicle / driver" value={flt.q} onChange={fs('q')} /></label>
-          <label>AWB / parcel<input value={flt.awbNo} onChange={fs('awbNo')} style={{ width: 130 }} /></label>
-          <label>From hub<select value={flt.fromHubId} onChange={fs('fromHubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-          <label>To hub<select value={flt.toHubId} onChange={fs('toHubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</select></label>
-          <label>Status<select value={flt.status} onChange={fs('status')}>{['', 'OPEN', 'DISPATCHED', 'RECEIVED'].map((x) => <option key={x} value={x}>{x || 'All'}</option>)}</select></label>
-          <label>From<input type="date" value={flt.from} onChange={fs('from')} /></label>
-          <label>To<input type="date" value={flt.to} onChange={fs('to')} /></label>
-          <button className="primary">Filter</button>
-          <button type="button" onClick={() => { setFlt(noFilter); setApplied(noFilter); }}>Reset</button>
+          <Label>Search<Input placeholder="Transfer / vehicle / driver" value={flt.q} onChange={fs('q')} /></Label>
+          <Label>AWB / parcel<Input value={flt.awbNo} onChange={fs('awbNo')} style={{ width: 130 }} /></Label>
+          <Label>From hub<NativeSelect value={flt.fromHubId} onChange={fs('fromHubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+          <Label>To hub<NativeSelect value={flt.toHubId} onChange={fs('toHubId')}><option value="">All</option>{hubs.data?.map((h) => <option key={h.id} value={h.id}>{h.code}</option>)}</NativeSelect></Label>
+          <Label>Status<NativeSelect value={flt.status} onChange={fs('status')}>{['', 'OPEN', 'DISPATCHED', 'RECEIVED'].map((x) => <option key={x} value={x}>{x || 'All'}</option>)}</NativeSelect></Label>
+          <Label>From<Input type="date" value={flt.from} onChange={fs('from')} /></Label>
+          <Label>To<Input type="date" value={flt.to} onChange={fs('to')} /></Label>
+          <Button type="submit" variant="primary">Filter</Button>
+          <Button type="button" onClick={() => { setFlt(noFilter); setApplied(noFilter); }}>Reset</Button>
         </form>
-        <Table rows={list.data} />
-      </div>
+        <TransferTable rows={list.data} />
+      </Card>
     </Shell>
   );
 }

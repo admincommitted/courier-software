@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
 import { EInvoiceBadge, STATE_LABEL } from '@/components/EInvoicePanel';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const STATES = ['PENDING', 'FAILED', 'GENERATED', 'CANCELLED', 'NOT_APPLICABLE'];
@@ -32,49 +32,49 @@ export default function EInvoiceRegister() {
     <Shell title="E-invoice register">
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>E-invoice register</h1>
-        {data?.mode === 'SANDBOX' && <span className="badge ON_HOLD">Sandbox mode</span>}
+        {data?.mode === 'SANDBOX' && <Badge value="ON_HOLD">Sandbox mode</Badge>}
         <div className="spacer" />
-        {can('companies:update') && <Link className="button" href="/einvoice/settings">Settings</Link>}
+        {can('companies:update') && <ButtonLink href="/einvoice/settings">Settings</ButtonLink>}
       </div>
       <ErrorBox error={error || act.error} />
       <div className="einv-tiles">
         {STATES.map((s) => (
-          <button key={s} type="button" className={`einv-tile ${state === s ? 'on' : ''}`} onClick={() => setState(state === s ? '' : s)}>
+          <Button key={s} type="button" className={`einv-tile ${state === s ? 'on' : ''}`} onClick={() => setState(state === s ? '' : s)}>
             <span className="muted">{STATE_LABEL[s]}</span><b>{data?.summary?.[s] ?? 0}</b>
-          </button>
+          </Button>
         ))}
       </div>
-      <div className="panel">
+      <Card>
         <div className="row tab-form">
-          <label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          <Label>From<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Label>
+          <Label>To<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Label>
           <div className="spacer" />
-          {can('invoice:einvoice') && <button className="primary" disabled={act.busy || !picked.length} onClick={bulk}>Generate IRN for {picked.length || ''} selected</button>}
+          {can('invoice:einvoice') && <Button variant="primary" disabled={act.busy || !picked.length} onClick={bulk}>Generate IRN for {picked.length || ''} selected</Button>}
         </div>
         {result && <p className={result.failed ? 'error' : 'muted'}>{result.ok} generated{result.failed ? `, ${result.failed} failed: ${result.results.filter((r: any) => !r.ok).map((r: any) => r.error).join(' | ')}` : ''}</p>}
-        <table>
-          <thead><tr>
-            <th><input type="checkbox" checked={!!data?.rows.filter(canPick).length && data.rows.filter(canPick).every((r: any) => pick[key(r)])} onChange={(e) => setPick(Object.fromEntries((data?.rows ?? []).filter(canPick).map((r: any) => [key(r), e.target.checked])))} /></th>
-            <th>Type</th><th>Doc no.</th><th>Date</th><th>Customer</th><th>GSTIN</th><th className="r">Total</th><th>State</th><th>IRN / ack no.</th>
-          </tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow>
+            <TableHead><Input type="checkbox" checked={!!data?.rows.filter(canPick).length && data.rows.filter(canPick).every((r: any) => pick[key(r)])} onChange={(e) => setPick(Object.fromEntries((data?.rows ?? []).filter(canPick).map((r: any) => [key(r), e.target.checked])))} /></TableHead>
+            <TableHead>Type</TableHead><TableHead>Doc no.</TableHead><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>GSTIN</TableHead><TableHead className="r">Total</TableHead><TableHead>State</TableHead><TableHead>IRN / ack no.</TableHead>
+          </TableRow></TableHeader>
+          <TableBody>
             {data?.rows.map((r: any) => (
-              <tr key={key(r)}>
-                <td>{canPick(r) && <input type="checkbox" checked={!!pick[key(r)]} onChange={(e) => setPick({ ...pick, [key(r)]: e.target.checked })} />}</td>
-                <td>{r.docType}</td>
-                <td>{r.kind === 'invoice' ? <Link href={`/invoices/${r.id}`}>{r.docNo}</Link> : r.docNo}</td>
-                <td>{fmt.date(r.date)}</td>
-                <td>{r.customer.code} · {r.customer.name}</td>
-                <td className="mono">{r.customer.gstin ?? '–'}</td>
-                <td className="r">{fmt.money(r.total)}</td>
-                <td><EInvoiceBadge state={r.state} />{r.reason && r.state !== 'NOT_APPLICABLE' && <div className="muted small">{r.reason}</div>}</td>
-                <td className="mono small">{r.irn ? `${r.irn.slice(0, 16)}… · ${r.ackNo}` : ''}</td>
-              </tr>
+              <TableRow key={key(r)}>
+                <TableCell>{canPick(r) && <Input type="checkbox" checked={!!pick[key(r)]} onChange={(e) => setPick({ ...pick, [key(r)]: e.target.checked })} />}</TableCell>
+                <TableCell>{r.docType}</TableCell>
+                <TableCell>{r.kind === 'invoice' ? <Link href={`/invoices/${r.id}`}>{r.docNo}</Link> : r.docNo}</TableCell>
+                <TableCell>{fmt.date(r.date)}</TableCell>
+                <TableCell>{r.customer.code} · {r.customer.name}</TableCell>
+                <TableCell className="mono">{r.customer.gstin ?? '–'}</TableCell>
+                <TableCell className="r">{fmt.money(r.total)}</TableCell>
+                <TableCell><EInvoiceBadge state={r.state} />{r.reason && r.state !== 'NOT_APPLICABLE' && <div className="muted small">{r.reason}</div>}</TableCell>
+                <TableCell className="mono small">{r.irn ? `${r.irn.slice(0, 16)}… · ${r.ackNo}` : ''}</TableCell>
+              </TableRow>
             ))}
-            {data && !data.rows.length && <tr><td colSpan={9} className="muted">No documents in this period.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {data && !data.rows.length && <TableRow><TableCell colSpan={9} className="muted">No documents in this period.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

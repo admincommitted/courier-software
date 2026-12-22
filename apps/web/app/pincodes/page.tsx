@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Shell from '@/components/Shell';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type Pin = { id: string; country: string; pincode: string; city: string; state: string | null; hubCode: string | null; oda: boolean; serviceable: boolean; code: string | null; district: string | null; brandingPickup: boolean; brandingDelivery: boolean; zoneCodes: string | null };
@@ -43,56 +43,56 @@ export default function Pincodes() {
           <form className="panel" onSubmit={save}>
             <h2>Add / change a pincode</h2>
             <div className="grid3">
-              <label>Country<input maxLength={2} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value.toUpperCase() })} /></label>
-              <label>Pincode<input required value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value })} /></label>
-              <label>City<input required value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></label>
-              <label>State<input value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} /></label>
-              <label>Hub code<input value={f.hubCode} onChange={(e) => setF({ ...f, hubCode: e.target.value.toUpperCase() })} /></label>
-              <label>Code<input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></label>
-              <label>District<input value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></label>
-              <label>Zones<input placeholder="zone codes, comma separated" value={f.zoneCodes} onChange={(e) => setF({ ...f, zoneCodes: e.target.value.toUpperCase() })} /></label>
+              <Label>Country<Input maxLength={2} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value.toUpperCase() })} /></Label>
+              <Label>Pincode<Input required value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value })} /></Label>
+              <Label>City<Input required value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></Label>
+              <Label>State<Input value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} /></Label>
+              <Label>Hub code<Input value={f.hubCode} onChange={(e) => setF({ ...f, hubCode: e.target.value.toUpperCase() })} /></Label>
+              <Label>Code<Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Label>
+              <Label>District<Input value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Label>
+              <Label>Zones<Input placeholder="zone codes, comma separated" value={f.zoneCodes} onChange={(e) => setF({ ...f, zoneCodes: e.target.value.toUpperCase() })} /></Label>
             </div>
             <div className="row" style={{ marginTop: 8 }}>
-              <label style={{ flexDirection: 'row', gap: 6 }}><input type="checkbox" checked={f.oda} onChange={(e) => setF({ ...f, oda: e.target.checked })} />Out of delivery area (ODA)</label>
-              <label style={{ flexDirection: 'row', gap: 6 }}><input type="checkbox" checked={f.serviceable} onChange={(e) => setF({ ...f, serviceable: e.target.checked })} />Serviceable</label>
-              <label style={{ flexDirection: 'row', gap: 6 }}><input type="checkbox" checked={f.brandingPickup} onChange={(e) => setF({ ...f, brandingPickup: e.target.checked })} />Branding pickup available</label>
-              <label style={{ flexDirection: 'row', gap: 6 }}><input type="checkbox" checked={f.brandingDelivery} onChange={(e) => setF({ ...f, brandingDelivery: e.target.checked })} />Branding delivery available</label>
+              <Label style={{ flexDirection: 'row', gap: 6 }}><Input type="checkbox" checked={f.oda} onChange={(e) => setF({ ...f, oda: e.target.checked })} />Out of delivery area (ODA)</Label>
+              <Label style={{ flexDirection: 'row', gap: 6 }}><Input type="checkbox" checked={f.serviceable} onChange={(e) => setF({ ...f, serviceable: e.target.checked })} />Serviceable</Label>
+              <Label style={{ flexDirection: 'row', gap: 6 }}><Input type="checkbox" checked={f.brandingPickup} onChange={(e) => setF({ ...f, brandingPickup: e.target.checked })} />Branding pickup available</Label>
+              <Label style={{ flexDirection: 'row', gap: 6 }}><Input type="checkbox" checked={f.brandingDelivery} onChange={(e) => setF({ ...f, brandingDelivery: e.target.checked })} />Branding delivery available</Label>
               <div className="spacer" />
-              <button className="primary" disabled={act.busy}>Save</button>
+              <Button type="submit" variant="primary" disabled={act.busy}>Save</Button>
             </div>
           </form>
-          <div className="panel">
+          <Card>
             <h2>Import CSV</h2>
             <p className="muted" style={{ marginTop: 0 }}>Columns: pincode, city, state, hub, oda (yes/no), serviceable (yes/no), country (default IN).</p>
-            <input type="file" accept=".csv,text/csv" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setCsv(await x.text()); }} />
+            <Input type="file" accept=".csv,text/csv" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setCsv(await x.text()); }} />
             <div className="row" style={{ marginTop: 8 }}>
               <span className="muted">{csv ? `${csv.split('\n').length - 1} rows ready` : ''}</span>
               <div className="spacer" />
-              <button disabled={!csv || act.busy} onClick={importCsv}>Import</button>
+              <Button disabled={!csv || act.busy} onClick={importCsv}>Import</Button>
             </div>
             {res && <p>{res.saved} of {res.rows} saved{res.errors.length ? `, ${res.errors.length} with errors (first: row ${res.errors[0].row} ${res.errors[0].error})` : ''}.</p>}
-          </div>
+          </Card>
         </div>
       )}
-      <div className="panel">
+      <Card>
         <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder="Pincode or city" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
-          <select value={oda} onChange={(e) => setOda(e.target.value)}><option value="">All</option><option value="true">ODA only</option><option value="false">Not ODA</option></select>
+          <Input placeholder="Pincode or city" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+          <NativeSelect value={oda} onChange={(e) => setOda(e.target.value)}><option value="">All</option><option value="true">ODA only</option><option value="false">Not ODA</option></NativeSelect>
           <span className="muted">{list.data?.length ?? 0} shown (max 200)</span>
         </div>
-        <table>
-          <thead><tr><th>Country</th><th>Pincode</th><th>City</th><th>State</th><th>District</th><th>Hub</th><th>Zones</th><th>ODA</th><th>Serviceable</th><th>Branding</th><th /></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>Country</TableHead><TableHead>Pincode</TableHead><TableHead>City</TableHead><TableHead>State</TableHead><TableHead>District</TableHead><TableHead>Hub</TableHead><TableHead>Zones</TableHead><TableHead>ODA</TableHead><TableHead>Serviceable</TableHead><TableHead>Branding</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
             {(list.data ?? []).map((p) => (
-              <tr key={p.id}>
-                <td>{p.country}</td><td><b>{p.pincode}</b></td><td>{p.city}</td><td>{p.state ?? ''}</td><td>{p.district ?? ''}</td><td>{p.hubCode ?? ''}</td><td>{p.zoneCodes ?? ''}</td>
-                <td>{p.oda ? <span className="badge ON_HOLD">ODA</span> : '–'}</td><td>{p.serviceable ? 'Yes' : <span className="neg">No</span>}</td><td>{[p.brandingPickup && 'Pickup', p.brandingDelivery && 'Delivery'].filter(Boolean).join(', ') || '–'}</td>
-                <td>{edit && <button className="link" onClick={() => setF({ country: p.country, pincode: p.pincode, city: p.city, state: p.state ?? '', hubCode: p.hubCode ?? '', oda: p.oda, serviceable: p.serviceable, code: p.code ?? '', district: p.district ?? '', brandingPickup: p.brandingPickup, brandingDelivery: p.brandingDelivery, zoneCodes: p.zoneCodes ?? '' })}>Edit</button>}</td>
-              </tr>
+              <TableRow key={p.id}>
+                <TableCell>{p.country}</TableCell><TableCell><b>{p.pincode}</b></TableCell><TableCell>{p.city}</TableCell><TableCell>{p.state ?? ''}</TableCell><TableCell>{p.district ?? ''}</TableCell><TableCell>{p.hubCode ?? ''}</TableCell><TableCell>{p.zoneCodes ?? ''}</TableCell>
+                <TableCell>{p.oda ? <Badge value="ON_HOLD">ODA</Badge> : '–'}</TableCell><TableCell>{p.serviceable ? 'Yes' : <span className="neg">No</span>}</TableCell><TableCell>{[p.brandingPickup && 'Pickup', p.brandingDelivery && 'Delivery'].filter(Boolean).join(', ') || '–'}</TableCell>
+                <TableCell>{edit && <Button variant="link" onClick={() => setF({ country: p.country, pincode: p.pincode, city: p.city, state: p.state ?? '', hubCode: p.hubCode ?? '', oda: p.oda, serviceable: p.serviceable, code: p.code ?? '', district: p.district ?? '', brandingPickup: p.brandingPickup, brandingDelivery: p.brandingDelivery, zoneCodes: p.zoneCodes ?? '' })}>Edit</Button>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

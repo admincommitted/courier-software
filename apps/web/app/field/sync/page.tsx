@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import FieldShell, { useField } from '@/components/FieldShell';
 import { queue } from '@/lib/field';
+import { Button } from '@/components/ui';
 
 export default function FieldSync() {
   const f = useField();
@@ -16,13 +17,13 @@ export default function FieldSync() {
           {x.error ? <div className="f-err">Office refused it: {x.error}</div> : <div className="f-muted">Waiting for network</div>}
           {x.error && (
             <div className="f-actions">
-              <button className="f-btn bad" onClick={() => { if (confirm('Discard this saved result?')) { queue.remove(x.id); force((n) => n + 1); void f.refresh(); } }}>Discard</button>
+              <Button className="f-btn bad" onClick={() => { if (confirm('Discard this saved result?')) { queue.remove(x.id); force((n) => n + 1); void f.refresh(); } }}>Discard</Button>
             </div>
           )}
         </div>
       ))}
       {!items.length && <p className="f-empty">Everything is sent.</p>}
-      {items.some((x) => !x.error) && <button className="f-btn ok big" style={{ width: '100%' }} onClick={() => void f.refresh()}>Send now</button>}
+      {items.some((x) => !x.error) && <Button className="f-btn ok big" style={{ width: '100%' }} onClick={() => void f.refresh()}>Send now</Button>}
     </FieldShell>
   );
 }

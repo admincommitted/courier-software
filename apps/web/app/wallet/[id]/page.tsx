@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Shell from '@/components/Shell';
 import WalletStatement from '@/components/WalletStatement';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Alert, Button, ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 const MODES = ['UPI', 'NEFT', 'CASH', 'CHEQUE', 'CARD', 'OTHER'];
@@ -40,44 +39,44 @@ export default function WalletDetail() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Wallet · {d ? `${d.customer.code} ${d.customer.name}` : '…'}</h1>
         <div className="spacer" />
-        <Link href="/wallet" className="button">All wallets</Link>
+        <ButtonLink href="/wallet">All wallets</ButtonLink>
       </div>
       <ErrorBox error={w.error || act.error} />
-      {done && <div className="notice">{done}</div>}
+      {done && <Alert>{done}</Alert>}
       {d && (
         <div className="grid3" style={{ marginBottom: 16, alignItems: 'start' }}>
           {can('accounts:create') && (
-            <div className="panel">
+            <Card>
               <h2>Add money</h2>
               {!d.walletEnabled && <p className="muted">Switch the wallet on first.</p>}
               <div className="wallet-form">
-                <label>Amount (₹)<input inputMode="decimal" value={rc.amount} onChange={(e) => setRc({ ...rc, amount: e.target.value.replace(/[^\d.]/g, '') })} /></label>
-                <label>Mode<select value={rc.mode} onChange={(e) => setRc({ ...rc, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</select></label>
-                <label>UTR / cheque no.<input value={rc.reference} onChange={(e) => setRc({ ...rc, reference: e.target.value })} /></label>
+                <Label>Amount (₹)<Input inputMode="decimal" value={rc.amount} onChange={(e) => setRc({ ...rc, amount: e.target.value.replace(/[^\d.]/g, '') })} /></Label>
+                <Label>Mode<NativeSelect value={rc.mode} onChange={(e) => setRc({ ...rc, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</NativeSelect></Label>
+                <Label>UTR / cheque no.<Input value={rc.reference} onChange={(e) => setRc({ ...rc, reference: e.target.value })} /></Label>
               </div>
               <p className="muted" style={{ fontSize: 12 }}>Also saved as a receipt in accounts, so the ledger and Tally get it.</p>
-              <button className="primary" disabled={act.busy || !d.walletEnabled || !(Number(rc.amount) > 0)} onClick={recharge}>Add ₹ {rc.amount || 0} to wallet</button>
-            </div>
+              <Button variant="primary" disabled={act.busy || !d.walletEnabled || !(Number(rc.amount) > 0)} onClick={recharge}>Add ₹ {rc.amount || 0} to wallet</Button>
+            </Card>
           )}
           {can('accounts:update') && (
-            <div className="panel">
+            <Card>
               <h2>Correction</h2>
               <div className="wallet-form">
-                <label>Type<select value={adj.sign} onChange={(e) => setAdj({ ...adj, sign: e.target.value })}><option value="-">Take out (−)</option><option value="+">Add (+)</option></select></label>
-                <label>Amount (₹)<input inputMode="decimal" value={adj.amount} onChange={(e) => setAdj({ ...adj, amount: e.target.value.replace(/[^\d.]/g, '') })} /></label>
+                <Label>Type<NativeSelect value={adj.sign} onChange={(e) => setAdj({ ...adj, sign: e.target.value })}><option value="-">Take out (−)</option><option value="+">Add (+)</option></NativeSelect></Label>
+                <Label>Amount (₹)<Input inputMode="decimal" value={adj.amount} onChange={(e) => setAdj({ ...adj, amount: e.target.value.replace(/[^\d.]/g, '') })} /></Label>
               </div>
-              <label style={{ marginTop: 8 }}>Reason (needed)<input value={adj.remarks} onChange={(e) => setAdj({ ...adj, remarks: e.target.value })} placeholder="e.g. refund paid back in cash" /></label>
-              <div style={{ marginTop: 10 }}><button disabled={act.busy || !(Number(adj.amount) > 0) || adj.remarks.trim().length < 3} onClick={adjust}>Save correction</button></div>
-            </div>
+              <Label style={{ marginTop: 8 }}>Reason (needed)<Input value={adj.remarks} onChange={(e) => setAdj({ ...adj, remarks: e.target.value })} placeholder="e.g. refund paid back in cash" /></Label>
+              <div style={{ marginTop: 10 }}><Button disabled={act.busy || !(Number(adj.amount) > 0) || adj.remarks.trim().length < 3} onClick={adjust}>Save correction</Button></div>
+            </Card>
           )}
           {can('accounts:update') && (
-            <div className="panel">
+            <Card>
               <h2>Settings</h2>
-              <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={set.walletEnabled} onChange={(e) => setSet({ ...set, walletEnabled: e.target.checked })} />Prepaid wallet on</label>
+              <Label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Input type="checkbox" checked={set.walletEnabled} onChange={(e) => setSet({ ...set, walletEnabled: e.target.checked })} />Prepaid wallet on</Label>
               <p className="muted" style={{ fontSize: 12 }}>When on, normal bookings (staff, portal and bulk import) are paid from the wallet and stop when the balance runs out. To-pay and cash bookings are not touched.</p>
-              <label>Alert customer when balance is below (₹, 0 = off)<input inputMode="decimal" value={set.walletLowAlert} onChange={(e) => setSet({ ...set, walletLowAlert: e.target.value.replace(/[^\d.]/g, '') })} /></label>
-              <div style={{ marginTop: 10 }}><button className="primary" disabled={act.busy} onClick={saveSettings}>Save settings</button></div>
-            </div>
+              <Label>Alert customer when balance is below (₹, 0 = off)<Input inputMode="decimal" value={set.walletLowAlert} onChange={(e) => setSet({ ...set, walletLowAlert: e.target.value.replace(/[^\d.]/g, '') })} /></Label>
+              <div style={{ marginTop: 10 }}><Button variant="primary" disabled={act.busy} onClick={saveSettings}>Save settings</Button></div>
+            </Card>
           )}
         </div>
       )}

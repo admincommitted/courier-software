@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { ErrorBox, useAction, useApi } from '@/components/ui';
+import { Button, Card, ErrorBox, Input, Label, NativeSelect, Textarea, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 type F = { group: string; key: string; label: string; type: 'text' | 'textarea' | 'date' | 'time' | 'number' | 'bool' | 'select'; options: string[] | string | null };
@@ -29,16 +29,16 @@ export function SectionPicker({ cat, onSaved }: { cat: Catalog; onSaved: () => v
   const [hidden, setHidden] = useState<string[]>(cat.hidden);
   const act = useAction();
   if (!can('masters:update')) return null;
-  if (!open) return <button type="button" className="link" onClick={() => { setHidden(cat.hidden); setOpen(true); }}>Choose sections</button>;
+  if (!open) return <Button type="button" variant="link" onClick={() => { setHidden(cat.hidden); setOpen(true); }}>Choose sections</Button>;
   const save = async () => { if (await act.run(() => api('/shipments/booking-fields/layout', { method: 'PUT', body: { hidden } }))) { setOpen(false); onSaved(); } };
   return (
     <div className="sub-block">
       <b>Sections on the booking form</b> <span className="muted">Untick a section to hide it for everyone. A hidden section still shows on an AWB that has data in it. Carrier API details (FedEx, DHL, UPS...) show only for that carrier's services.</span>
       <div className="addr-grid dense-grid">
-        {cat.sections.map((s) => <label key={s} className="inline-check"><input type="checkbox" checked={!hidden.includes(s)} onChange={(e) => setHidden(e.target.checked ? hidden.filter((x) => x !== s) : [...hidden, s])} /> {s}</label>)}
+        {cat.sections.map((s) => <Label key={s} className="inline-check"><Input type="checkbox" checked={!hidden.includes(s)} onChange={(e) => setHidden(e.target.checked ? hidden.filter((x) => x !== s) : [...hidden, s])} /> {s}</Label>)}
       </div>
       <ErrorBox error={act.error} />
-      <div className="row"><button type="button" className="primary" disabled={act.busy} onClick={save}>Save sections</button><button type="button" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="row"><Button type="button" variant="primary" disabled={act.busy} onClick={save}>Save sections</Button><Button type="button" onClick={() => setOpen(false)}>Cancel</Button></div>
     </div>
   );
 }
@@ -49,14 +49,14 @@ const PICKUP = [['date', 'Pickup date', 'date'], ['slot', 'Pickup slot'], ['name
 const CSBV = [['iec', 'IEC no.'], ['gstinType', 'GSTIN type'], ['gstin', 'GST no.'], ['lutNo', 'LUT no.'], ['lutFrom', 'LUT from', 'date'], ['lutTill', 'LUT till', 'date'], ['bankAdCode', 'Bank AD code'], ['bankAccount', 'Bank account'], ['bankIfsc', 'Bank IFSC'], ['igstAmount', 'IGST amount', 'number'], ['freightAmount', 'Freight amount', 'number'], ['insuranceAmount', 'Insurance amount', 'number']] as const;
 
 /** One input for a catalog field; `src:` selects take their options from a list. */
-function Input({ f, value, onChange, lists }: { f: F; value: any; onChange: (v: any) => void; lists: Record<string, { id: string; label: string }[]> }) {
-  if (f.type === 'bool') return <label className="inline-check"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked || undefined)} /> {f.label}</label>;
+function FieldInput({ f, value, onChange, lists }: { f: F; value: any; onChange: (v: any) => void; lists: Record<string, { id: string; label: string }[]> }) {
+  if (f.type === 'bool') return <Label className="inline-check"><Input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked || undefined)} /> {f.label}</Label>;
   if (f.type === 'select') {
     const opts = typeof f.options === 'string' ? (lists[f.options.slice(4)] ?? []) : (f.options ?? []).map((o) => ({ id: o, label: o.replace(/_/g, ' ') }));
-    return <label>{f.label}<select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}><option value="">–</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>;
+    return <Label>{f.label}<NativeSelect value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}><option value="">–</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</NativeSelect></Label>;
   }
-  if (f.type === 'textarea') return <label className="span2">{f.label}<textarea rows={2} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} /></label>;
-  return <label>{f.label}<input type={f.type === 'number' ? 'number' : f.type} min={f.type === 'number' ? 0 : undefined} step={f.type === 'number' ? 'any' : undefined} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} /></label>;
+  if (f.type === 'textarea') return <Label className="span2">{f.label}<Textarea rows={2} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} /></Label>;
+  return <Label>{f.label}<Input type={f.type === 'number' ? 'number' : f.type} min={f.type === 'number' ? 0 : undefined} step={f.type === 'number' ? 'any' : undefined} value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} /></Label>;
 }
 
 const filled = (o: Extra | undefined, keys: string[]) => keys.filter((k) => o?.[k] !== undefined && o?.[k] !== '').length;
@@ -80,7 +80,7 @@ export default function BookingExtras({ value, onChange, exporting, serviceText 
   const set = (k: string, v: any) => onChange({ ...value, [k]: v });
   const setIn = (sec: string, k: string, v: any) => onChange({ ...value, [sec]: { ...(value[sec] ?? {}), [k]: v } });
   const sub = (sec: string, rows: readonly (readonly string[])[]) => rows.map(([k, label, type]) => (
-    <label key={k}>{label}<input type={type ?? 'text'} value={value[sec]?.[k] ?? ''} onChange={(e) => setIn(sec, k, e.target.value || undefined)} /></label>
+    <Label key={k}>{label}<Input type={type ?? 'text'} value={value[sec]?.[k] ?? ''} onChange={(e) => setIn(sec, k, e.target.value || undefined)} /></Label>
   ));
   if (!cat.data) return null;
   const groups = [...new Set(cat.data.fields.map((f) => f.group))];
@@ -93,7 +93,7 @@ export default function BookingExtras({ value, onChange, exporting, serviceText 
   const shown = (name: string, has: boolean) => sectionShown(cat.data, name, has);
 
   return (
-    <div className="panel sec tone-blue itd-extras">
+    <Card className="sec tone-blue itd-extras">
       <div className="row"><h2 style={{ margin: 0 }}>More booking details</h2><div className="spacer" /><SectionPicker cat={cat.data} onSaved={() => void cat.reload()} /></div>
       {groups.map((g) => {
         const fs = cat.data!.fields.filter((f) => f.group === g);
@@ -102,12 +102,12 @@ export default function BookingExtras({ value, onChange, exporting, serviceText 
         return (
           <details key={g} open={g === 'Pickup & dispatch' || n > 0}>
             <summary>{g}{n > 0 && <span className="pill">{n}</span>}</summary>
-            <div className="addr-grid dense-grid">{fs.map((f) => <Input key={f.key} f={f} value={value[f.key]} onChange={(v) => set(f.key, v)} lists={lists} />)}</div>
+            <div className="addr-grid dense-grid">{fs.map((f) => <FieldInput key={f.key} f={f} value={value[f.key]} onChange={(v) => set(f.key, v)} lists={lists} />)}</div>
             {g === 'Pickup & dispatch' && value.pickupRequest && (
               <div className="sub-block">
                 <b>Pickup request</b> <span className="muted">A pickup is raised for this AWB on save. Leave the address empty to pick up from the shipper.</span>
                 <div className="addr-grid dense-grid">
-                  <label>Pickup from<select value={value.pickup?.fromType ?? ''} onChange={(e) => setIn('pickup', 'fromType', e.target.value || undefined)}><option value="">Shipper / below</option><option value="PICKUP_ADDRESS">Pickup address</option><option value="OTHER">Other</option></select></label>
+                  <Label>Pickup from<NativeSelect value={value.pickup?.fromType ?? ''} onChange={(e) => setIn('pickup', 'fromType', e.target.value || undefined)}><option value="">Shipper / below</option><option value="PICKUP_ADDRESS">Pickup address</option><option value="OTHER">Other</option></NativeSelect></Label>
                   {sub('pickup', PICKUP)}
                 </div>
               </div>
@@ -131,10 +131,10 @@ export default function BookingExtras({ value, onChange, exporting, serviceText 
           <summary>CSB V shipment details{value.csbv && <span className="pill">on</span>}</summary>
           <p className="muted small">Filled values are used instead of the customer's IEC, GST, LUT and bank details for this AWB.</p>
           <div className="addr-grid dense-grid">
-            <label className="inline-check"><input type="checkbox" checked={!!value.csbv?.isEcommerce} onChange={(e) => setIn('csbv', 'isEcommerce', e.target.checked || undefined)} /> E-commerce</label>
-            <label className="inline-check"><input type="checkbox" checked={!!value.csbv?.isScheme} onChange={(e) => setIn('csbv', 'isScheme', e.target.checked || undefined)} /> Under scheme</label>
-            <label>Bond / UT<select value={value.csbv?.bondUt ?? ''} onChange={(e) => setIn('csbv', 'bondUt', e.target.value || undefined)}><option value="">–</option><option value="BOND_UT">Bond / UT (LUT)</option><option value="IGST_PAID">IGST paid</option></select></label>
-            <label>Gov / non-gov<select value={value.csbv?.govType ?? ''} onChange={(e) => setIn('csbv', 'govType', e.target.value || undefined)}><option value="">–</option><option value="GOVERNMENT">Government</option><option value="NON_GOVERNMENT">Non-government</option></select></label>
+            <Label className="inline-check"><Input type="checkbox" checked={!!value.csbv?.isEcommerce} onChange={(e) => setIn('csbv', 'isEcommerce', e.target.checked || undefined)} /> E-commerce</Label>
+            <Label className="inline-check"><Input type="checkbox" checked={!!value.csbv?.isScheme} onChange={(e) => setIn('csbv', 'isScheme', e.target.checked || undefined)} /> Under scheme</Label>
+            <Label>Bond / UT<NativeSelect value={value.csbv?.bondUt ?? ''} onChange={(e) => setIn('csbv', 'bondUt', e.target.value || undefined)}><option value="">–</option><option value="BOND_UT">Bond / UT (LUT)</option><option value="IGST_PAID">IGST paid</option></NativeSelect></Label>
+            <Label>Gov / non-gov<NativeSelect value={value.csbv?.govType ?? ''} onChange={(e) => setIn('csbv', 'govType', e.target.value || undefined)}><option value="">–</option><option value="GOVERNMENT">Government</option><option value="NON_GOVERNMENT">Non-government</option></NativeSelect></Label>
             {sub('csbv', CSBV)}
           </div>
         </details>
@@ -142,19 +142,19 @@ export default function BookingExtras({ value, onChange, exporting, serviceText 
       {(carrierOpts.length > 0 || !!saved) && shown('Carrier API details', !!saved) && <details open={!!saved}>
         <summary>Carrier API details{cf && <span className="pill">{cf.label}</span>}</summary>
         <div className="addr-grid dense-grid">
-          <label>Carrier<select value={carrier} onChange={(e) => onChange({ ...value, _carrier: e.target.value || undefined })}><option value="">–</option>{carrierOpts.map((k) => <option key={k} value={k}>{cat.data!.carriers[k]?.label ?? k}</option>)}</select></label>
-          {cf?.fields.map((f) => <Input key={f.key} f={f} value={value.carrier?.[carrier]?.[f.key]} onChange={(v) => onChange({ ...value, carrier: { ...(value.carrier ?? {}), [carrier]: { ...(value.carrier?.[carrier] ?? {}), [f.key]: v } } })} lists={lists} />)}
+          <Label>Carrier<NativeSelect value={carrier} onChange={(e) => onChange({ ...value, _carrier: e.target.value || undefined })}><option value="">–</option>{carrierOpts.map((k) => <option key={k} value={k}>{cat.data!.carriers[k]?.label ?? k}</option>)}</NativeSelect></Label>
+          {cf?.fields.map((f) => <FieldInput key={f.key} f={f} value={value.carrier?.[carrier]?.[f.key]} onChange={(v) => onChange({ ...value, carrier: { ...(value.carrier ?? {}), [carrier]: { ...(value.carrier?.[carrier] ?? {}), [f.key]: v } } })} lists={lists} />)}
         </div>
       </details>}
       {shown('Shipment invoice', !!value.invoice) && <details open={!!value.invoice}>
         <summary>Shipment invoice{value.invoice?.create && <span className="pill">create</span>}</summary>
         <div className="addr-grid dense-grid">
-          <label className="inline-check"><input type="checkbox" checked={!!value.invoice?.create} onChange={(e) => setIn('invoice', 'create', e.target.checked || undefined)} /> Create shipment invoice</label>
-          <label className="inline-check"><input type="checkbox" checked={!!value.invoice?.useOwnInvoice} onChange={(e) => setIn('invoice', 'useOwnInvoice', e.target.checked || undefined)} /> Use own invoice</label>
+          <Label className="inline-check"><Input type="checkbox" checked={!!value.invoice?.create} onChange={(e) => setIn('invoice', 'create', e.target.checked || undefined)} /> Create shipment invoice</Label>
+          <Label className="inline-check"><Input type="checkbox" checked={!!value.invoice?.useOwnInvoice} onChange={(e) => setIn('invoice', 'useOwnInvoice', e.target.checked || undefined)} /> Use own invoice</Label>
           {sub('invoice', [['invoiceType', 'Invoice type'], ['currency', 'Currency (3 letters)'], ['note', 'Note'], ['noteDescription', 'Note description'], ['discount', 'Discount', 'number'], ['totalWeight', 'Total weight', 'number']])}
         </div>
       </details>}
-    </div>
+    </Card>
   );
 }
 

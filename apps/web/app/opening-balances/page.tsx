@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import EntryPage, { date, money } from '@/components/EntryPage';
-import { useAction, useApi } from '@/components/ui';
+import { Card, Input, NativeSelect, useAction, useApi } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 /** ITD Accounts > Opening Balance (customer and vendor), with CSV import for the move from ITD. */
@@ -28,14 +28,14 @@ export default function OpeningBalances() {
       path="/opening-balances" listPath={`/opening-balances?party=${party}`} perm="accounts"
       hint={party === 'CUSTOMER' ? 'Positive = customer owes us.' : 'Positive = we owe the vendor.'}
       extra={
-        <div className="panel row">
-          <select value={party} onChange={(e) => setParty(e.target.value as any)}><option value="CUSTOMER">Customers</option><option value="VENDOR">Vendors</option></select>
+        <Card className="row">
+          <NativeSelect value={party} onChange={(e) => setParty(e.target.value as any)}><option value="CUSTOMER">Customers</option><option value="VENDOR">Vendors</option></NativeSelect>
           <div className="spacer" />
           <span className="muted">CSV: party, code, amount, date, company, notes</span>
-          {can('accounts:import') && <label className="button">Import<input type="file" accept=".csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} /></label>}
+          {can('accounts:import') && <label className="button">Import<Input type="file" accept=".csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importCsv(f); }} /></label>}
           {res && <span>{res.saved} of {res.rows} saved{res.errors.length ? `; row ${res.errors[0].row}: ${res.errors[0].error}` : ''}</span>}
           {act.error && <span className="neg">{act.error}</span>}
-        </div>
+        </Card>
       }
       toBody={(f) => ({ party, companyId: f.companyId, amount: Number(f.amount), asOf: f.asOf, notes: f.notes || undefined, [party === 'CUSTOMER' ? 'customerId' : 'vendorId']: f.partyId })}
       fields={[

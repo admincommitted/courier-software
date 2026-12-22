@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import Shell from '@/components/Shell';
 import SpotRateForm from '@/components/SpotRateForm';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 import { qs } from '@/lib/reports';
 
@@ -42,65 +42,65 @@ export default function SpotRates() {
     <Shell title="Spot rate requests">
       <h1>Spot rate requests</h1>
       <ErrorBox error={list.error || act.error} />
-      <div className="panel row compact">
-        <label>Status<select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}><option value="">All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label style={{ minWidth: 240 }}>Customer<select value={filter.customerId} onChange={(e) => setFilter({ ...filter, customerId: e.target.value })}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-        <label>Request no.<input value={filter.requestNo} onChange={(e) => setFilter({ ...filter, requestNo: e.target.value })} style={{ width: 120 }} /></label>
+      <Card className="row compact">
+        <Label>Status<NativeSelect value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}><option value="">All</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}</NativeSelect></Label>
+        <Label style={{ minWidth: 240 }}>Customer<NativeSelect value={filter.customerId} onChange={(e) => setFilter({ ...filter, customerId: e.target.value })}><option value="">All</option>{customers.data?.items.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</NativeSelect></Label>
+        <Label>Request no.<Input value={filter.requestNo} onChange={(e) => setFilter({ ...filter, requestNo: e.target.value })} style={{ width: 120 }} /></Label>
         <div className="spacer" />
-        {can('awb:create') && <button className="primary" onClick={() => setShowNew(!showNew)}>{showNew ? 'Close form' : '+ New request'}</button>}
-      </div>
+        {can('awb:create') && <Button variant="primary" onClick={() => setShowNew(!showNew)}>{showNew ? 'Close form' : '+ New request'}</Button>}
+      </Card>
       {showNew && (
         <SpotRateForm customers={customers.data?.items} services={services.data ?? []} busy={act.busy}
           onSubmit={async (body) => { const r = await act.run(() => api<any>('/spot-rates', { body })); if (r) { setShowNew(false); await list.reload(); pick(r); } return !!r; }} />
       )}
       <div className="fr" style={{ gridTemplateColumns: open ? '1fr 420px' : '1fr' }}>
-        <div className="panel" style={{ minWidth: 0 }}>
+        <Card style={{ minWidth: 0 }}>
           <div className="table-scroll">
-            <table className="dense">
-              <thead><tr><th>Request no.</th><th>Customer</th><th>To</th><th>Service</th><th className="r">PCS</th><th className="r">Act. wt</th><th className="r">Chg. wt</th><th className="r">Asked</th><th className="r">Quoted (incl. GST)</th><th>Status</th><th>AWB</th><th>Created</th></tr></thead>
-              <tbody>
+            <Table className="dense">
+              <TableHeader><TableRow><TableHead>Request no.</TableHead><TableHead>Customer</TableHead><TableHead>To</TableHead><TableHead>Service</TableHead><TableHead className="r">PCS</TableHead><TableHead className="r">Act. wt</TableHead><TableHead className="r">Chg. wt</TableHead><TableHead className="r">Asked</TableHead><TableHead className="r">Quoted (incl. GST)</TableHead><TableHead>Status</TableHead><TableHead>AWB</TableHead><TableHead>Created</TableHead></TableRow></TableHeader>
+              <TableBody>
                 {list.data?.map((r) => (
-                  <tr key={r.id} className={open?.id === r.id ? 'sel' : ''} onClick={() => pick(r)} style={{ cursor: 'pointer' }}>
-                    <td><b>{r.requestNo}</b></td><td>{r.customer?.code} · {r.customer?.name}</td><td>{[r.destCity, r.destPincode, r.destCountry].filter(Boolean).join(', ')}</td><td>{r.serviceCode ?? 'Any'}</td>
-                    <td className="r">{r.pieces}</td><td className="r">{Number(r.actualWeight)}</td><td className="r">{Number(r.chargeableWeight)}</td>
-                    <td className="r">{r.requiredTotal ? fmt.money(r.requiredTotal) : ''}</td><td className="r">{r.quotedTotal ? fmt.money(r.quotedTotal) : ''}</td>
-                    <td><Badge value={r.status} /></td><td>{r.awbNo ? <Link href={`/shipments/${r.shipmentId}`}>{r.awbNo}</Link> : ''}</td><td>{fmt.dateTime(r.createdAt)}</td>
-                  </tr>
+                  <TableRow key={r.id} className={open?.id === r.id ? 'sel' : ''} onClick={() => pick(r)} style={{ cursor: 'pointer' }}>
+                    <TableCell><b>{r.requestNo}</b></TableCell><TableCell>{r.customer?.code} · {r.customer?.name}</TableCell><TableCell>{[r.destCity, r.destPincode, r.destCountry].filter(Boolean).join(', ')}</TableCell><TableCell>{r.serviceCode ?? 'Any'}</TableCell>
+                    <TableCell className="r">{r.pieces}</TableCell><TableCell className="r">{Number(r.actualWeight)}</TableCell><TableCell className="r">{Number(r.chargeableWeight)}</TableCell>
+                    <TableCell className="r">{r.requiredTotal ? fmt.money(r.requiredTotal) : ''}</TableCell><TableCell className="r">{r.quotedTotal ? fmt.money(r.quotedTotal) : ''}</TableCell>
+                    <TableCell><Badge value={r.status} /></TableCell><TableCell>{r.awbNo ? <Link href={`/shipments/${r.shipmentId}`}>{r.awbNo}</Link> : ''}</TableCell><TableCell>{fmt.dateTime(r.createdAt)}</TableCell>
+                  </TableRow>
                 ))}
-                {list.data && !list.data.length && <tr><td colSpan={12} className="muted">No spot rate requests.</td></tr>}
-              </tbody>
-            </table>
+                {list.data && !list.data.length && <TableRow><TableCell colSpan={12} className="muted">No spot rate requests.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
         {open && t && (
-          <div className="panel">
-            <div className="row"><h2 style={{ margin: 0 }}>{open.requestNo}</h2><Badge value={open.status} /><div className="spacer" /><button className="link" onClick={() => setOpen(null)}>Close</button></div>
+          <Card>
+            <div className="row"><h2 style={{ margin: 0 }}>{open.requestNo}</h2><Badge value={open.status} /><div className="spacer" /><Button variant="link" onClick={() => setOpen(null)}>Close</Button></div>
             <div className="sum-line"><span>Chargeable <b>{Number(open.chargeableWeight)} kg</b></span><span>Volumetric <b>{Number(open.volumetricWeight)} kg</b></span>{open.requiredTotal && <span>Customer asked <b>₹ {fmt.money(open.requiredTotal)}</b></span>}</div>
             {!!open.dimensions?.length && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Dims: {open.dimensions.map((d: any) => `${d.length}×${d.breadth}×${d.height}${d.count > 1 ? ` ×${d.count}` : ''}`).join(', ')}</div>}
             {open.remarks && <div style={{ fontSize: 13, marginTop: 4 }}>“{open.remarks}”</div>}
             <form className="quote-box" onSubmit={async (e) => { e.preventDefault(); await after(await act.run(() => api(`/spot-rates/${open.id}/quote`, { body: { ...q, purchaseTotal: q.purchaseTotal || undefined, validTill: q.validTill || undefined, quoteNote: q.quoteNote || undefined } }))); }}>
               <div className="row">
-                <label>Freight / kg<input type="number" step="0.01" min={0} value={q.freightPerKg} onChange={(e) => setQ({ ...q, freightPerKg: e.target.value })} required disabled={!quoting} /></label>
-                <label>FSC %<input type="number" step="0.01" min={0} value={q.fscPercent} onChange={(e) => setQ({ ...q, fscPercent: e.target.value })} disabled={!quoting} /></label>
-                <label>GST %<input type="number" step="0.01" min={0} value={q.gstPercent} onChange={(e) => setQ({ ...q, gstPercent: e.target.value })} disabled={!quoting} /></label>
-                <label>Other charges<input type="number" step="0.01" min={0} value={q.otherCharges} onChange={(e) => setQ({ ...q, otherCharges: e.target.value })} disabled={!quoting} /></label>
-                {cost && <label>Purchase total<input type="number" step="0.01" min={0} value={q.purchaseTotal} onChange={(e) => setQ({ ...q, purchaseTotal: e.target.value })} disabled={!quoting} /></label>}
-                <label>Valid till<input type="date" value={q.validTill} onChange={(e) => setQ({ ...q, validTill: e.target.value })} disabled={!quoting} style={{ width: 140 }} /></label>
+                <Label>Freight / kg<Input type="number" step="0.01" min={0} value={q.freightPerKg} onChange={(e) => setQ({ ...q, freightPerKg: e.target.value })} required disabled={!quoting} /></Label>
+                <Label>FSC %<Input type="number" step="0.01" min={0} value={q.fscPercent} onChange={(e) => setQ({ ...q, fscPercent: e.target.value })} disabled={!quoting} /></Label>
+                <Label>GST %<Input type="number" step="0.01" min={0} value={q.gstPercent} onChange={(e) => setQ({ ...q, gstPercent: e.target.value })} disabled={!quoting} /></Label>
+                <Label>Other charges<Input type="number" step="0.01" min={0} value={q.otherCharges} onChange={(e) => setQ({ ...q, otherCharges: e.target.value })} disabled={!quoting} /></Label>
+                {cost && <Label>Purchase total<Input type="number" step="0.01" min={0} value={q.purchaseTotal} onChange={(e) => setQ({ ...q, purchaseTotal: e.target.value })} disabled={!quoting} /></Label>}
+                <Label>Valid till<Input type="date" value={q.validTill} onChange={(e) => setQ({ ...q, validTill: e.target.value })} disabled={!quoting} style={{ width: 140 }} /></Label>
               </div>
-              <label style={{ display: 'block', marginTop: 6 }}>Note to customer<input value={q.quoteNote} onChange={(e) => setQ({ ...q, quoteNote: e.target.value })} disabled={!quoting} style={{ width: '100%' }} /></label>
+              <Label style={{ display: 'block', marginTop: 6 }}>Note to customer<Input value={q.quoteNote} onChange={(e) => setQ({ ...q, quoteNote: e.target.value })} disabled={!quoting} style={{ width: '100%' }} /></Label>
               <div className="sum-line">
                 <span>Freight <b>{fmt.money(t.freight)}</b></span><span>FSC <b>{fmt.money(t.fsc)}</b></span><span>Sub total <b>{fmt.money(t.sub)}</b></span><span>GST <b>{fmt.money(t.gst)}</b></span><span>Total <b>₹ {fmt.money(t.total)}</b></span>
                 {cost && q.purchaseTotal && <span>Margin <b className={t.sub - Number(q.purchaseTotal) < 0 ? 'neg' : ''}>{fmt.money(t.sub - Number(q.purchaseTotal))}</b></span>}
               </div>
-              {quoting && ['REQUESTED', 'QUOTED', 'REJECTED'].includes(open.status) && <button className="primary" style={{ marginTop: 8 }} disabled={act.busy}>{open.status === 'REQUESTED' ? 'Send quote' : 'Re-quote'}</button>}
+              {quoting && ['REQUESTED', 'QUOTED', 'REJECTED'].includes(open.status) && <Button type="submit" variant="primary" style={{ marginTop: 8 }} disabled={act.busy}>{open.status === 'REQUESTED' ? 'Send quote' : 'Re-quote'}</Button>}
             </form>
             <div className="row" style={{ marginTop: 10 }}>
-              {open.status === 'QUOTED' && can('awb:create') && <><button onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/accept`, { method: 'POST' })))}>Customer accepted</button><button onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/reject`, { method: 'POST' })))}>Customer rejected</button></>}
-              {open.status === 'ACCEPTED' && can('awb:create') && <Link className="button primary" href={`/shipments/new?spot=${open.requestNo}`}>Book AWB at this rate →</Link>}
+              {open.status === 'QUOTED' && can('awb:create') && <><Button onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/accept`, { method: 'POST' })))}>Customer accepted</Button><Button onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/reject`, { method: 'POST' })))}>Customer rejected</Button></>}
+              {open.status === 'ACCEPTED' && can('awb:create') && <ButtonLink variant="primary" href={`/shipments/new?spot=${open.requestNo}`}>Book AWB at this rate →</ButtonLink>}
               <div className="spacer" />
-              {!['USED', 'CANCELLED'].includes(open.status) && can('awb:update') && <button className="danger" onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/cancel`, { method: 'POST' })))}>Cancel request</button>}
+              {!['USED', 'CANCELLED'].includes(open.status) && can('awb:update') && <Button variant="danger" onClick={async () => after(await act.run(() => api(`/spot-rates/${open.id}/cancel`, { method: 'POST' })))}>Cancel request</Button>}
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </Shell>

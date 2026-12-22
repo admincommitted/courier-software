@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ErrorBox, useAction } from '@/components/ui';
+import { Button, ErrorBox, Input, Label, useAction } from '@/components/ui';
 import { api, can } from '@/lib/api';
 
 const BASIS: Record<string, string> = { ACTUAL: 'actual weight', VOLUMETRIC: 'volumetric weight', HALF: 'half weight rule', CONSIGNER: 'consigner weight', ADD: 'ADD / minimum weight', MANUAL: 'typed by hand' };
@@ -31,7 +31,7 @@ export default function WeightPanel({ s, onSaved }: { s: any; onSaved: (s: any) 
     }
   }
   const inp = (k: keyof typeof f, label: string, disabled = false) => (
-    <label>{label}<input type="number" min={0} step="0.001" disabled={disabled} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+    <Label>{label}<Input type="number" min={0} step="0.001" disabled={disabled} value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Label>
   );
 
   return (
@@ -52,9 +52,9 @@ export default function WeightPanel({ s, onSaved }: { s: any; onSaved: (s: any) 
           <div />
           {canManual && (
             <>
-              <label style={{ gridColumn: '1 / -1', flexDirection: 'row', gap: 6, alignItems: 'center', textTransform: 'none' }}>
-                <input type="checkbox" checked={f.manual} onChange={(e) => setF({ ...f, manual: e.target.checked })} />Type weights by hand (keeps them when boxes change)
-              </label>
+              <Label style={{ gridColumn: '1 / -1', flexDirection: 'row', gap: 6, alignItems: 'center', textTransform: 'none' }}>
+                <Input type="checkbox" checked={f.manual} onChange={(e) => setF({ ...f, manual: e.target.checked })} />Type weights by hand (keeps them when boxes change)
+              </Label>
               {inp('actualWeight', 'Actual', !f.manual)}
               {inp('volumetricWeight', 'Volumetric', !f.manual)}
               {inp('chargeableWeight', 'Chargeable', !f.manual)}
@@ -64,9 +64,9 @@ export default function WeightPanel({ s, onSaved }: { s: any; onSaved: (s: any) 
       )}
       {canEdit && (
         <div className="row" style={{ marginBottom: 8 }}>
-          {!open && <button type="button" onClick={() => setOpen(true)}>Edit weights</button>}
-          {open && <button type="button" className="primary" disabled={act.busy} onClick={save}>Save and re-price</button>}
-          {open && <button type="button" onClick={() => setOpen(false)}>Cancel</button>}
+          {!open && <Button type="button" onClick={() => setOpen(true)}>Edit weights</Button>}
+          {open && <Button type="button" variant="primary" disabled={act.busy} onClick={save}>Save and re-price</Button>}
+          {open && <Button type="button" onClick={() => setOpen(false)}>Cancel</Button>}
         </div>
       )}
     </div>

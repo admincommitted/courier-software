@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useRef, useState } from 'react';
 import Shell from '@/components/Shell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Alert, Badge, Button, Card, ErrorBox, Input, Label, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useAction, useApi } from '@/components/ui';
 import { api, can, fmt } from '@/lib/api';
 
 export default function TransferPage() {
@@ -33,34 +33,34 @@ export default function TransferPage() {
         <Badge value={t.status} />
         <span className="muted">{t.fromHub.name} → {t.toHub.name} {t.vehicleNo ? `· ${t.vehicleNo}` : ''} {t.driverName ? `· ${t.driverName}` : ''}</span>
         <div className="spacer" />
-        <button onClick={() => window.print()}>Print</button>
-        {t.status === 'OPEN' && edit && <button className="primary" disabled={act.busy || !t.items.length} onClick={() => call('/dispatch')}>Dispatch</button>}
-        {t.status === 'DISPATCHED' && edit && received < t.items.length && <button disabled={act.busy} onClick={() => { if (window.confirm(`Close with ${t.items.length - received} AWB(s) short?`)) void call('/close-short'); }}>Close with shortage</button>}
+        <Button onClick={() => window.print()}>Print</Button>
+        {t.status === 'OPEN' && edit && <Button variant="primary" disabled={act.busy || !t.items.length} onClick={() => call('/dispatch')}>Dispatch</Button>}
+        {t.status === 'DISPATCHED' && edit && received < t.items.length && <Button disabled={act.busy} onClick={() => { if (window.confirm(`Close with ${t.items.length - received} AWB(s) short?`)) void call('/close-short'); }}>Close with shortage</Button>}
       </div>
       <ErrorBox error={act.error} />
       {mode && edit && (
         <form className="panel row scan" onSubmit={submit}>
-          <label>{mode === 'scan' ? 'Scan AWB to load' : `Scan AWB to receive at ${t.toHub.code}`}<input ref={ref} autoFocus value={awbNo} onChange={(e) => setAwbNo(e.target.value.toUpperCase())} required /></label>
-          <button className="primary" disabled={act.busy}>{mode === 'scan' ? 'Add' : 'Receive'}</button>
+          <Label>{mode === 'scan' ? 'Scan AWB to load' : `Scan AWB to receive at ${t.toHub.code}`}<Input ref={ref} autoFocus value={awbNo} onChange={(e) => setAwbNo(e.target.value.toUpperCase())} required /></Label>
+          <Button type="submit" variant="primary" disabled={act.busy}>{mode === 'scan' ? 'Add' : 'Receive'}</Button>
         </form>
       )}
-      {t.remarks && <div className="notice">{t.remarks}</div>}
-      <div className="panel">
+      {t.remarks && <Alert>{t.remarks}</Alert>}
+      <Card>
         <h2>{t.items.length} AWBs {t.status !== 'OPEN' && `· ${received} received`}</h2>
-        <table>
-          <thead><tr><th>AWB</th><th>Dest.</th><th className="r">Pcs</th><th className="r">Weight</th><th>Status</th><th>Received</th><th></th></tr></thead>
-          <tbody>
+        <Table>
+          <TableHeader><TableRow><TableHead>AWB</TableHead><TableHead>Dest.</TableHead><TableHead className="r">Pcs</TableHead><TableHead className="r">Weight</TableHead><TableHead>Status</TableHead><TableHead>Received</TableHead><TableHead></TableHead></TableRow></TableHeader>
+          <TableBody>
             {t.items.map((i: any) => (
-              <tr key={i.id}>
-                <td><Link href={`/shipments/${i.shipment.awbNo}`}>{i.shipment.awbNo}</Link></td><td>{i.shipment.destCountry}</td>
-                <td className="r">{i.shipment.pieces}</td><td className="r">{Number(i.shipment.actualWeight)}</td><td><Badge value={i.shipment.status} /></td>
-                <td>{i.receivedAt ? fmt.dateTime(i.receivedAt) : t.status === 'RECEIVED' ? <span style={{ color: 'var(--bad)' }}>Short</span> : ''}</td>
-                <td>{t.status === 'OPEN' && edit && <button className="link" onClick={() => call('/remove', { awbNo: i.shipment.awbNo })}>Remove</button>}</td>
-              </tr>
+              <TableRow key={i.id}>
+                <TableCell><Link href={`/shipments/${i.shipment.awbNo}`}>{i.shipment.awbNo}</Link></TableCell><TableCell>{i.shipment.destCountry}</TableCell>
+                <TableCell className="r">{i.shipment.pieces}</TableCell><TableCell className="r">{Number(i.shipment.actualWeight)}</TableCell><TableCell><Badge value={i.shipment.status} /></TableCell>
+                <TableCell>{i.receivedAt ? fmt.dateTime(i.receivedAt) : t.status === 'RECEIVED' ? <span style={{ color: 'var(--bad)' }}>Short</span> : ''}</TableCell>
+                <TableCell>{t.status === 'OPEN' && edit && <Button variant="link" onClick={() => call('/remove', { awbNo: i.shipment.awbNo })}>Remove</Button>}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </Shell>
   );
 }

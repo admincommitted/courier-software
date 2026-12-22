@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
 import PortalShell from '@/components/PortalShell';
-import { Badge, ErrorBox, useAction, useApi } from '@/components/ui';
+import { Badge, Button, Card, ErrorBox, Input, Label, NativeSelect, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Textarea, useAction, useApi } from '@/components/ui';
 import { api, fmt } from '@/lib/api';
 import { TICKET_TYPES } from '@/lib/portal';
 
@@ -28,42 +28,42 @@ function Complaints() {
       <div className="row" style={{ marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Complaints</h1>
         <div className="spacer" />
-        {!open && <button className="primary" onClick={() => setOpen(true)}>Raise a complaint</button>}
+        {!open && <Button variant="primary" onClick={() => setOpen(true)}>Raise a complaint</Button>}
       </div>
       <ErrorBox error={act.error || list.error} />
       {open && (
         <form className="panel" onSubmit={submit}>
           <div className="grid4">
-            <label>AWB no.<input value={f.awbNo} onChange={(e) => setF({ ...f, awbNo: e.target.value.toUpperCase() })} placeholder="If about a shipment" /></label>
-            <label>Problem *<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{TICKET_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-            <label>How urgent<select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option value="LOW">Low</option><option value="MEDIUM">Normal</option><option value="HIGH">Urgent</option></select></label>
-            <label>Call me on<input value={f.contactPhone} onChange={(e) => setF({ ...f, contactPhone: e.target.value })} /></label>
+            <Label>AWB no.<Input value={f.awbNo} onChange={(e) => setF({ ...f, awbNo: e.target.value.toUpperCase() })} placeholder="If about a shipment" /></Label>
+            <Label>Problem *<NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{TICKET_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect></Label>
+            <Label>How urgent<NativeSelect value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option value="LOW">Low</option><option value="MEDIUM">Normal</option><option value="HIGH">Urgent</option></NativeSelect></Label>
+            <Label>Call me on<Input value={f.contactPhone} onChange={(e) => setF({ ...f, contactPhone: e.target.value })} /></Label>
           </div>
           <div style={{ height: 8 }} />
-          <label>Subject *<input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} required minLength={3} /></label>
+          <Label>Subject *<Input value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} required minLength={3} /></Label>
           <div style={{ height: 8 }} />
-          <label>Details<textarea rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+          <Label>Details<Textarea rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Label>
           <div className="row" style={{ marginTop: 12 }}>
             <div className="spacer" />
-            <button type="button" onClick={() => setOpen(false)}>Close</button>
-            <button className="primary" disabled={act.busy}>{act.busy ? 'Sending…' : 'Submit complaint'}</button>
+            <Button type="button" onClick={() => setOpen(false)}>Close</Button>
+            <Button type="submit" variant="primary" disabled={act.busy}>{act.busy ? 'Sending…' : 'Submit complaint'}</Button>
           </div>
         </form>
       )}
-      <div className="panel">
-        <table>
-          <thead><tr><th>Ticket</th><th>Opened</th><th>AWB</th><th>Problem</th><th>Subject</th><th>Handled by</th><th>Status</th></tr></thead>
-          <tbody>
+      <Card>
+        <Table>
+          <TableHeader><TableRow><TableHead>Ticket</TableHead><TableHead>Opened</TableHead><TableHead>AWB</TableHead><TableHead>Problem</TableHead><TableHead>Subject</TableHead><TableHead>Handled by</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
             {list.data?.map((t) => (
-              <tr key={t.id}>
-                <td><Link href={`/portal/complaints/${t.id}`}>{t.ticketNo}</Link></td><td>{fmt.dateTime(t.createdAt)}</td><td>{t.shipment?.awbNo}</td>
-                <td>{TICKET_TYPES.find(([v]) => v === t.category)?.[1] ?? t.category}</td><td>{t.subject}</td><td>{t.handledBy ?? '–'}</td><td><Badge value={t.status} /></td>
-              </tr>
+              <TableRow key={t.id}>
+                <TableCell><Link href={`/portal/complaints/${t.id}`}>{t.ticketNo}</Link></TableCell><TableCell>{fmt.dateTime(t.createdAt)}</TableCell><TableCell>{t.shipment?.awbNo}</TableCell>
+                <TableCell>{TICKET_TYPES.find(([v]) => v === t.category)?.[1] ?? t.category}</TableCell><TableCell>{t.subject}</TableCell><TableCell>{t.handledBy ?? '–'}</TableCell><TableCell><Badge value={t.status} /></TableCell>
+              </TableRow>
             ))}
-            {list.data && !list.data.length && <tr><td colSpan={7} className="muted">No complaints. Good news!</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            {list.data && !list.data.length && <TableRow><TableCell colSpan={7} className="muted">No complaints. Good news!</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </>
   );
 }
