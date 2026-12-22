@@ -102,6 +102,16 @@ export class NotificationsService {
   /** Configured senders; replaceable in tests. */
   providers: Partial<Record<Channel, Provider>> = providersFromEnv();
   private busy = false;
+  private templatesReady?: Promise<unknown>;
+
+  /** Adds the default templates once per process, before the first scan or template list (jobs on or off). */
+  ready() {
+    this.templatesReady ??= this.ensureTemplates().catch((err) => {
+      this.templatesReady = undefined; // try again next time
+      throw err;
+    });
+    return this.templatesReady;
+  }
 
   /** Adds any missing default template; never overwrites staff edits. */
   async ensureTemplates() {
@@ -135,6 +145,7 @@ export class NotificationsService {
 
   /** Reads what happened since the last run and queues messages. Returns how many were queued. */
   async scan(): Promise<number> {
+    await this.ready();
     const now = new Date();
     const cursors = new Map((await prisma.notificationCursor.findMany()).map((c) => [c.key, c.at]));
     const ctx = this.ctx;
@@ -606,6 +617,7 @@ export class NotificationsService {
   }
 
   async templates() {
+    await this.ready();
     const list = await prisma.notificationTemplate.findMany();
     const order = Object.keys(EVENTS);
     list.sort((a, b) => order.indexOf(a.event) - order.indexOf(b.event) || a.channel.localeCompare(b.channel) || a.recipient.localeCompare(b.recipient));
@@ -678,7 +690,7 @@ export const notificationsService = new NotificationsService();
  * NOTIFY_WORKER=false turns the loop off on this server (templates are still added). Returns a stop function.
  */
 export function startNotificationsJob(): () => void {
-  notificationsService.ensureTemplates().catch((err) => log.error({ err }, 'Could not add the default alert templates'));
+  notificationsService.ready().catch((err) => log.error({ err }, 'Could not add the default alert templates'));
   if (process.env.NOTIFY_WORKER === 'false') return () => {};
   const every = Number(process.env.NOTIFY_INTERVAL_MS ?? 15_000);
   const timer = setInterval(() => void notificationsService.tick(), every);
