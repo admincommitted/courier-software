@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { ValidationError } from '../core/http';
 import { z } from 'zod';
 
 /**
@@ -91,7 +91,7 @@ export function pincodeIssue(country: string | null | undefined, pincode: string
 
 /** Same shape as a Zod validation error, so the screen can show it under the box. */
 export function fieldErrors(errors: { path: string; message: string }[]) {
-  return new BadRequestException({ message: 'Validation failed', errors });
+  return new ValidationError(errors);
 }
 
 /**

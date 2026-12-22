@@ -1,13 +1,14 @@
-import { PrismaService } from '../modules/prisma/prisma.service';
+import { toJson, type DbTx } from '../lib/prisma';
 
-type AuditDb = Pick<PrismaService, 'auditLog'>;
+/** The main client or a transaction client. */
+type AuditDb = Pick<DbTx, 'auditLog'>;
 
 /**
  * The audit log is append-only: rows are only ever created here, never
  * updated or deleted by the application.
  */
 export async function audit(prisma: AuditDb, userId: string | undefined, entity: string, entityId: string, action: string, data?: unknown) {
-  await prisma.auditLog.create({ data: { userId, entity, entityId, action, data: (data ?? undefined) as any } });
+  await prisma.auditLog.create({ data: { userId, entity, entityId, action, data: data === undefined ? undefined : toJson(data) } });
 }
 
 /** Fields never written to the history (timestamps, secrets, big blobs). */

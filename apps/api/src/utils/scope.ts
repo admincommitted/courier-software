@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
-import { AuthUser } from '../modules/auth/decorators';
+import { ForbiddenError } from '../core/http';
+import type { AuthUser } from '../modules/auth/auth.types';
 import { hasPermission } from '../modules/auth/permissions';
 
 /** True if the user may only see what is assigned to them (field staff). */
@@ -10,7 +10,7 @@ export function onlyOwn(user: AuthUser, managePermission: string): boolean {
 /** Throws unless the user can work at this hub (no hubs assigned = all hubs). */
 export function assertHub(user: AuthUser, hubId: string) {
   if (user.permissions.includes('*') || user.hubIds.length === 0) return;
-  if (!user.hubIds.includes(hubId)) throw new ForbiddenException('You are not assigned to this hub');
+  if (!user.hubIds.includes(hubId)) throw new ForbiddenError('You are not assigned to this hub');
 }
 
 export const today = () => {
