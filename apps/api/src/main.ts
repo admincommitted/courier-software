@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { PrismaErrorFilter } from './common/prisma-error.filter';
+import { PrismaErrorFilter } from './utils/prisma-error.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true }); // raw body: payment webhook signatures

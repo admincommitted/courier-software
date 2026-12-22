@@ -1,0 +1,22 @@
+/** Columns that hold JSON text (NVarChar(Max)) per Prisma model; src/lib/prisma.ts parses them on read. Keep in step with prisma/schema. */
+export const JSON_FIELDS = {
+  company: ['customsSettings', 'tallySettings', 'einvoiceSettings'],
+  role: ['permissions'],
+  user: ['awbServiceTypes', 'extraPermissions', 'deniedPermissions'],
+  customer: ['settings'],
+  vendor: ['settings'],
+  service: ['settings'],
+  shipment: ['shipper', 'consignee', 'weightOverride', 'bookingExtra', 'materials', 'salesOverride', 'rateBreakup', 'vendorCharges'],
+  carrierLog: ['request', 'response'],
+  auditLog: ['data'],
+  pickupRequest: ['address', 'boxes'],
+  purchaseBill: ['items'],
+  inquiry: ['destinations'],
+  notification: ['params'],
+  tallyExport: ['counts'],
+  eInvoice: ['payload'],
+  masterRecord: ['data'],
+  savedReport: ['columns', 'filters', 'roles', 'settings'],
+  spotRateRequest: ['dimensions'],
+  vendorComparison: ['lines', 'summary'],
+} as const;

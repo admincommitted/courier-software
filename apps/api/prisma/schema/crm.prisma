@@ -1,0 +1,119 @@
+/// Customer complaint / query, optionally about one AWB.
+model Ticket {
+  id           String          @id @default(cuid())
+  ticketNo     String          @unique
+  customerId   String?
+  customer     Customer?       @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shipmentId   String?
+  shipment     Shipment?       @relation(fields: [shipmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category     String // enum TicketCategory
+  subType      String?         @db.NVarChar(Max)
+  priority     String          @default("MEDIUM") // enum Priority
+  status       String          @default("OPEN") // enum TicketStatus
+  subject      String          @db.NVarChar(Max)
+  description  String?         @db.NVarChar(Max)
+  contactName  String?         @db.NVarChar(Max)
+  contactPhone String?         @db.NVarChar(Max)
+  contactEmail String?         @db.NVarChar(Max)
+  assignedToId String?
+  assignedTo   User?           @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  dueAt        DateTime // SLA target, from priority
+  resolvedAt   DateTime?
+  closedAt     DateTime?
+  resolution   String?         @db.NVarChar(Max)
+  createdById  String?         @db.NVarChar(Max)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  comments     TicketComment[]
+  followUps    FollowUp[]
+
+  @@index([status, assignedToId])
+  @@index([customerId])
+  @@index([shipmentId])
+}
+
+model TicketComment {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  userId    String?  @db.NVarChar(Max)
+  userName  String?  @db.NVarChar(Max)
+  body      String   @db.NVarChar(Max)
+  internal  Boolean  @default(false) // hidden from customer-portal users
+  system    Boolean  @default(false) // status / assignment changes
+  createdAt DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+/// Sales lead. When won it is converted into a Customer.
+model Inquiry {
+  id               String     @id @default(cuid())
+  inquiryNo        String     @unique
+  source           String     @default("PHONE") // enum InquirySource
+  status           String     @default("NEW") // enum InquiryStatus
+  companyName      String     @db.NVarChar(Max)
+  contactName      String     @db.NVarChar(Max)
+  phone            String     @db.NVarChar(Max)
+  email            String?    @db.NVarChar(Max)
+  city             String?    @db.NVarChar(Max)
+  state            String?    @db.NVarChar(Max)
+  requirement      String?    @db.NVarChar(Max)
+  destinations     String     @db.NVarChar(Max) // string[] of ISO country codes
+  monthlyShipments Int?
+  monthlyWeightKg  Decimal?   @db.Decimal(10, 2)
+  expectedRevenue  Decimal?   @db.Decimal(12, 2) // per month
+  quotedNote       String?    @db.NVarChar(Max)
+  lostReason       String?    @db.NVarChar(Max)
+  assignedToId     String?
+  assignedTo       User?      @relation("InquiryAssignee", fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customerId       String? // set when converted
+  customer         Customer?  @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  convertedAt      DateTime?
+  createdById      String?    @db.NVarChar(Max)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  followUps        FollowUp[]
+
+  @@index([status, assignedToId])
+}
+
+/// A planned call / visit about an inquiry, a customer or a ticket.
+model FollowUp {
+  id           String    @id @default(cuid())
+  inquiryId    String?
+  inquiry      Inquiry?  @relation(fields: [inquiryId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  customerId   String?
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ticketId     String?
+  ticket       Ticket?   @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  dueAt        DateTime
+  mode         String    @default("CALL") // enum FollowUpMode
+  purpose      String    @db.NVarChar(Max)
+  assignedToId String
+  assignedTo   User      @relation("FollowUpAssignee", fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  doneAt       DateTime?
+  outcome      String?   @db.NVarChar(Max)
+  createdById  String?   @db.NVarChar(Max)
+  createdAt    DateTime  @default(now())
+
+  @@index([assignedToId, doneAt, dueAt])
+}
+
+/// Internal to-do for a staff member.
+model Task {
+  id           String    @id @default(cuid())
+  title        String    @db.NVarChar(Max)
+  description  String?   @db.NVarChar(Max)
+  priority     String    @default("MEDIUM") // enum Priority
+  status       String    @default("TODO") // enum TaskStatus
+  dueAt        DateTime?
+  assignedToId String
+  assignedTo   User      @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  doneAt       DateTime?
+  createdById  String?   @db.NVarChar(Max)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([assignedToId, status])
+}

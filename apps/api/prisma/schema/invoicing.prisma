@@ -1,0 +1,80 @@
+model InvoiceSeries {
+  id          String  @id @default(cuid())
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  prefix      String // e.g. "CCC/26-27/"
+  suffix      String  @default("") @db.NVarChar(Max)
+  name        String? @db.NVarChar(Max)
+  code        String? @db.NVarChar(Max)
+  invoiceHead String? @db.NVarChar(Max)
+  nextNo      Int     @default(1)
+  width       Int     @default(5)
+  active      Boolean @default(true)
+
+  @@unique([companyId, prefix])
+}
+
+model Invoice {
+  id               String              @id @default(cuid())
+  invoiceNo        String              @unique
+  invoiceDate      DateTime            @default(now())
+  companyId        String
+  company          Company             @relation(fields: [companyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  customerId       String
+  customer         Customer            @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  periodFrom       DateTime
+  periodTo         DateTime
+  freight          Decimal             @db.Decimal(12, 2)
+  fuelSurcharge    Decimal             @db.Decimal(12, 2)
+  otherCharges     Decimal             @db.Decimal(12, 2)
+  discount         Decimal             @default(0) @db.Decimal(12, 2)
+  nonTaxableAmount Decimal             @default(0) @db.Decimal(12, 2)
+  taxableAmount    Decimal             @db.Decimal(12, 2)
+  gstRate          Decimal             @db.Decimal(5, 2)
+  cgst             Decimal             @db.Decimal(12, 2)
+  sgst             Decimal             @db.Decimal(12, 2)
+  igst             Decimal             @db.Decimal(12, 2)
+  // Customer switches: GST (normal), LUT (no GST), SEZ_IGST, RCM (reverse charge: tax shown, not collected), NONE.
+  taxMode          String              @default("GST") @db.NVarChar(Max)
+  // Grand total rounded to the rupee (customer switch "Don't round off invoice grand total" turns it off).
+  roundOff         Decimal             @default(0) @db.Decimal(12, 2)
+  total            Decimal             @db.Decimal(12, 2)
+  status           String              @default("FINAL") // enum InvoiceStatus
+  locked           Boolean             @default(true)
+  tallyExportedAt  DateTime? // set when included in a Tally export
+  createdById      String?             @db.NVarChar(Max)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  shipments        Shipment[]
+  allocations      ReceiptAllocation[]
+  notes            CustomerNote[]
+  einvoice         EInvoice?
+}
+
+/**
+ * GST e-invoice (IRN) for a tax invoice or a credit / debit note, from the
+ * Invoice Registration Portal through a GSP (or the sandbox until we have one).
+ */
+model EInvoice {
+  id            String        @id @default(cuid())
+  docType       String        @db.NVarChar(Max) // INV | CRN | DBN
+  invoiceId     String?       @unique
+  invoice       Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  noteId        String?       @unique
+  note          CustomerNote? @relation(fields: [noteId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  status        String        @db.NVarChar(Max) // GENERATED | CANCELLED | FAILED
+  mode          String        @db.NVarChar(Max) // SANDBOX | GSP
+  irn           String?       @unique
+  ackNo         String?       @db.NVarChar(Max)
+  ackDate       DateTime?
+  signedQrCode  String?       @db.NVarChar(Max)
+  signedInvoice String?       @db.NVarChar(Max)
+  payload       String?       @db.NVarChar(Max)
+  error         String?       @db.NVarChar(Max)
+  cancelledAt   DateTime?
+  cancelReason  String?       @db.NVarChar(Max)
+  cancelRemark  String?       @db.NVarChar(Max)
+  createdById   String?       @db.NVarChar(Max)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}

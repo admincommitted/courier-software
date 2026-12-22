@@ -1,0 +1,16 @@
+// Prisma reads every .prisma file in this folder as one schema (prisma.config.ts -> schema: "prisma/schema").
+// Database: MS SQL Server. SQL Server has no enum, list or Json column types in Prisma, so:
+//   - enums are String columns (the allowed values are in src/constants/enums.ts, marked "// enum X" here)
+//   - Json columns are NVarChar(Max) text; src/lib/prisma.ts parses them on read (see src/lib/jsonFields.ts)
+// Money is Decimal(12,2); weights Decimal(10,3) in kg.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "sqlserver"
+}

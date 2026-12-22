@@ -1,0 +1,131 @@
+model Company {
+  id               String          @id @default(cuid())
+  code             String          @unique
+  name             String          @db.NVarChar(Max)
+  gstin            String?         @db.NVarChar(Max)
+  pan              String?         @db.NVarChar(Max)
+  address          String?         @db.NVarChar(Max)
+  state            String          @db.NVarChar(Max) // used to decide CGST+SGST vs IGST
+  stateCode        String?         @db.NVarChar(Max)
+  bankName         String?         @db.NVarChar(Max)
+  bankAccNo        String?         @db.NVarChar(Max)
+  bankIfsc         String?         @db.NVarChar(Max)
+  email            String?         @db.NVarChar(Max)
+  phone            String?         @db.NVarChar(Max)
+  website          String?         @db.NVarChar(Max)
+  city             String?         @db.NVarChar(Max)
+  pincode          String?         @db.NVarChar(Max)
+  cin              String?         @db.NVarChar(Max)
+  sacCode          String?         @db.NVarChar(Max)
+  // Courier registration no., port code etc. printed on CSB / CBE and in the ECCS file.
+  customsSettings  String          @default("{}") @db.NVarChar(Max)
+  // Tally ledger names and voucher types for the export (see tally module).
+  tallySettings    String          @default("{}") @db.NVarChar(Max)
+  // GST e-invoicing: { enabled, from, autoGenerate, thirtyDayRule, pincode, city }
+  einvoiceSettings String          @default("{}") @db.NVarChar(Max)
+  active           Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  customers        Customer[]
+  invoices         Invoice[]
+  series           InvoiceSeries[]
+  receipts         Receipt[]
+  notes            CustomerNote[]
+  bills            PurchaseBill[]
+  vendorPayments   VendorPayment[]
+}
+
+model Hub {
+  id                String             @id @default(cuid())
+  customerManifests CustomerManifest[]
+  code              String             @unique
+  name              String             @db.NVarChar(Max)
+  city              String?            @db.NVarChar(Max)
+  country           String             @default("IN") @db.NVarChar(Max)
+  // ITD hub master fields
+  type              String?            @db.NVarChar(Max) // ORIGIN | TRANSIT | DESTINATION | BRANCH | FRANCHISE
+  contractHead      String?            @db.NVarChar(Max)
+  phone             String?            @db.NVarChar(Max)
+  email             String?            @db.NVarChar(Max)
+  address           String?            @db.NVarChar(Max)
+  state             String?            @db.NVarChar(Max)
+  stateCode         String?            @db.NVarChar(Max)
+  airportCode       String?            @db.NVarChar(Max)
+  airportName       String?            @db.NVarChar(Max)
+  trackingName      String?            @db.NVarChar(Max) // name shown in tracking events instead of the code
+  isDestination     Boolean            @default(false)
+  cashAwbRange      String?            @db.NVarChar(Max) // AWB range for cash bookings, e.g. 1000-1999
+  otherAwbRange     String?            @db.NVarChar(Max)
+  companyId         String?            @db.NVarChar(Max)
+  active            Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  users             UserHub[]
+  shipments         Shipment[]
+  bags              Bag[]
+  manifests         Manifest[]
+  pickups           PickupRequest[]
+  pickupSheets      PickupSheet[]
+  drsRuns           Drs[]
+  transfersOut      TransferManifest[] @relation("TransferFrom")
+  transfersIn       TransferManifest[] @relation("TransferTo")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?  @db.NVarChar(Max)
+  // Permission keys like "awb:create", "invoice:unlock" or "*" for everything.
+  permissions String   @db.NVarChar(Max) // string[] of "module:action" keys
+  system      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id                String        @id @default(cuid())
+  email             String        @unique
+  name              String        @db.NVarChar(Max)
+  phone             String?       @db.NVarChar(Max)
+  passwordHash      String        @db.NVarChar(Max)
+  roleId            String
+  role              Role          @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  active            Boolean       @default(true)
+  validTill         DateTime?
+  // A customer-portal user is tied to one customer (Phase 4). Staff users have none.
+  customerId        String?
+  customer          Customer?     @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lastLoginAt       DateTime?
+  lastLogoutAt      DateTime?
+  // ITD New User form
+  companyId         String?       @db.NVarChar(Max)
+  birthDate         DateTime?     @db.Date
+  joiningDate       DateTime?     @db.Date
+  kycType           String?       @db.NVarChar(Max) // AADHAAR | PAN | PASSPORT | DL | VOTER
+  kycNo             String?       @db.NVarChar(Max)
+  kycDocPath        String?       @db.NVarChar(Max)
+  photoPath         String?       @db.NVarChar(Max)
+  onLeave           Boolean       @default(false) // "Leave user": cannot log in while on leave
+  awbServiceTypes   String        @default("[]") @db.NVarChar(Max) // service modes this user may book (AIR / SURFACE / OCEAN); empty = all
+  // Per-user changes on top of the role (ITD per-user permission matrix)
+  extraPermissions  String        @default("[]") @db.NVarChar(Max)
+  deniedPermissions String        @default("[]") @db.NVarChar(Max)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  hubs              UserHub[]
+  pickupSheets      PickupSheet[]
+  drsRuns           Drs[]
+  ticketsAssigned   Ticket[]      @relation("TicketAssignee")
+  inquiriesAssigned Inquiry[]     @relation("InquiryAssignee")
+  followUps         FollowUp[]    @relation("FollowUpAssignee")
+  tasks             Task[]        @relation("TaskAssignee")
+}
+
+model UserHub {
+  userId String
+  hubId  String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  hub    Hub    @relation(fields: [hubId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, hubId])
+}

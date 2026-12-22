@@ -1,0 +1,236 @@
+model Customer {
+  id                String             @id @default(cuid())
+  incomingManifests CustomerManifest[]
+  code              String             @unique
+  name              String             @db.NVarChar(Max)
+  contactPerson     String?            @db.NVarChar(Max)
+  email             String?            @db.NVarChar(Max)
+  phone             String?            @db.NVarChar(Max)
+  address           String?            @db.NVarChar(Max)
+  city              String?            @db.NVarChar(Max)
+  state             String?            @db.NVarChar(Max)
+  pincode           String?            @db.NVarChar(Max)
+  country           String             @default("IN") @db.NVarChar(Max)
+  gstin             String?            @db.NVarChar(Max)
+  pan               String?            @db.NVarChar(Max)
+  iec               String?            @db.NVarChar(Max)
+  // Export KYC for CSB-V: authorised dealer (bank) code and Letter of Undertaking.
+  adCode            String?            @db.NVarChar(Max)
+  lutNo             String?            @db.NVarChar(Max)
+  lutValidTill      DateTime?          @db.Date
+  tallyLedger       String?            @db.NVarChar(Max) // party ledger name in Tally; customer name when empty
+  creditLimit       Decimal            @default(0) @db.Decimal(12, 2)
+  // Prepaid wallet: bookings are paid from the balance instead of credit.
+  walletEnabled     Boolean            @default(false)
+  walletBalance     Decimal            @default(0) @db.Decimal(12, 2)
+  // Alert the customer when the balance falls below this (0 = no alert).
+  walletLowAlert    Decimal            @default(0) @db.Decimal(12, 2)
+  walletTxns        WalletTxn[]
+  // Customer-wise switches (notifications, auto invoice, portal options...).
+  settings          String             @default("{}") @db.NVarChar(Max)
+  billingCompanyId  String?
+  billingCompany    Company?           @relation(fields: [billingCompanyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // ITD customer form (list filters use these; the rest is in settings.profile)
+  accountCode       String?            @db.NVarChar(Max)
+  customerType      String?            @db.NVarChar(Max) // master "customer-type"
+  customerCategory  String?            @db.NVarChar(Max)
+  parentCustomerId  String?            @db.NVarChar(Max)
+  originHubId       String?            @db.NVarChar(Max)
+  salesmanId        String?            @db.NVarChar(Max) // salesman 1; also the default salesman on bookings
+  currency          String             @default("INR") @db.NVarChar(Max)
+  active            Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  shipments         Shipment[]
+  contracts         RateContract[]
+  invoices          Invoice[]
+  users             User[]
+  pickups           PickupRequest[]
+  receipts          Receipt[]
+  notes             CustomerNote[]
+  tickets           Ticket[]
+  inquiries         Inquiry[]
+  followUps         FollowUp[]
+  weightRules       WeightRule[]
+}
+
+// A vendor is who actually moves the parcel: an aggregator (HPL, Skynet,
+// Star Door to Door) or a direct carrier added later.
+model Vendor {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String          @db.NVarChar(Max)
+  // Key of the carrier adapter in code, e.g. "hpl", "skynet", "stardoortodoor", "manual".
+  carrierCode String          @default("manual") @db.NVarChar(Max)
+  tallyLedger String?         @db.NVarChar(Max) // party ledger name in Tally; vendor name when empty
+  settings    String          @default("{}") @db.NVarChar(Max) // ITD vendor form: contact, GST, TDS, bank, pre-alert...
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  services    Service[]
+  contracts   RateContract[]
+  manifests   Manifest[]
+  fuel        FuelSurcharge[]
+  bills       PurchaseBill[]
+  payments    VendorPayment[]
+}
+
+model Service {
+  id                 String         @id @default(cuid())
+  code               String         @unique
+  name               String         @db.NVarChar(Max)
+  vendorId           String
+  vendor             Vendor         @relation(fields: [vendorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Service code the carrier/aggregator expects (e.g. their product code for FedEx IP).
+  carrierServiceCode String?        @db.NVarChar(Max)
+  // Env prefix for this service's API credentials, e.g. "HPL_FEDEX" -> CARRIER_HPL_FEDEX_USERNAME.
+  // Credentials themselves never live in the database or the code.
+  credentialProfile  String?        @db.NVarChar(Max)
+  mode               String         @default("AIR") @db.NVarChar(Max) // AIR | SURFACE | OCEAN
+  volumetricDivisor  Int            @default(5000)
+  weightRounding     Decimal        @default(0.5) @db.Decimal(6, 3)
+  minWeightPerPiece  Decimal?       @db.Decimal(10, 3)
+  maxWeightPerPiece  Decimal?       @db.Decimal(10, 3)
+  maxPieces          Int?
+  autoBook           Boolean        @default(false) // call carrier API on booking
+  settings           String         @default("{}") @db.NVarChar(Max) // ITD service form: per-AWB limits, cut-off, tracking URL, label...  
+  active             Boolean        @default(true)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  contracts          RateContract[]
+  shipments          Shipment[]
+  weightRules        WeightRule[]
+}
+
+model Zone {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  name      String         @db.NVarChar(Max)
+  countries ZoneCountry[]
+  contracts RateContract[]
+}
+
+model ZoneCountry {
+  zoneId      String
+  countryCode String // ISO-2
+  zone        Zone   @relation(fields: [zoneId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([zoneId, countryCode])
+  @@index([countryCode])
+}
+
+model FuelSurcharge {
+  id            String   @id @default(cuid())
+  vendorId      String
+  vendor        Vendor   @relation(fields: [vendorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  percent       Decimal  @db.Decimal(6, 2)
+  effectiveFrom DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([vendorId, effectiveFrom])
+}
+
+/**
+ * ITD FSC master: fuel surcharge % by billing side, customer, service and vendor, with dates.
+ */
+model FscRule {
+  id            String    @id @default(cuid())
+  side          String // SALES | PURCHASE
+  customerId    String?   @db.NVarChar(Max)
+  serviceId     String?   @db.NVarChar(Max)
+  vendorId      String?   @db.NVarChar(Max)
+  percent       Decimal   @db.Decimal(6, 2)
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  active        Boolean   @default(true)
+  createdById   String?   @db.NVarChar(Max)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([side, effectiveFrom])
+}
+
+// Address book: saved shippers / consignees of a customer, with KYC.
+model AddressBook {
+  id         String    @id @default(cuid())
+  customerId String
+  kind       String // SHIPPER | CONSIGNEE
+  code       String // short code typed on the booking form
+  name       String
+  company    String?   @db.NVarChar(Max)
+  phone      String    @db.NVarChar(Max)
+  email      String?   @db.NVarChar(Max)
+  line1      String    @db.NVarChar(Max)
+  line2      String?   @db.NVarChar(Max)
+  city       String    @db.NVarChar(Max)
+  state      String?   @db.NVarChar(Max)
+  pincode    String?   @db.NVarChar(Max)
+  country    String    @default("IN") @db.NVarChar(Max)
+  taxId      String?   @db.NVarChar(Max)
+  kycType    String?   @db.NVarChar(Max) // GSTIN | AADHAAR | PAN | PASSPORT | VOTER_ID | EORI | OTHER
+  kycNumber  String?   @db.NVarChar(Max)
+  kycFile    String?   @db.NVarChar(Max) // stored file name (PDF / JPEG)
+  useCount   Int       @default(0)
+  lastUsedAt DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([customerId, kind, code])
+  @@index([customerId, kind, name])
+}
+
+// Pincode master: city / state / hub for a pincode, and whether it is out of delivery area.
+model Pincode {
+  id               String   @id @default(cuid())
+  country          String   @default("IN")
+  pincode          String
+  city             String   @db.NVarChar(Max)
+  state            String?  @db.NVarChar(Max)
+  hubCode          String?  @db.NVarChar(Max)
+  oda              Boolean  @default(false)
+  serviceable      Boolean  @default(true)
+  // ITD pincode master extras
+  code             String?  @db.NVarChar(Max)
+  district         String?  @db.NVarChar(Max)
+  brandingPickup   Boolean  @default(false)
+  brandingDelivery Boolean  @default(false)
+  zoneCodes        String?  @db.NVarChar(Max) // comma separated zone codes
+  active           Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+
+  @@unique([country, pincode])
+}
+
+/// Small ITD masters (product, mode, forwarder, country, state, ticket type ...), one row per record.
+/// Which types exist and their extra fields: src/masters/master-types.ts. Extra fields live in `data`.
+model MasterRecord {
+  id          String   @id @default(cuid())
+  type        String
+  code        String?
+  name        String
+  active      Boolean  @default(true)
+  data        String   @default("{}") @db.NVarChar(Max)
+  createdById String?  @db.NVarChar(Max)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([type, code])
+  @@index([type, name])
+}
+
+/**
+ * ITD Manifest > Master Tracking Event: one event on a MAWB / master number, copied to all its AWBs.
+ */
+model MasterTrackingEvent {
+  id          String   @id @default(cuid())
+  masterNo    String
+  eventAt     DateTime
+  description String   @db.NVarChar(Max)
+  location    String?  @db.NVarChar(Max)
+  awbCount    Int      @default(0)
+  createdById String?  @db.NVarChar(Max)
+  createdAt   DateTime @default(now())
+
+  @@index([masterNo])
+}

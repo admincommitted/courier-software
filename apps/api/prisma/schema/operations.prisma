@@ -1,0 +1,131 @@
+model PickupRequest {
+  id            String       @id @default(cuid())
+  pickupNo      String       @unique
+  customerId    String
+  customer      Customer     @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  hubId         String
+  hub           Hub          @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  contactName   String       @db.NVarChar(Max)
+  phone         String       @db.NVarChar(Max)
+  // { line1, line2, city, state, pincode }
+  address       String       @db.NVarChar(Max)
+  pickupDate    DateTime
+  timeSlot      String?      @db.NVarChar(Max)
+  pieces        Int          @default(1)
+  weight        Decimal?     @db.Decimal(10, 3)
+  remarks       String?      @db.NVarChar(Max)
+  priority      Boolean      @default(false)
+  // ITD pickup request extras
+  tokenNo       String?      @db.NVarChar(Max)
+  commitId      String?      @db.NVarChar(Max) // carrier pickup confirmation no.
+  poNumber      String?      @db.NVarChar(Max)
+  estimateNo    String?      @db.NVarChar(Max)
+  serviceCode   String?      @db.NVarChar(Max)
+  // [{ length, breadth, height, weight, count }] in cm / kg
+  boxes         String?      @db.NVarChar(Max)
+  // Pickup sheet row (ITD): what came back from the pickup
+  dockets       Int?
+  amount        Decimal?     @db.Decimal(12, 2)
+  awbsReceived  Int?
+  pcsReceived   Int?
+  volWeight     Decimal?     @db.Decimal(10, 3)
+  status        String       @default("PENDING") // enum PickupStatus
+  statusReason  String?      @db.NVarChar(Max)
+  pickupSheetId String?
+  pickupSheet   PickupSheet? @relation(fields: [pickupSheetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pickedAt      DateTime?
+  createdById   String?      @db.NVarChar(Max)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  shipments     Shipment[]
+
+  @@index([hubId, pickupDate])
+  @@index([status])
+}
+
+model PickupSheet {
+  id            String          @id @default(cuid())
+  sheetNo       String          @unique
+  hubId         String
+  hub           Hub             @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assignedToId  String
+  assignedTo    User            @relation(fields: [assignedToId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  date          DateTime
+  routeName     String?         @db.NVarChar(Max)
+  routeCode     String?         @db.NVarChar(Max) // ITD Route master code
+  vehicleNo     String?         @db.NVarChar(Max)
+  vehicleDetail String?         @db.NVarChar(Max)
+  driverName    String?         @db.NVarChar(Max) // pickup driver when it is not the pickup boy
+  controllerId  String?         @db.NVarChar(Max) // staff user who controls the run
+  remarks       String?         @db.NVarChar(Max)
+  closed        Boolean         @default(false)
+  createdById   String?         @db.NVarChar(Max)
+  createdAt     DateTime        @default(now())
+  pickups       PickupRequest[]
+}
+
+model Drs {
+  id            String    @id @default(cuid())
+  drsNo         String    @unique
+  hubId         String
+  hub           Hub       @relation(fields: [hubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  deliveryBoyId String
+  deliveryBoy   User      @relation(fields: [deliveryBoyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  date          DateTime
+  vehicleNo     String?   @db.NVarChar(Max)
+  status        String    @default("OPEN") // enum DrsStatus
+  createdById   String?   @db.NVarChar(Max)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  items         DrsItem[]
+}
+
+model DrsItem {
+  id           String    @id @default(cuid())
+  drsId        String
+  drs          Drs       @relation(fields: [drsId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shipmentId   String
+  shipment     Shipment  @relation(fields: [shipmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  result       String    @default("PENDING") // enum DeliveryResult
+  receiverName String?   @db.NVarChar(Max)
+  relation     String?   @db.NVarChar(Max)
+  reason       String?   @db.NVarChar(Max) // why it was not delivered
+  podPath      String?   @db.NVarChar(Max)
+  // Delivery OTP sent to the customer / consignee when the AWB goes out (customer switch "Verify OTP for delivery").
+  otp          String?   @db.NVarChar(Max)
+  updatedById  String?   @db.NVarChar(Max)
+  resultAt     DateTime?
+
+  @@unique([drsId, shipmentId])
+}
+
+model TransferManifest {
+  id           String         @id @default(cuid())
+  transferNo   String         @unique
+  fromHubId    String
+  fromHub      Hub            @relation("TransferFrom", fields: [fromHubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  toHubId      String
+  toHub        Hub            @relation("TransferTo", fields: [toHubId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  vehicleNo    String?        @db.NVarChar(Max)
+  driverName   String?        @db.NVarChar(Max)
+  status       String         @default("OPEN") // enum TransferStatus
+  dispatchedAt DateTime?
+  receivedAt   DateTime?
+  remarks      String?        @db.NVarChar(Max)
+  createdById  String?        @db.NVarChar(Max)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  items        TransferItem[]
+}
+
+model TransferItem {
+  id           String           @id @default(cuid())
+  transferId   String
+  transfer     TransferManifest @relation(fields: [transferId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shipmentId   String
+  shipment     Shipment         @relation(fields: [shipmentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  receivedAt   DateTime?
+  receivedById String?          @db.NVarChar(Max)
+
+  @@unique([transferId, shipmentId])
+}

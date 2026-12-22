@@ -1,0 +1,43 @@
+/// Every change to a customer's wallet balance, with the balance after it.
+model WalletTxn {
+  id           String   @id @default(cuid())
+  txnNo        String   @unique
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  type         String // enum WalletTxnType
+  // + adds to the balance, - takes from it
+  amount       Decimal  @db.Decimal(12, 2)
+  balanceAfter Decimal  @db.Decimal(12, 2)
+  shipmentId   String?
+  awbNo        String?  @db.NVarChar(Max)
+  receiptId    String?
+  remarks      String?  @db.NVarChar(Max)
+  // This entry took the balance below the customer's alert level.
+  lowAlert     Boolean  @default(false)
+  createdById  String?  @db.NVarChar(Max)
+  createdAt    DateTime @default(now())
+
+  @@index([customerId, createdAt])
+  @@index([shipmentId])
+  @@index([receiptId])
+}
+
+/// A wallet recharge the customer pays online from the portal (Razorpay, or the test gateway).
+model OnlinePayment {
+  id          String    @id @default(cuid())
+  customerId  String
+  gateway     String    @db.NVarChar(Max) // razorpay | test
+  orderId     String    @unique
+  paymentId   String?   @unique
+  amount      Decimal   @db.Decimal(12, 2)
+  status      String    @default("CREATED") // enum OnlinePaymentStatus
+  error       String?   @db.NVarChar(Max)
+  receiptId   String?   @db.NVarChar(Max)
+  walletTxnId String?   @db.NVarChar(Max)
+  createdById String?   @db.NVarChar(Max)
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+
+  @@index([customerId, createdAt])
+  @@index([status])
+}
