@@ -1,4 +1,4 @@
-import { ShipmentStatus } from '../../generated/prisma/enums';
+import type { ShipmentStatus } from '../../constants/enums';
 import { EventCode } from '../carriers/types';
 
 /** Forward-only ordering so a late carrier event can't move a shipment backwards. */
@@ -16,7 +16,8 @@ const RANK: Record<ShipmentStatus, number> = {
   CANCELLED: 8,
 };
 
-export const FINAL_STATUSES: ShipmentStatus[] = ['DELIVERED', 'RTO', 'CANCELLED'];
+/** Typed as string[] so it works with the String status column (Prisma filters, includes(s.status)). */
+export const FINAL_STATUSES: string[] = ['DELIVERED', 'RTO', 'CANCELLED'] satisfies ShipmentStatus[];
 
 export function eventToStatus(code: EventCode | string): ShipmentStatus | null {
   switch (code) {
@@ -40,7 +41,7 @@ export function eventToStatus(code: EventCode | string): ShipmentStatus | null {
 }
 
 /** Returns the status to store, or null if `next` would be a step backwards. */
-export function advanceStatus(current: ShipmentStatus, next: ShipmentStatus | null): ShipmentStatus | null {
+export function advanceStatus(current: string, next: ShipmentStatus | null): ShipmentStatus | null {
   if (!next || FINAL_STATUSES.includes(current)) return null;
-  return RANK[next] >= RANK[current] && next !== current ? next : null;
+  return RANK[next] >= RANK[current as ShipmentStatus] && next !== current ? next : null;
 }

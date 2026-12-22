@@ -1,10 +1,11 @@
-import type { CustomsSettings } from './customs.module';
+import type { CustomsSettings } from './customs.validation';
 import { FORM_LABEL, CustomsForm, direction } from './rules';
 
 type Addr = { name?: string; company?: string; phone?: string; line1?: string; line2?: string; city?: string; state?: string; pincode?: string; country?: string; taxId?: string };
 type Item = { description: string; hsCode: string | null; quantity: number; unit: string; unitValue: unknown };
 type Entry = {
-  form: CustomsForm; status: string; invoiceNo: string | null; invoiceDate: Date | null; currency: string; exchangeRate: unknown; invoiceValueFc: unknown; valueInr: unknown;
+  /** a CustomsForm value (the column is text on SQL Server) */
+  form: string; status: string; invoiceNo: string | null; invoiceDate: Date | null; currency: string; exchangeRate: unknown; invoiceValueFc: unknown; valueInr: unknown;
   iec: string | null; adCode: string | null; gstin: string | null; kycType: string | null; kycNo: string | null; taxStatus: string; lutNo: string | null; igstAmount: unknown;
   stateOfOrigin: string | null; districtOfOrigin: string | null; ecommerce: boolean; dutyAmount: unknown; filedRef: string | null; remarks: string | null;
 };
@@ -67,7 +68,7 @@ const TITLE: Record<CustomsForm, string> = {
 export function customsHtml(list: { entry: Entry; shipment: Ship }[], s: CustomsSettings & { companyName?: string }, batch: BatchHead) {
   const pages = list
     .map(({ entry: e, shipment: sh }) => {
-      const exp = direction(e.form) === 'EXPORT';
+      const exp = direction(e.form as CustomsForm) === 'EXPORT';
       const from = (sh.shipper ?? {}) as Addr;
       const to = (sh.consignee ?? {}) as Addr;
       const party = (label: string, a: Addr) =>
@@ -80,7 +81,7 @@ export function customsHtml(list: { entry: Entry; shipment: Ship }[], s: Customs
       const kv = (k: string, v: unknown) => `<tr><th>${k}</th><td>${esc(v) || '–'}</td></tr>`;
       return `<section class=page>
 <div class=top><div><div class=co>${esc(s.courierName || s.companyName)}</div><div>Authorised courier · Reg. no. ${esc(s.courierRegNo) || '–'}${s.airportName ? ` · ${esc(s.airportName)}` : ''}</div></div>
-<div class=tr><div class=form>${esc(TITLE[e.form])}</div><div>${esc(FORM_LABEL[e.form])}</div>${e.filedRef ? `<div>ECCS ref: <b>${esc(e.filedRef)}</b></div>` : ''}${e.status === 'DRAFT' ? '<div class=draft>DRAFT – checks pending</div>' : ''}</div></div>
+<div class=tr><div class=form>${esc(TITLE[e.form as CustomsForm])}</div><div>${esc(FORM_LABEL[e.form as CustomsForm])}</div>${e.filedRef ? `<div>ECCS ref: <b>${esc(e.filedRef)}</b></div>` : ''}${e.status === 'DRAFT' ? '<div class=draft>DRAFT – checks pending</div>' : ''}</div></div>
 <table class=grid><tr>
 ${kvCell('HAWB / AWB', sh.awbNo)}${kvCell('Booking date', d(sh.bookingDate))}${kvCell('Port', batch?.port)}${kvCell('MAWB', batch?.mawbNo)}${kvCell('Flight', [batch?.flightNo, d(batch?.flightDate)].filter(Boolean).join(' / '))}${kvCell('Batch', batch?.batchNo)}
 </tr></table>

@@ -1,5 +1,5 @@
-import { Logger } from '@nestjs/common';
 import { createTransport, Transporter } from 'nodemailer';
+import { childLogger } from '../../core/logger';
 import type { Channel } from './templates';
 
 /**
@@ -33,14 +33,14 @@ export interface Provider {
   send(input: SendInput): Promise<{ ref: string }>;
 }
 
-const logger = new Logger('Alerts');
+const log = childLogger('notifications');
 const TIMEOUT = 15_000;
 
 class LogProvider implements Provider {
   testMode = true;
   constructor(readonly name: string, private readonly channel: Channel) {}
   async send(i: SendInput) {
-    logger.log(`[test mode] ${this.channel} to ${i.to}: ${i.subject ? i.subject + ' | ' : ''}${i.body.replace(/\s+/g, ' ').slice(0, 160)}`);
+    log.info({ channel: this.channel, to: i.to }, `[test mode] ${this.channel} to ${i.to}: ${i.subject ? i.subject + ' | ' : ''}${i.body.replace(/\s+/g, ' ').slice(0, 160)}`);
     return { ref: `log-${Date.now()}` };
   }
 }

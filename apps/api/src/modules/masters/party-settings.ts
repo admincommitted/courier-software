@@ -3,16 +3,9 @@
  * are columns; the rest live in the `settings` JSON, one validated section per tab of the form.
  * Booking rules here are enforced when an AWB is booked (see checkBookingRules).
  */
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Put } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, RequirePermission } from '../auth/decorators';
-import { auditChange } from '../../utils/audit';
-import { fieldErrors, formatIssues } from '../../utils/validators';
-import { ZodBody } from '../../utils/zod';
-import { PrismaService } from '../prisma/prisma.service';
-import { CUSTOMER_SWITCHES, SERVICE_SWITCHES, Switch, VENDOR_SWITCHES } from './itd-switches';
-import { switchStatus } from './switch-status';
-import { APPLIES_SWITCHES, SERVICE_APPLIES_SWITCHES, SWITCHES_REV, switchesRev, VENDOR_APPLIES_SWITCHES } from '../notifications/switch-map';
+import { BadRequestError } from '../../core/http';
+import { CUSTOMER_SWITCHES, SERVICE_SWITCHES, type Switch, VENDOR_SWITCHES } from './itd-switches';
 
 const s = (n = 200) => z.string().trim().max(n).optional().nullable().or(z.literal('').transform(() => null));
 const email = z.string().trim().email().optional().nullable().or(z.literal('').transform(() => null));
@@ -48,6 +41,8 @@ export const CustomerMainSchema = z.object({
   currency: z.string().trim().length(3).transform((v) => v.toUpperCase()).optional(),
 });
 
+export type CustomerMainBody = z.infer<typeof CustomerMainSchema>;
+
 export const CUSTOMER_SECTIONS = {
   profile: z.object({
     phone2: s(20), dialCode: s(6), billingEmail: emails, operationEmail: emails, misEmail: emails, misCc: emails, inventoryEmail: emails, inventoryCc: emails,
@@ -78,7 +73,7 @@ export const CUSTOMER_SECTIONS = {
     showInvoices: z.boolean().default(true),
   }),
   /** ITD SMS / Other / WhatsApp / OTP / Email switches. */
-  switches: z.object({ ...Object.fromEntries(CUSTOMER_SWITCHES.map(([, k]) => [k, z.boolean().default(false)])), _rev: z.coerce.number().int().min(1).max(99).optional() }).default({} as any),
+  switches: switchesOf(CUSTOMER_SWITCHES),
   /** ITD values next to the switches. */
   options: z.object({
     awbNoPrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,8}$/, 'Prefix: up to 8 letters / digits').optional().nullable(),
@@ -124,13 +119,6 @@ export function customerSection<K extends CustomerSection>(settings: unknown, k:
   const merged = k === 'portal' ? { showForwardingNo: legacy.showForwardingNo, pickupHubId: legacy.pickupHubId, ...(raw as object) } : k === 'profile' ? { billingEmail: legacy.billingEmail, ...(raw as object) } : raw;
   const r = CUSTOMER_SECTIONS[k].safeParse(merged);
   return (r.success ? r.data : CUSTOMER_SECTIONS[k].parse({})) as any;
-}
-
-/** Switches as the form shows them: never-saved and older saves show the "applicable" switches ticked, as they still work that way. */
-function switchesForForm(settings: unknown) {
-  const sw = customerSection(settings, 'switches') as Record<string, unknown>;
-  if (switchesRev(settings) < SWITCHES_REV) for (const k of APPLIES_SWITCHES) sw[k] = true;
-  return sw;
 }
 
 // ---------------------------------------------------------------- service
@@ -236,6 +224,7 @@ export const VendorSettingsSchema = z.object({
   switches: switchesOf(VENDOR_SWITCHES),
   notes: s(1000),
 });
+export type VendorSettings = z.infer<typeof VendorSettingsSchema>;
 
 // ---------------------------------------------------------------- booking rules
 
@@ -250,22 +239,22 @@ export function checkBookingRules(
   },
 ) {
   const b = customerSection(customer.settings, 'booking');
-  if (switchOn(customer.settings, 'dont_allow_po_number_in_docket_entry_page') && !a.poNumber?.trim()) throw new BadRequestException(`PO number is required for customer ${customer.code}`);
+  if (switchOn(customer.settings, 'dont_allow_po_number_in_docket_entry_page') && !a.poNumber?.trim()) throw new BadRequestError(`PO number is required for customer ${customer.code}`);
   const sv = serviceSettings(service.settings);
-  if (a.consigneeState && sv.blockedStates.some((x) => x.toLowerCase() === a.consigneeState!.trim().toLowerCase())) throw new BadRequestException(`${service.code} cannot be booked to ${a.consigneeState}`);
+  if (a.consigneeState && sv.blockedStates.some((x) => x.toLowerCase() === a.consigneeState!.trim().toLowerCase())) throw new BadRequestError(`${service.code} cannot be booked to ${a.consigneeState}`);
   if (a.docType !== 'DOX' && a.items) {
     const ten = switchOn(sv, 'mandate_10_digits_hs_code_for_this_service');
     if (ten || switchOn(sv, 'mandate_hs_code_for_this_service')) {
-      if (!a.items.length) throw new BadRequestException(`${service.code}: add the items with HS codes`);
+      if (!a.items.length) throw new BadRequestError(`${service.code}: add the items with HS codes`);
       const bad = a.items.find((i) => !i.hsCode?.trim() || (ten && !/^\d{10}$/.test(i.hsCode.trim())));
-      if (bad) throw new BadRequestException(`${service.code}: every item needs ${ten ? 'a 10-digit' : 'an'} HS code`);
+      if (bad) throw new BadRequestError(`${service.code}: every item needs ${ten ? 'a 10-digit' : 'an'} HS code`);
     }
   }
-  if (b.allowedServiceIds.length && !b.allowedServiceIds.includes(service.id)) throw new BadRequestException(`${service.code} is not allowed for customer ${customer.code}`);
-  if (b.requireReferenceNo && !a.referenceNo?.trim()) throw new BadRequestException(`Reference no. is required for customer ${customer.code}`);
-  if (b.requireContents && !a.contents?.trim()) throw new BadRequestException(`Contents are required for customer ${customer.code}`);
-  if (b.blockDox && a.docType === 'DOX') throw new BadRequestException(`Document (DOX) bookings are blocked for customer ${customer.code}`);
-  if (b.maxDeclaredValue && (a.declaredValue ?? 0) > b.maxDeclaredValue) throw new BadRequestException(`Declared value is above ${b.maxDeclaredValue} allowed for customer ${customer.code}`);
+  if (b.allowedServiceIds.length && !b.allowedServiceIds.includes(service.id)) throw new BadRequestError(`${service.code} is not allowed for customer ${customer.code}`);
+  if (b.requireReferenceNo && !a.referenceNo?.trim()) throw new BadRequestError(`Reference no. is required for customer ${customer.code}`);
+  if (b.requireContents && !a.contents?.trim()) throw new BadRequestError(`Contents are required for customer ${customer.code}`);
+  if (b.blockDox && a.docType === 'DOX') throw new BadRequestError(`Document (DOX) bookings are blocked for customer ${customer.code}`);
+  if (b.maxDeclaredValue && (a.declaredValue ?? 0) > b.maxDeclaredValue) throw new BadRequestError(`Declared value is above ${b.maxDeclaredValue} allowed for customer ${customer.code}`);
 
   const v = serviceSettings(service.settings);
   const vs = service.vendor?.settings;
@@ -275,28 +264,28 @@ export function checkBookingRules(
   const csbV = a.csbForm === 'CSB_V' && (switchOn(v, 'csb_v_ignore_val') || switchOn(vs, 'csb_v_ignore_val'));
   if (v.skipLimitChecks || csbV) return checkWords(service.code, v, a);
   const w = a.actualWeight;
-  if (v.maxPiecesPerAwb && a.pieces > v.maxPiecesPerAwb) throw new BadRequestException(`${service.code}: at most ${v.maxPiecesPerAwb} pieces per AWB`);
+  if (v.maxPiecesPerAwb && a.pieces > v.maxPiecesPerAwb) throw new BadRequestError(`${service.code}: at most ${v.maxPiecesPerAwb} pieces per AWB`);
   if (a.volumetricWeight !== undefined) {
-    if (v.minVolWtPerAwb && a.volumetricWeight < v.minVolWtPerAwb) throw new BadRequestException(`${service.code}: volumetric weight must be at least ${v.minVolWtPerAwb} kg`);
-    if (v.maxVolWtPerAwb && a.volumetricWeight > v.maxVolWtPerAwb) throw new BadRequestException(`${service.code}: volumetric weight must be at most ${v.maxVolWtPerAwb} kg`);
+    if (v.minVolWtPerAwb && a.volumetricWeight < v.minVolWtPerAwb) throw new BadRequestError(`${service.code}: volumetric weight must be at least ${v.minVolWtPerAwb} kg`);
+    if (v.maxVolWtPerAwb && a.volumetricWeight > v.maxVolWtPerAwb) throw new BadRequestError(`${service.code}: volumetric weight must be at most ${v.maxVolWtPerAwb} kg`);
   }
   const div = a.volumetricDivisor || 5000;
   for (const b of a.boxes ?? []) {
     const vol = (b.length * b.breadth * b.height) / div;
-    if (v.minActualWtPerPcs && b.weight < v.minActualWtPerPcs) throw new BadRequestException(`${service.code}: each piece must weigh at least ${v.minActualWtPerPcs} kg`);
-    if (v.maxActualWtPerPcs && b.weight > v.maxActualWtPerPcs) throw new BadRequestException(`${service.code}: each piece must weigh at most ${v.maxActualWtPerPcs} kg`);
-    if (v.minVolWtPerPcs && vol < v.minVolWtPerPcs) throw new BadRequestException(`${service.code}: each piece needs volumetric weight of at least ${v.minVolWtPerPcs} kg`);
-    if (v.maxVolWtPerPcs && vol > v.maxVolWtPerPcs) throw new BadRequestException(`${service.code}: each piece can have volumetric weight of at most ${v.maxVolWtPerPcs} kg`);
-    if (v.maxDimPerLine && Math.max(b.length, b.breadth, b.height) > v.maxDimPerLine) throw new BadRequestException(`${service.code}: a box side is over ${v.maxDimPerLine} cm`);
+    if (v.minActualWtPerPcs && b.weight < v.minActualWtPerPcs) throw new BadRequestError(`${service.code}: each piece must weigh at least ${v.minActualWtPerPcs} kg`);
+    if (v.maxActualWtPerPcs && b.weight > v.maxActualWtPerPcs) throw new BadRequestError(`${service.code}: each piece must weigh at most ${v.maxActualWtPerPcs} kg`);
+    if (v.minVolWtPerPcs && vol < v.minVolWtPerPcs) throw new BadRequestError(`${service.code}: each piece needs volumetric weight of at least ${v.minVolWtPerPcs} kg`);
+    if (v.maxVolWtPerPcs && vol > v.maxVolWtPerPcs) throw new BadRequestError(`${service.code}: each piece can have volumetric weight of at most ${v.maxVolWtPerPcs} kg`);
+    if (v.maxDimPerLine && Math.max(b.length, b.breadth, b.height) > v.maxDimPerLine) throw new BadRequestError(`${service.code}: a box side is over ${v.maxDimPerLine} cm`);
   }
-  if (v.minActualWtPerAwb && w < v.minActualWtPerAwb) throw new BadRequestException(`${service.code}: actual weight must be at least ${v.minActualWtPerAwb} kg`);
-  if (v.maxActualWtPerAwb && w > v.maxActualWtPerAwb) throw new BadRequestException(`${service.code}: actual weight must be at most ${v.maxActualWtPerAwb} kg`);
+  if (v.minActualWtPerAwb && w < v.minActualWtPerAwb) throw new BadRequestError(`${service.code}: actual weight must be at least ${v.minActualWtPerAwb} kg`);
+  if (v.maxActualWtPerAwb && w > v.maxActualWtPerAwb) throw new BadRequestError(`${service.code}: actual weight must be at most ${v.maxActualWtPerAwb} kg`);
   if (a.chargeableWeight !== undefined) {
-    if (v.minChargeableWtPerAwb && a.chargeableWeight < v.minChargeableWtPerAwb) throw new BadRequestException(`${service.code}: chargeable weight must be at least ${v.minChargeableWtPerAwb} kg`);
-    if (v.maxChargeableWtPerAwb && a.chargeableWeight > v.maxChargeableWtPerAwb) throw new BadRequestException(`${service.code}: chargeable weight must be at most ${v.maxChargeableWtPerAwb} kg`);
+    if (v.minChargeableWtPerAwb && a.chargeableWeight < v.minChargeableWtPerAwb) throw new BadRequestError(`${service.code}: chargeable weight must be at least ${v.minChargeableWtPerAwb} kg`);
+    if (v.maxChargeableWtPerAwb && a.chargeableWeight > v.maxChargeableWtPerAwb) throw new BadRequestError(`${service.code}: chargeable weight must be at most ${v.maxChargeableWtPerAwb} kg`);
   }
-  if (v.minPiecesPerAwb && a.pieces < v.minPiecesPerAwb) throw new BadRequestException(`${service.code}: at least ${v.minPiecesPerAwb} pieces per AWB`);
-  if (v.checkMaxShipmentValue && v.maxShipmentValue && (a.declaredValue ?? 0) > v.maxShipmentValue) throw new BadRequestException(`${service.code}: shipment value is above ${v.maxShipmentValue}`);
+  if (v.minPiecesPerAwb && a.pieces < v.minPiecesPerAwb) throw new BadRequestError(`${service.code}: at least ${v.minPiecesPerAwb} pieces per AWB`);
+  if (v.checkMaxShipmentValue && v.maxShipmentValue && (a.declaredValue ?? 0) > v.maxShipmentValue) throw new BadRequestError(`${service.code}: shipment value is above ${v.maxShipmentValue}`);
   checkWords(service.code, v, a);
 }
 
@@ -305,163 +294,9 @@ function checkWords(code: string, v: ServiceSettings, a: { contents?: string | n
   const service = { code };
   if (v.blockDescription && a.contents) {
     const hit = v.blockDescription.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).find((word) => a.contents!.toLowerCase().includes(word));
-    if (hit) throw new BadRequestException(`${service.code} does not carry "${hit}"`);
+    if (hit) throw new BadRequestError(`${service.code} does not carry "${hit}"`);
   }
-  if (v.isHouseNoMandatory && !/\d/.test(a.consigneeLine1 ?? '')) throw new BadRequestException(`${service.code}: consignee address needs a house / building number`);
+  if (v.isHouseNoMandatory && !/\d/.test(a.consigneeLine1 ?? '')) throw new BadRequestError(`${service.code}: consignee address needs a house / building number`);
 }
 
-// ---------------------------------------------------------------- API
-
-@Injectable()
-class PartySettingsService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  async customer(id: string) {
-    const c = await this.prisma.customer.findUnique({ where: { id } });
-    if (!c) throw new NotFoundException('Customer not found');
-    return c;
-  }
-
-  async checkIds(ids: { users?: (string | null | undefined)[]; hubs?: (string | null | undefined)[]; customers?: (string | null | undefined)[]; services?: (string | null | undefined)[] }) {
-    const clean = (a?: (string | null | undefined)[]) => [...new Set((a ?? []).filter((x): x is string => !!x))];
-    const [u, h, c, sv] = [clean(ids.users), clean(ids.hubs), clean(ids.customers), clean(ids.services)];
-    if (u.length && (await this.prisma.user.count({ where: { id: { in: u }, customerId: null } })) !== u.length) throw new BadRequestException('Unknown staff user');
-    if (h.length && (await this.prisma.hub.count({ where: { id: { in: h } } })) !== h.length) throw new BadRequestException('Unknown hub');
-    if (c.length && (await this.prisma.customer.count({ where: { id: { in: c } } })) !== c.length) throw new BadRequestException('Unknown customer');
-    if (sv.length && (await this.prisma.service.count({ where: { id: { in: sv } } })) !== sv.length) throw new BadRequestException('Unknown service');
-  }
-}
-
-@Controller('customers')
-export class CustomerSettingsController {
-  constructor(private readonly svc: PartySettingsService, private readonly prisma: PrismaService) {}
-
-  @Get(':id/form') @RequirePermission('customers:view')
-  async form(@Param('id') id: string) {
-    const c = await this.svc.customer(id);
-    const { settings: _s, ...basic } = c;
-    return {
-      customer: basic,
-      main: { accountCode: c.accountCode, customerType: c.customerType, customerCategory: c.customerCategory, parentCustomerId: c.parentCustomerId, originHubId: c.originHubId, salesmanId: c.salesmanId, currency: c.currency },
-      profile: customerSection(c.settings, 'profile'), booking: customerSection(c.settings, 'booking'), portal: customerSection(c.settings, 'portal'),
-      switches: switchesForForm(c.settings), options: customerSection(c.settings, 'options'), schedules: customerSection(c.settings, 'schedules'),
-    };
-  }
-
-  @Put(':id/form/main') @RequirePermission('customers:update')
-  async main(@Param('id') id: string, @ZodBody(CustomerMainSchema) b: z.infer<typeof CustomerMainSchema>, @CurrentUser() u: AuthUser) {
-    const before = await this.svc.customer(id);
-    if (b.parentCustomerId === id) throw new BadRequestException('A customer cannot be its own parent');
-    await this.svc.checkIds({ users: [b.salesmanId], hubs: [b.originHubId], customers: [b.parentCustomerId] });
-    await this.prisma.customer.update({ where: { id }, data: b });
-    await auditChange(this.prisma, u.id, 'customer', id, before, b, 'form_main');
-    return this.form(id);
-  }
-
-  @Put(':id/form/:section') @RequirePermission('customers:update')
-  async section(@Param('id') id: string, @Param('section') section: string, @Body() raw: unknown, @CurrentUser() u: AuthUser) {
-    if (!(section in CUSTOMER_SECTIONS)) throw new NotFoundException('Unknown section');
-    const parsed = CUSTOMER_SECTIONS[section as CustomerSection].safeParse(raw);
-    if (!parsed.success) throw new BadRequestException({ message: 'Validation failed', errors: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) });
-    const b = parsed.data as Record<string, any>;
-    if (section === 'switches') b._rev = SWITCHES_REV;
-    const bad = section === 'profile' ? formatIssues(b, { bankIfsc: 'ifsc', phone2: 'phone' }) : [];
-    if (bad.length) throw fieldErrors(bad);
-    if (section === 'profile') await this.svc.checkIds({ users: [b.salesman2Id, b.salesman3Id, b.csPersonId, b.billingPersonId] });
-    if (section === 'booking') await this.svc.checkIds({ services: [...b.allowedServiceIds, b.defaultServiceId] });
-    if (section === 'portal') await this.svc.checkIds({ hubs: [b.pickupHubId] });
-    if (section === 'options' && b.pickupVendorId && !(await this.prisma.vendor.count({ where: { id: b.pickupVendorId } }))) throw new BadRequestException('Unknown vendor');
-    const c = await this.svc.customer(id);
-    const old = (c.settings as Record<string, unknown>) ?? {};
-    const next: Record<string, unknown> = { ...old, [section]: b };
-    // keep the older top-level keys in step for code that still reads them
-    if (section === 'portal') { next.showForwardingNo = b.showForwardingNo; next.pickupHubId = b.pickupHubId ?? undefined; }
-    if (section === 'profile') next.billingEmail = b.billingEmail ?? undefined;
-    await this.prisma.customer.update({ where: { id }, data: { settings: next as any } });
-    await auditChange(this.prisma, u.id, 'customer', id, { [section]: old[section] ?? {} }, { [section]: b }, `form_${section}`);
-    return this.form(id);
-  }
-}
-
-/** Switch lists for the web forms, each with what it does today (null = stored only). */
-@Controller('party-settings')
-export class SwitchCatalogController {
-  @Get('switches') @RequirePermission('customers:view')
-  switches() {
-    const g = (kind: 'customer' | 'service' | 'vendor', l: readonly Switch[]) => l.map(([group, key, label]) => ({ group, key, label, does: switchStatus(kind, key) }));
-    return { customer: g('customer', CUSTOMER_SWITCHES), service: g('service', SERVICE_SWITCHES), vendor: g('vendor', VENDOR_SWITCHES) };
-  }
-}
-
-@Controller('services')
-export class ServiceSettingsController {
-  constructor(private readonly svc: PartySettingsService, private readonly prisma: PrismaService) {}
-  @Get(':id/settings') @RequirePermission('services:view')
-  async get(@Param('id') id: string) {
-    const x = await this.prisma.service.findUnique({ where: { id } });
-    if (!x) throw new NotFoundException('Service not found');
-    const st = serviceSettings(x.settings);
-    // Older saves: the "applicable / show" switches still work as on, so the form shows them ticked.
-    if (switchesRev(x.settings) < SWITCHES_REV) for (const k of SERVICE_APPLIES_SWITCHES) (st.switches as Record<string, boolean>)[k] = true;
-    return st;
-  }
-  @Put(':id/settings') @RequirePermission('services:update')
-  async put(@Param('id') id: string, @ZodBody(ServiceSettingsSchema) b: z.infer<typeof ServiceSettingsSchema>, @CurrentUser() u: AuthUser, @Body() raw?: Record<string, unknown>) {
-    const old = await this.get(id);
-    // The switches have their own screen: a settings save without them keeps them.
-    if (!raw || !('switches' in raw)) b.switches = old.switches;
-    if (b.minActualWtPerAwb && b.maxActualWtPerAwb && b.minActualWtPerAwb > b.maxActualWtPerAwb) throw new BadRequestException('Min actual weight is above max');
-    if (b.minChargeableWtPerAwb && b.maxChargeableWtPerAwb && b.minChargeableWtPerAwb > b.maxChargeableWtPerAwb) throw new BadRequestException('Min chargeable weight is above max');
-    await this.svc.checkIds({ hubs: [b.hubId], users: [b.csPersonId, b.billingPersonId] });
-    await this.prisma.service.update({ where: { id }, data: { settings: b as any } });
-    await auditChange(this.prisma, u.id, 'service', id, { settings: old }, { settings: b }, 'settings');
-    return b;
-  }
-  @Put(':id/switches') @RequirePermission('services:update')
-  async switches(@Param('id') id: string, @Body() raw: unknown, @CurrentUser() u: AuthUser) {
-    const old = await this.get(id);
-    const sw = ServiceSettingsSchema.shape.switches.parse(raw ?? {});
-    sw._rev = SWITCHES_REV;
-    await this.prisma.service.update({ where: { id }, data: { settings: { ...old, switches: sw } as any } });
-    await auditChange(this.prisma, u.id, 'service', id, { switches: old.switches }, { switches: sw }, 'switches');
-    return { ...old, switches: sw };
-  }
-}
-
-@Controller('vendors')
-export class VendorSettingsController {
-  constructor(private readonly svc: PartySettingsService, private readonly prisma: PrismaService) {}
-  @Get(':id/settings') @RequirePermission('vendors:view')
-  async get(@Param('id') id: string) {
-    const x = await this.prisma.vendor.findUnique({ where: { id } });
-    if (!x) throw new NotFoundException('Vendor not found');
-    const r = VendorSettingsSchema.safeParse(x.settings ?? {});
-    const st = r.success ? r.data : VendorSettingsSchema.parse({});
-    // Older / never-saved vendors: "GST applicable" still applies, so the form shows it ticked.
-    if (switchesRev(x.settings) < SWITCHES_REV) for (const k of VENDOR_APPLIES_SWITCHES) (st.switches as Record<string, boolean>)[k] = true;
-    return st;
-  }
-  @Put(':id/settings') @RequirePermission('vendors:update')
-  async put(@Param('id') id: string, @ZodBody(VendorSettingsSchema) b: z.infer<typeof VendorSettingsSchema>, @CurrentUser() u: AuthUser, @Body() raw?: Record<string, unknown>) {
-    const bad = formatIssues(b as Record<string, unknown>, { gstNo: 'gstin', bankIfsc: 'ifsc', phone: 'phone' });
-    if (bad.length) throw fieldErrors(bad);
-    const old = await this.get(id);
-    if (!raw || !('switches' in raw)) b.switches = old.switches;
-    await this.svc.checkIds({ hubs: [b.destinationHubId] });
-    await this.prisma.vendor.update({ where: { id }, data: { settings: b as any } });
-    await auditChange(this.prisma, u.id, 'vendor', id, { settings: old }, { settings: b }, 'settings');
-    return b;
-  }
-  @Put(':id/switches') @RequirePermission('vendors:update')
-  async switches(@Param('id') id: string, @Body() raw: unknown, @CurrentUser() u: AuthUser) {
-    const old = await this.get(id);
-    const sw = VendorSettingsSchema.shape.switches.parse(raw ?? {});
-    sw._rev = SWITCHES_REV;
-    await this.prisma.vendor.update({ where: { id }, data: { settings: { ...old, switches: sw } as any } });
-    await auditChange(this.prisma, u.id, 'vendor', id, { switches: old.switches }, { switches: sw }, 'switches');
-    return { ...old, switches: sw };
-  }
-}
-
-@Module({ providers: [PartySettingsService], controllers: [CustomerSettingsController, ServiceSettingsController, VendorSettingsController, SwitchCatalogController] })
-export class PartySettingsModule {}
+// The HTTP side of these forms (customer form tabs, service / vendor settings and switches) is in ./party-settings/.

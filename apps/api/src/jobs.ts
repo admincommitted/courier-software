@@ -1,4 +1,7 @@
 import { childLogger } from './core/logger';
+import { startAutoInvoiceJob } from './modules/billing/billing.service';
+import { startNotificationsJob } from './modules/notifications/notifications.service';
+import { startTrackingSyncJob } from './modules/tracking/tracking.service';
 
 /**
  * Background work that runs inside the API process (tracking sync, alerts...). Each module exports a start
@@ -7,7 +10,11 @@ import { childLogger } from './core/logger';
  */
 type Job = { name: string; start: () => (() => void | Promise<void>) | void };
 
-const JOBS: Job[] = [];
+const JOBS: Job[] = [
+  { name: 'notifications', start: startNotificationsJob },
+  { name: 'tracking-sync', start: startTrackingSyncJob },
+  { name: 'auto-invoice', start: startAutoInvoiceJob },
+];
 
 const log = childLogger('jobs');
 const stops: (() => void | Promise<void>)[] = [];

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { fmtRequired, fmtU, isGstin, pincodeIssue } from '../../utils/validators';
 import { EWAY_RE, parseEmailList } from './validation';
 import { CSB_FORMS, EXPORT_TYPES, INCOTERMS } from './export-rules';
-import { BoxSchema, WeightOverrideSchema } from '../rates/rates.module';
+import { BoxSchema, WeightOverrideSchema } from '../rates/rates.validation';
 import { BookingExtraSchema, MaterialSchema } from './materials';
 
 /**

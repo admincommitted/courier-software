@@ -6,7 +6,8 @@ import { fmtU, pincodeIssue } from '../../utils/validators';
  * Materials can come from the customer's Inventory master (Master > Inventory):
  * booking takes the quantity out of the available stock, cancelling puts it back.
  */
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestError } from '../../core/http';
+import { toJson } from '../../lib/prisma';
 import { z } from 'zod';
 import { BookingFieldsShape, CarrierFieldsSchema } from './booking-fields';
 
@@ -110,9 +111,9 @@ async function stockOf(tx: Tx, customerId: string, m: { inventoryId?: string; in
   const rec = m.inventoryId
     ? await tx.masterRecord.findUnique({ where: { id: m.inventoryId } })
     : await tx.masterRecord.findFirst({ where: { type: 'inventory', code: m.inventoryNo!.toUpperCase() } });
-  if (!rec || rec.type !== 'inventory') throw new BadRequestException(`Inventory ${m.inventoryNo ?? m.inventoryId} not found`);
+  if (!rec || rec.type !== 'inventory') throw new BadRequestError(`Inventory ${m.inventoryNo ?? m.inventoryId} not found`);
   const d = (rec.data ?? {}) as Record<string, unknown>;
-  if (d.customer && d.customer !== customerId) throw new BadRequestException(`Inventory ${rec.code} belongs to another customer`);
+  if (d.customer && d.customer !== customerId) throw new BadRequestError(`Inventory ${rec.code} belongs to another customer`);
   return rec;
 }
 
@@ -124,9 +125,9 @@ export async function moveStock(tx: Tx, customerId: string, lines: Material[], s
     const d = { ...((rec.data ?? {}) as Record<string, unknown>) };
     const avail = Number(d.availableQty ?? 0);
     const next = r2(avail + sign * m.quantity);
-    if (next < 0) throw new BadRequestException(`Only ${avail} of ${rec.name} (${rec.code}) in stock`);
+    if (next < 0) throw new BadRequestError(`Only ${avail} of ${rec.name} (${rec.code}) in stock`);
     d.availableQty = next;
-    await tx.masterRecord.update({ where: { id: rec.id }, data: { data: d } });
+    await tx.masterRecord.update({ where: { id: rec.id }, data: { data: toJson(d) } });
     m.inventoryId = rec.id;
     m.inventoryNo = rec.code ?? undefined;
   }

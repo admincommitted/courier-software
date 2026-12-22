@@ -1,4 +1,4 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestError, ServiceUnavailableError } from '../../core/http';
 import { buildIrnPayload, DocType, irnHash } from './irn-payload';
 
 export interface IrnResult {
@@ -68,17 +68,17 @@ export class GspIrp implements IrpProvider {
 
   private configured() {
     const missing = ['EINVOICE_GSP_URL', 'EINVOICE_GSP_USER', 'EINVOICE_GSP_PASSWORD', 'EINVOICE_GSP_CLIENT_ID', 'EINVOICE_GSP_CLIENT_SECRET'].filter((k) => !process.env[k]);
-    if (missing.length) throw new BadRequestException(`E-invoice GSP is not set up (missing ${missing.join(', ')})`);
+    if (missing.length) throw new BadRequestError(`E-invoice GSP is not set up (missing ${missing.join(', ')})`);
   }
 
   async generate(): Promise<IrnResult> {
     this.configured();
-    throw new ServiceUnavailableException('Live GSP connection is not built yet. Share the GSP name and API document to connect it.');
+    throw new ServiceUnavailableError('Live GSP connection is not built yet. Share the GSP name and API document to connect it.');
   }
 
   async cancel(): Promise<{ cancelledAt: Date }> {
     this.configured();
-    throw new ServiceUnavailableException('Live GSP connection is not built yet.');
+    throw new ServiceUnavailableError('Live GSP connection is not built yet.');
   }
 }
 

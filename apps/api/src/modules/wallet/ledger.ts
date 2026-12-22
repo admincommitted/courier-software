@@ -1,11 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestError } from '../../core/http';
+import { Prisma, type DbTx } from '../../lib/prisma';
 import { D, Decimal, money } from '../../utils/money';
 import { yymmdd } from '../../utils/scope';
 import { nextNumber } from '../../utils/sequence';
-import { isSqlite } from '../../utils/db';
-import { Prisma } from '../../generated/prisma/client';
 
-type Tx = Prisma.TransactionClient;
+type Tx = DbTx;
 type TxnType = 'RECHARGE' | 'DEBIT' | 'REFUND' | 'ADJUST';
 
 const gstRate = () => Number(process.env.GST_RATE ?? 18);
@@ -35,22 +34,19 @@ export interface MoveInput {
 export async function moveWallet(tx: Tx, m: MoveInput) {
   const amount = money(m.amount);
   if (amount.isZero()) return null;
-  type Row = { balance: Prisma.Decimal | number; low: Prisma.Decimal | number; code: string };
-  const rows = isSqlite()
-    ? await tx.$queryRawUnsafe<Row[]>(
-        `UPDATE "Customer" SET "walletBalance" = ROUND("walletBalance" + ?, 2)
-         WHERE "id" = ? AND (? >= 0 OR ? OR "walletBalance" + ? >= 0)
-         RETURNING "walletBalance" AS balance, "walletLowAlert" AS low, "code"`,
-        amount.toNumber(), m.customerId, amount.toNumber(), m.allowNegative ? 1 : 0, amount.toNumber(),
-      )
-    : await tx.$queryRaw<Row[]>`
-    UPDATE "Customer" SET "walletBalance" = "walletBalance" + ${amount}::numeric
-    WHERE "id" = ${m.customerId} AND (${amount}::numeric >= 0 OR ${!!m.allowNegative} OR "walletBalance" + ${amount}::numeric >= 0)
-    RETURNING "walletBalance" AS balance, "walletLowAlert" AS low, "code"`;
+  type Row = { balance: Prisma.Decimal | number | string; low: Prisma.Decimal | number | string; code: string };
+  // Exact decimal (sent as text, not a float). The balance check is part of the UPDATE: no row back means
+  // not enough money (or no customer), and the row lock holds it against a booking at the same moment.
+  const delta = Prisma.sql`CAST(${amount.toFixed(2)} AS DECIMAL(12, 2))`;
+  const enough = amount.gte(0) || m.allowNegative ? Prisma.empty : Prisma.sql`AND [walletBalance] + ${delta} >= 0`;
+  const rows = await tx.$queryRaw<Row[]>(Prisma.sql`
+    UPDATE [Customer] SET [walletBalance] = [walletBalance] + ${delta}
+    OUTPUT inserted.[walletBalance] AS [balance], inserted.[walletLowAlert] AS [low], inserted.[code] AS [code]
+    WHERE [id] = ${m.customerId} ${enough}`);
   if (!rows.length) {
     const c = await tx.customer.findUnique({ where: { id: m.customerId }, select: { code: true, walletBalance: true } });
-    if (!c) throw new BadRequestException('Customer not found');
-    throw new BadRequestException(`Wallet balance too low for ${c.code}: balance ₹${money(c.walletBalance)}, this booking needs ₹${amount.neg()}. Recharge the wallet first.`);
+    if (!c) throw new BadRequestError('Customer not found');
+    throw new BadRequestError(`Wallet balance too low for ${c.code}: balance ₹${money(c.walletBalance)}, this booking needs ₹${amount.neg()}. Recharge the wallet first.`);
   }
   const after = D(rows[0].balance);
   const before = after.sub(amount);

@@ -5,13 +5,11 @@
  * A customer uses the layout named in its options (Customer form > Options > Custom invoice),
  * else the layout marked "system default", else the built-in invoice.
  */
-import { BadRequestException, Controller, Get, NotFoundException, Param, Post, Put } from '@nestjs/common';
+import { BadRequestError } from '../../core/http';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, RequirePermission } from '../auth/decorators';
-import { audit, auditChange } from '../../utils/audit';
-import { ZodBody } from '../../utils/zod';
 import { customerSection } from '../masters/party-settings';
-import { PrismaService } from '../prisma/prisma.service';
+import { prisma } from '../../lib/prisma';
+import { esc, inr as money } from './invoice-html';
 
 export const TYPE = 'custom-invoice';
 
@@ -85,84 +83,24 @@ export const CustomInvoiceSchema = z.object({
 });
 export type CustomInvoice = z.infer<typeof CustomInvoiceSchema>;
 
-const fromRecord = (r: { id: string; code: string | null; name: string; active: boolean; data: unknown }) => ({ id: r.id, ...(r.data as object), code: r.code, name: r.name, active: r.active }) as CustomInvoice & { id: string };
+export const fromRecord = (r: { id: string; code: string | null; name: string; active: boolean; data: unknown }) => ({ id: r.id, ...(r.data as object), code: r.code, name: r.name, active: r.active }) as CustomInvoice & { id: string };
 
 /** The layout an invoice of this customer prints with (null = built-in layout). */
-export async function layoutFor(prisma: PrismaService, customerSettings: unknown, code?: string) {
+export async function layoutFor(customerSettings: unknown, code?: string) {
   const wanted = code ?? (customerSection(customerSettings, 'options') as { customInvoice?: string }).customInvoice;
   if (wanted) {
     const r = await prisma.masterRecord.findFirst({ where: { type: TYPE, code: wanted.toUpperCase(), active: true } });
     if (r) return fromRecord(r);
-    if (code) throw new BadRequestException(`Custom invoice ${code} not found`);
+    if (code) throw new BadRequestError(`Custom invoice ${code} not found`);
   }
   const rows = await prisma.masterRecord.findMany({ where: { type: TYPE, active: true } });
   const def = rows.find((r) => (r.data as { isSystemDefault?: boolean }).isSystemDefault);
   return def ? fromRecord(def) : null;
 }
 
-@Controller('custom-invoices')
-export class CustomInvoicesController {
-  constructor(private readonly prisma: PrismaService) {}
-
-  @Get('catalog')
-  @RequirePermission('invoice:view')
-  catalog() {
-    const shape = (l: readonly (readonly [string, string])[]) => l.map(([key, label]) => ({ key, label }));
-    return { columns: shape(CI_COLUMNS), company: shape(CI_COMPANY), options: shape(CI_OPTIONS), customer: shape(CI_CUSTOMER) };
-  }
-
-  @Get()
-  @RequirePermission('invoice:view')
-  async list() {
-    return (await this.prisma.masterRecord.findMany({ where: { type: TYPE }, orderBy: { code: 'asc' } })).map(fromRecord);
-  }
-
-  @Get(':id')
-  @RequirePermission('invoice:view')
-  async get(@Param('id') id: string) {
-    const r = await this.prisma.masterRecord.findFirst({ where: { type: TYPE, OR: [{ id }, { code: id.toUpperCase() }] } });
-    if (!r) throw new NotFoundException('Custom invoice not found');
-    return fromRecord(r);
-  }
-
-  @Post()
-  @RequirePermission('invoice:update')
-  create(@ZodBody(CustomInvoiceSchema) b: CustomInvoice, @CurrentUser() u: AuthUser) {
-    return this.save(null, b, u);
-  }
-
-  @Put(':id')
-  @RequirePermission('invoice:update')
-  async update(@Param('id') id: string, @ZodBody(CustomInvoiceSchema) b: CustomInvoice, @CurrentUser() u: AuthUser) {
-    return this.save((await this.get(id)).id, b, u);
-  }
-
-  private async save(id: string | null, b: CustomInvoice, u: AuthUser) {
-    const { code, name, active, ...data } = b;
-    const old = id ? await this.prisma.masterRecord.findUnique({ where: { id } }) : null;
-    const dup = await this.prisma.masterRecord.findFirst({ where: { type: TYPE, code, NOT: id ? { id } : undefined } });
-    if (dup) throw new BadRequestException(`Custom invoice ${code} already exists`);
-    const rec = await this.prisma.$transaction(async (tx) => {
-      // only one system default
-      if (b.isSystemDefault) {
-        for (const r of await tx.masterRecord.findMany({ where: { type: TYPE, NOT: id ? { id } : undefined } })) {
-          if ((r.data as { isSystemDefault?: boolean }).isSystemDefault) await tx.masterRecord.update({ where: { id: r.id }, data: { data: { ...(r.data as object), isSystemDefault: false } } });
-        }
-      }
-      const row = { type: TYPE, code, name, active, data: data as object };
-      return id ? tx.masterRecord.update({ where: { id }, data: row }) : tx.masterRecord.create({ data: { ...row, createdById: u.id } });
-    });
-    if (old) await auditChange(this.prisma, u.id, 'custom-invoice', rec.id, { code: old.code, name: old.name, active: old.active, data: old.data }, { code: rec.code, name: rec.name, active: rec.active, data: rec.data });
-    else await audit(this.prisma, u.id, 'custom-invoice', rec.id, 'create', { created: { code: rec.code, name: rec.name } });
-    return fromRecord(rec);
-  }
-}
-
 // ---------------------------------------------------------------- print
 
-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const num = (v: unknown) => Number(v ?? 0);
-const money = (v: unknown) => num(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const d10 = (v: unknown) => (v ? new Date(v as string).toISOString().slice(0, 10) : '');
 const t5 = (v: unknown) => (v ? new Date(new Date(v as string).getTime() + 330 * 60_000).toISOString().slice(11, 16) : '');
 const MONEY = new Set(['discount', 'rate_per_kg', 'awb_total', 'total_other_charge', 'shipment_value', 'assessable_value', 'freight', 'fsc', 'taxable']);

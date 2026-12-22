@@ -3,9 +3,9 @@
  * A rule field that is empty matches anything; every field that is set must match.
  * When several rules match, the one with the most fields set wins (TAT, vendor mapping).
  */
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestError } from '../../core/http';
 import { D, Decimal, money } from '../../utils/money';
-import { PrismaService } from '../prisma/prisma.service';
+import { prisma } from '../../lib/prisma';
 import { switchOn } from './party-settings';
 import { isLocationRule, isPincodeRule, isZoneRule, laneIssue, pincodeVendorSwitch } from './route-switches';
 
@@ -213,20 +213,17 @@ export function addTatDays(start: Date, days: number, holidays: Set<string>): Da
   return d;
 }
 
-@Injectable()
 export class RulesService {
-  constructor(private readonly prisma: PrismaService) {}
-
   private async rules(type: string): Promise<Rule[]> {
-    const rows = await this.prisma.masterRecord.findMany({ where: { type, active: true }, select: { id: true, name: true, data: true } });
+    const rows = await prisma.masterRecord.findMany({ where: { type, active: true }, select: { id: true, name: true, data: true } });
     return rows.map((r) => ({ id: r.id, name: r.name, data: (r.data ?? {}) as Record<string, any> }));
   }
 
   private async extra(ctx: RuleContext) {
     const [product, zones, origin] = await Promise.all([
-      ctx.productCode ? this.prisma.masterRecord.findFirst({ where: { type: 'product', code: ctx.productCode.toUpperCase() }, select: { id: true } }) : null,
-      ctx.destCountry ? this.prisma.zoneCountry.findMany({ where: { countryCode: ctx.destCountry.toUpperCase() }, select: { zoneId: true } }) : [],
-      this.prisma.zoneCountry.findMany({ where: { countryCode: (ctx.originCountry ?? 'IN').toUpperCase() }, select: { zoneId: true } }),
+      ctx.productCode ? prisma.masterRecord.findFirst({ where: { type: 'product', code: ctx.productCode.toUpperCase() }, select: { id: true } }) : null,
+      ctx.destCountry ? prisma.zoneCountry.findMany({ where: { countryCode: ctx.destCountry.toUpperCase() }, select: { zoneId: true } }) : [],
+      prisma.zoneCountry.findMany({ where: { countryCode: (ctx.originCountry ?? 'IN').toUpperCase() }, select: { zoneId: true } }),
     ]);
     return { productId: product?.id ?? null, destZoneIds: zones.map((z) => z.zoneId), originZoneIds: origin.map((z) => z.zoneId) };
   }
@@ -246,7 +243,7 @@ export class RulesService {
     if (!all.length) return;
     const extra = await this.extra(ctx);
     if (!all.some((r) => matchRule(r.data, ctx, extra) !== null)) {
-      throw new BadRequestException('This service is not allowed for this customer / route / weight (Service mapping master)');
+      throw new BadRequestError('This service is not allowed for this customer / route / weight (Service mapping master)');
     }
   }
 
@@ -263,7 +260,7 @@ export class RulesService {
     const all = (await this.rules('vendor-mapping')).filter((r) => r.data.service === ctx.serviceId && (!only || only(r.data)));
     if (!all.length) return null;
     const extra = await this.extra(ctx);
-    const svc = ctx.serviceId ? await this.prisma.service.findUnique({ where: { id: ctx.serviceId }, select: { settings: true } }) : null;
+    const svc = ctx.serviceId ? await prisma.service.findUnique({ where: { id: ctx.serviceId }, select: { settings: true } }) : null;
     const zoneFirst = switchOn(svc?.settings, 'vendor_map_zone_priority');
     let top: { rule: Rule; score: number } | null = null;
     for (const rule of all) {
@@ -281,24 +278,25 @@ export class RulesService {
    */
   async checkRouteSwitches(ctx: RuleContext, service: { code: string; settings: unknown }, codAmount?: number | null) {
     const lane = laneIssue(service.settings, service.code, ctx.originCountry, ctx.destCountry);
-    if (lane) throw new BadRequestException(lane);
+    if (lane) throw new BadRequestError(lane);
     if (switchOn(service.settings, 'postal_code_wise_service')) {
       const extra = await this.extra(ctx);
       const ok = (await this.rules('service-mapping')).some((r) => r.data.service === ctx.serviceId && isPincodeRule(r.data) && matchRule(r.data, ctx, extra) !== null);
-      if (!ok) throw new BadRequestException(`Service ${service.code} does not deliver to postal code ${ctx.destPincode || '(none)'} (Service mapping master, destination pincodes)`);
+      if (!ok) throw new BadRequestError(`Service ${service.code} does not deliver to postal code ${ctx.destPincode || '(none)'} (Service mapping master, destination pincodes)`);
     }
     const kind = pincodeVendorSwitch(service.settings, ctx.originCountry, ctx.destCountry, codAmount);
     if (kind && !(await this.vendorRule(ctx, isPincodeRule))) {
-      throw new BadRequestException(`No vendor for postal code ${ctx.destPincode || '(none)'} and this weight (${kind} vendor mapping by pincode)`);
+      throw new BadRequestError(`No vendor for postal code ${ctx.destPincode || '(none)'} and this weight (${kind} vendor mapping by pincode)`);
     }
     if (switchOn(service.settings, 'get_locationwise_vendor') && !(await this.vendorRule(ctx, isLocationRule))) {
-      throw new BadRequestException('No vendor for this pickup location (Vendor mapping master, origin)');
+      throw new BadRequestError('No vendor for this pickup location (Vendor mapping master, origin)');
     }
   }
 
   /** Expected delivery date from the best TAT rule, or null when none fits. */
   async expectedDelivery(ctx: RuleContext): Promise<{ days: number; at: Date } | null> {
-    const hit = this.best(await this.rules('tat'), ctx, await this.extra(ctx));
+    const [tat, extra] = await Promise.all([this.rules('tat'), this.extra(ctx)]);
+    const hit = this.best(tat, ctx, extra);
     if (!hit) return null;
     const holidays = new Set((await this.rules('tat-holiday')).map((h) => String(h.data.date)));
     const days = Number(hit.data.days);
@@ -312,7 +310,7 @@ export class RulesService {
     const extra = await this.extra(ctx);
     const hits = all.filter((r) => matchRule(r.data, ctx, extra) !== null);
     if (!hits.length) return [];
-    const charges = await this.prisma.chargeMaster.findMany({ where: { id: { in: hits.map((h) => h.data.charge) } } });
+    const charges = await prisma.chargeMaster.findMany({ where: { id: { in: hits.map((h) => h.data.charge) } } });
     return hits
       .map((h) => {
         const c = charges.find((x) => x.id === h.data.charge);
@@ -321,3 +319,4 @@ export class RulesService {
       .filter((x): x is NonNullable<typeof x> => !!x && x.amount.gt(0));
   }
 }
+export const rulesService = new RulesService();

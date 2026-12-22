@@ -1,11 +1,10 @@
-import { BadRequestException, Controller, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
-import { z } from 'zod';
-import { AuthUser, CurrentUser, RequirePermission } from '../auth/decorators';
+import { BadRequestError, NotFoundError } from '../../core/http';
+import { prisma, toJson } from '../../lib/prisma';
 import { auditChange } from '../../utils/audit';
-import { ZodBody } from '../../utils/zod';
+import type { AuthUser } from '../auth/auth.types';
 import { serviceSettings } from '../masters/party-settings';
-import { PrismaService } from '../prisma/prisma.service';
 import { credentialStatus, docKind, MappingService, resolveApiCode, resolveProfile } from './api-mapping';
+import type { MappingUpdateBody } from './carriers.validation';
 import { loadCredentials, maskSecrets } from './credentials';
 import { RecordingHttp } from './http';
 import { ADAPTERS, getAdapter } from './registry';
@@ -13,13 +12,14 @@ import { BookingResult, CarrierAdapter, CarrierContext, CarrierError, CarrierShi
 
 type ServiceRef = MappingService;
 
-@Injectable()
+/**
+ * Carrier APIs (booking, tracking, connection test) through the adapters in ./adapters.
+ * Every call is written to CarrierLog with the requests and answers (secrets masked).
+ */
 export class CarriersService {
-  constructor(private readonly prisma: PrismaService) {}
-
   adapterFor(service: ServiceRef): CarrierAdapter {
     const adapter = getAdapter(service.vendor.carrierCode);
-    if (!adapter) throw new BadRequestException(`No carrier adapter "${service.vendor.carrierCode}"`);
+    if (!adapter) throw new BadRequestError(`No carrier adapter "${service.vendor.carrierCode}"`);
     return adapter;
   }
 
@@ -39,15 +39,15 @@ export class CarriersService {
     error?: unknown,
   ) {
     const calls = http?.calls ?? [];
-    await this.prisma.carrierLog.create({
+    await prisma.carrierLog.create({
       data: {
         shipmentId,
         carrier: adapter.code,
         operation,
         success: !error,
         durationMs: Date.now() - started,
-        request: maskSecrets(calls.map((c) => ({ method: c.method, url: c.url, body: c.request }))) as any,
-        response: maskSecrets(calls.map((c) => ({ status: c.status, body: c.response, error: c.error }))) as any,
+        request: toJson(maskSecrets(calls.map((c) => ({ method: c.method, url: c.url, body: c.request })))),
+        response: toJson(maskSecrets(calls.map((c) => ({ status: c.status, body: c.response, error: c.error })))),
         error: error ? String((error as Error).message ?? error).slice(0, 1000) : null,
       },
     });
@@ -55,7 +55,7 @@ export class CarriersService {
 
   async book(shipmentId: string, service: ServiceRef, shipment: CarrierShipment): Promise<BookingResult> {
     const adapter = this.adapterFor(service);
-    if (!adapter.capabilities.booking) throw new BadRequestException(`${adapter.name} has no booking API`);
+    if (!adapter.capabilities.booking) throw new BadRequestError(`${adapter.name} has no booking API`);
     const started = Date.now();
     let http: RecordingHttp | null = null;
     try {
@@ -66,7 +66,7 @@ export class CarriersService {
       return result;
     } catch (e) {
       await this.log(adapter, 'BOOK', shipmentId, http, started, e);
-      if (e instanceof CarrierError) throw new BadRequestException(e.message);
+      if (e instanceof CarrierError) throw new BadRequestError(e.message);
       throw e;
     }
   }
@@ -117,37 +117,37 @@ export class CarriersService {
   }
 
   async mapping() {
-    const list = await this.prisma.service.findMany({ orderBy: { code: 'asc' }, include: { vendor: true } });
+    const list = await prisma.service.findMany({ orderBy: { code: 'asc' }, include: { vendor: true } });
     return list.map((s) => this.row(s));
   }
 
   async mappingOne(id: string) {
-    const s = await this.prisma.service.findUnique({ where: { id }, include: { vendor: true } });
-    if (!s) throw new NotFoundException('Service not found');
+    const s = await prisma.service.findUnique({ where: { id }, include: { vendor: true } });
+    if (!s) throw new NotFoundError('Service not found');
     return this.row(s);
   }
 
-  async updateMapping(id: string, b: MappingUpdate, user: AuthUser) {
-    const s = await this.prisma.service.findUnique({ where: { id } });
-    if (!s) throw new NotFoundException('Service not found');
+  async updateMapping(id: string, b: MappingUpdateBody, user: AuthUser) {
+    const s = await prisma.service.findUnique({ where: { id } });
+    if (!s) throw new NotFoundError('Service not found');
     const settings = serviceSettings(s.settings);
     for (const k of ['apiDoxCode', 'apiNonDoxCode', 'apiEnvelopeCode'] as const) if (k in b) settings[k] = b[k] ?? null;
-    const data: Record<string, unknown> = { settings: settings as any };
+    const data: Record<string, unknown> = { settings: toJson(settings) };
     if ('carrierServiceCode' in b) data.carrierServiceCode = b.carrierServiceCode ?? null;
     if ('credentialProfile' in b) data.credentialProfile = b.credentialProfile ? b.credentialProfile.toUpperCase() : null;
     if (b.autoBook !== undefined) data.autoBook = b.autoBook;
-    await this.prisma.service.update({ where: { id }, data });
+    await prisma.service.update({ where: { id }, data });
     const old = serviceSettings(s.settings);
     const before = { carrierServiceCode: s.carrierServiceCode, credentialProfile: s.credentialProfile, autoBook: s.autoBook, apiDoxCode: old.apiDoxCode, apiNonDoxCode: old.apiNonDoxCode, apiEnvelopeCode: old.apiEnvelopeCode };
     const after = { ...before, ...Object.fromEntries(Object.entries(data).filter(([k]) => k !== 'settings')), apiDoxCode: settings.apiDoxCode, apiNonDoxCode: settings.apiNonDoxCode, apiEnvelopeCode: settings.apiEnvelopeCode };
-    await auditChange(this.prisma, user.id, 'service', id, before, after, 'api-mapping');
+    await auditChange(prisma, user.id, 'service', id, before, after, 'api-mapping');
     return this.mappingOne(id);
   }
 
   /** Calls the carrier's login (or similar) with this service's credentials. Never books anything. */
   async test(id: string) {
-    const s = await this.prisma.service.findUnique({ where: { id }, include: { vendor: true } });
-    if (!s) throw new NotFoundException('Service not found');
+    const s = await prisma.service.findUnique({ where: { id }, include: { vendor: true } });
+    if (!s) throw new NotFoundError('Service not found');
     const adapter = getAdapter(s.vendor.carrierCode);
     if (!adapter) return { ok: false, message: `No carrier adapter "${s.vendor.carrierCode}"` };
     if (adapter.code === 'manual') return { ok: false, message: 'This vendor has no API (manual). Nothing to test.' };
@@ -167,46 +167,9 @@ export class CarriersService {
       return { ok: false, message: String((e as Error).message ?? e).slice(0, 300), durationMs: Date.now() - started };
     }
   }
-}
 
-const blankToNull = (max: number, re?: RegExp) =>
-  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), (re ? z.string().trim().regex(re, 'Use letters, digits and _ only') : z.string().trim()).max(max).nullable()).optional();
-const MappingUpdateSchema = z.object({
-  carrierServiceCode: blankToNull(40),
-  credentialProfile: blankToNull(40, /^[A-Za-z0-9_]+$/),
-  apiDoxCode: blankToNull(20),
-  apiNonDoxCode: blankToNull(20),
-  apiEnvelopeCode: blankToNull(20),
-  autoBook: z.boolean().optional(),
-});
-type MappingUpdate = z.infer<typeof MappingUpdateSchema>;
-
-@Controller('carriers')
-export class CarriersController {
-  constructor(private readonly svc: CarriersService) {}
-
-  @Get('mapping')
-  @RequirePermission('services:view')
-  mapping() {
-    return this.svc.mapping();
-  }
-
-  @Put('mapping/:id')
-  @RequirePermission('services:update')
-  update(@Param('id') id: string, @ZodBody(MappingUpdateSchema) b: MappingUpdate, @CurrentUser() u: AuthUser) {
-    return this.svc.updateMapping(id, b, u);
-  }
-
-  @Post('mapping/:id/test')
-  @HttpCode(200)
-  @RequirePermission('services:update')
-  test(@Param('id') id: string) {
-    return this.svc.test(id);
-  }
-
-  @Get()
-  @RequirePermission('vendors:view')
-  list() {
+  /** The carrier adapters this API knows (carrier list screen). */
+  adapters() {
     return ADAPTERS.map((a) => ({
       code: a.code,
       name: a.name,
@@ -216,5 +179,4 @@ export class CarriersController {
   }
 }
 
-@Module({ providers: [CarriersService], controllers: [CarriersController], exports: [CarriersService] })
-export class CarriersModule {}
+export const carriersService = new CarriersService();

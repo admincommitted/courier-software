@@ -3,19 +3,16 @@
  * the edit history), labels, comments, notes, portal accounts, credit and
  * ageing, KYC and the daily / scheduled reports.
  */
-import { customerExposure, invoiceOutstanding } from '../accounts/accounts.module';
-import { money } from '../../utils/money';
+import type { DbClient, Prisma } from '../../lib/prisma';
 import { docUrl } from '../../utils/doc-link';
-import { PrismaService } from '../prisma/prisma.service';
-import type { Prisma } from '../../generated/prisma/client';
-import { isEmail, render } from './render';
+import { money } from '../../utils/money';
+import { customerExposure, invoiceOutstanding } from '../accounts/accounts.service';
 import { customerSection, switchOn } from '../masters/party-settings';
+import type { Address, Happening } from './notifications.types';
+import { isEmail, render } from './render';
 import { dueAt, previousIstDay, Schedule } from './schedule';
 import { swOn, switchesSaved } from './switch-map';
-import type { Happening } from './notifications.module';
 import type { Channel } from './templates';
-
-type Address = { name?: string; company?: string; phone?: string; email?: string; country?: string } | null;
 export const customerSelect = { id: true, name: true, email: true, phone: true, settings: true, billingCompany: { select: { name: true } } } as const;
 export const shipmentSelect = {
   id: true, awbNo: true, referenceNo: true, shipper: true, consignee: true, destCity: true, destCountry: true, originCountry: true, pieces: true, chargeableWeight: true, receiverName: true, status: true,
@@ -26,7 +23,7 @@ export const shipmentSelect = {
 const IST_OPTS = { timeZone: 'Asia/Kolkata' } as const;
 export const istTime = (d: Date | null | undefined) => (d ? d.toLocaleString('en-IN', { ...IST_OPTS, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 export const istDate = (d: Date | null | undefined) => (d ? d.toLocaleDateString('en-IN', { ...IST_OPTS, day: '2-digit', month: 'short', year: 'numeric' }) : '');
-const nice = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
+export const nice = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ');
 /** A link, or '' when links cannot be made (no secret set). */
 export const link = (ref: Parameters<typeof docUrl>[0]) => {
   try { return docUrl(ref); } catch { return ''; }
@@ -69,7 +66,19 @@ export const shipmentHappening = (event: Happening['event'], key: string, s: any
   event, key, shipmentId: s.id, customer: s.customer, shipper: s.shipper as Address, consignee: s.consignee as Address, vars: shipmentVars(s, company, extra), ...more,
 });
 
-type Ctx = { prisma: PrismaService; company: () => Promise<string> };
+type Ctx = { prisma: DbClient; company: () => Promise<string> };
+
+/** Groups rows by a key, keeping their order. */
+function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = out.get(k);
+    if (list) list.push(r);
+    else out.set(k, [r]);
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- pickups
 
@@ -122,9 +131,14 @@ export async function fromShipmentChanges({ prisma, company }: Ctx, since: Date,
     prisma.shipmentComment.findMany({ where: { createdAt: w, internal: false }, select: { id: true, text: true, userId: true, shipmentId: true } }),
   ]);
   const ids = [...new Set([...logs.map((l) => l.entityId), ...comments.map((c) => c.shipmentId)])];
-  const ships = new Map((await prisma.shipment.findMany({ where: { id: { in: ids } }, select: shipmentSelect })).map((s) => [s.id, s]));
-  const users = new Map((await prisma.user.findMany({ where: { id: { in: comments.map((c) => c.userId).filter((x): x is string => !!x) } }, select: { id: true, name: true, customerId: true } })).map((u) => [u.id, u]));
-  const fallback = await company();
+  const userIds = [...new Set(comments.map((c) => c.userId).filter((x): x is string => !!x))];
+  const [shipList, userList, fallback] = await Promise.all([
+    ids.length ? prisma.shipment.findMany({ where: { id: { in: ids } }, select: shipmentSelect }) : [],
+    userIds.length ? prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, customerId: true } }) : [],
+    company(),
+  ]);
+  const ships = new Map(shipList.map((s) => [s.id, s]));
+  const users = new Map(userList.map((u) => [u.id, u]));
   const out: Happening[] = [];
   // Label prints: the first print of an AWB is "printed", later ones "printed again".
   const printed = new Map<string, number>();
@@ -217,12 +231,20 @@ export async function fromDailyChecks({ prisma, company }: Ctx, since: Date, unt
     }
   }
   // Ageing: customer schedules (email / WhatsApp), daily by default.
-  for (const c of withSwitch(['customer_aging_due_email', 'customer_aging_due_whatsapp'])) {
-    const sch = customerSection(c.settings, 'schedules');
-    const runs: [Channel, Date | null][] = [['EMAIL', dueAt(sch.agingEmail as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' })], ['WHATSAPP', dueAt(sch.agingWhatsapp as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' })]];
-    if (!runs.some(([, m]) => m)) continue;
+  const ageing = withSwitch(['customer_aging_due_email', 'customer_aging_due_whatsapp'])
+    .map((c) => {
+      const sch = customerSection(c.settings, 'schedules');
+      const runs: [Channel, Date | null][] = [['EMAIL', dueAt(sch.agingEmail as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' })], ['WHATSAPP', dueAt(sch.agingWhatsapp as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' })]];
+      return { c, runs };
+    })
+    .filter(({ runs }) => runs.some(([, m]) => m));
+  // One outstanding query for all of them instead of one per customer.
+  const openBy = ageing.length
+    ? groupBy((await invoiceOutstanding(prisma, { customerId: { in: ageing.map(({ c }) => c.id) } })).filter((i) => i.outstanding.gt(0)), (i) => i.customerId)
+    : new Map();
+  for (const { c, runs } of ageing) {
     const limit = Number((c.settings as any)?.billing?.agingLimitDays ?? 0) || 30;
-    const open = (await invoiceOutstanding(prisma, { customerId: c.id })).filter((i) => i.outstanding.gt(0));
+    const open: Awaited<ReturnType<typeof invoiceOutstanding>> = openBy.get(c.id) ?? [];
     const oldest = open.reduce<(typeof open)[number] | null>((m, i) => (!m || i.invoiceDate < m.invoiceDate ? i : m), null);
     if (!oldest) continue;
     for (const [ch, m] of runs) {
@@ -270,8 +292,21 @@ export async function fromDigests({ prisma, company }: Ctx, since: Date, until: 
   const morning = dueAt({ cycle: 'DAILY', time1: '09:00' }, since, until);
   if (morning) {
     const y = previousIstDay(morning);
-    for (const c of customers.filter((c) => on(c, 'send_booking_daily') || on(c, 'send_booking_email_daily_product_format') || on(c, 'send_booking_email_daily_with_pdf'))) {
-      const rows = await prisma.shipment.findMany({ where: { customerId: c.id, bookingDate: { gte: y.from, lte: y.to }, status: { not: 'CANCELLED' } }, select: { ...pick, id: true }, orderBy: { awbNo: 'asc' } });
+    const bookers = customers.filter((c) => on(c, 'send_booking_daily') || on(c, 'send_booking_email_daily_product_format') || on(c, 'send_booking_email_daily_with_pdf'));
+    const scanners = customers.filter((c) => on(c, 'send_yesterday_inscan_email'));
+    // One query per report for all customers, split per customer below (same rows and order as one query each).
+    const [booked, scanned] = await Promise.all([
+      bookers.length
+        ? prisma.shipment.findMany({ where: { customerId: { in: bookers.map((c) => c.id) }, bookingDate: { gte: y.from, lte: y.to }, status: { not: 'CANCELLED' } }, select: { ...pick, id: true, customerId: true }, orderBy: { awbNo: 'asc' } })
+        : [],
+      scanners.length
+        ? prisma.shipment.findMany({ where: { customerId: { in: scanners.map((c) => c.id) }, inScannedAt: { gte: y.from, lte: y.to } }, select: { ...pick, customerId: true }, orderBy: { awbNo: 'asc' } })
+        : [],
+    ]);
+    const bookedBy = groupBy(booked, (r) => r.customerId);
+    const scannedBy = groupBy(scanned, (r) => r.customerId);
+    for (const c of bookers) {
+      const rows = bookedBy.get(c.id) ?? [];
       if (!rows.length) continue;
       const byProduct = on(c, 'send_booking_email_daily_product_format');
       const pdf = on(c, 'send_booking_email_daily_with_pdf');
@@ -281,39 +316,58 @@ export async function fromDigests({ prisma, company }: Ctx, since: Date, until: 
       out.push({ event: 'DAILY_BOOKINGS', key: `DAILY_BOOKINGS:${c.id}:${y.label}`, customer: c, vars: { date: y.label, count: rows.length, list, reportUrl: '', ...base(c) } });
     }
     // Yesterday's in-scan.
-    for (const c of customers.filter((c) => on(c, 'send_yesterday_inscan_email'))) {
-      const rows = await prisma.shipment.findMany({ where: { customerId: c.id, inScannedAt: { gte: y.from, lte: y.to } }, select: pick, orderBy: { awbNo: 'asc' } });
+    for (const c of scanners) {
+      const rows = scannedBy.get(c.id) ?? [];
       if (rows.length) out.push({ event: 'DAILY_INSCAN', key: `DAILY_INSCAN:${c.id}:${y.label}`, customer: c, vars: { date: y.label, count: rows.length, list: listOf(rows), reportUrl: '', ...base(c) } });
     }
   }
   // Weight changes: daily (09:00, previous day) and twice a day (13:00, 19:00, since the run before).
   const wtCustomers = customers.filter((c) => on(c, 'send_wt_change_daily') || on(c, 'send_wt_change_twice_daily'));
+  // Weight changes of a time range (AWB -> [first weight, last weight]); read once per range, not once per customer.
+  const changesOf = new Map<string, Promise<Map<string, [number, number]>>>();
+  const weightChanges = (from: Date, to: Date) => {
+    const k = `${from.toISOString()}|${to.toISOString()}`;
+    let p = changesOf.get(k);
+    if (!p) {
+      p = prisma.auditLog.findMany({ where: { entity: 'shipment', action: 'update', createdAt: { gte: from, lte: to } }, orderBy: { createdAt: 'asc' }, select: { entityId: true, data: true } }).then((logs) => {
+        const changed = new Map<string, [number, number]>();
+        for (const l of logs) {
+          const d = (l.data ?? {}) as any;
+          const before = num(d._before?.chargeableWeight);
+          const after = num(d._after?.chargeableWeight);
+          if (before === null || after === null || before === after) continue;
+          const prev = changed.get(l.entityId);
+          changed.set(l.entityId, [prev ? prev[0] : before, after]);
+        }
+        return changed;
+      });
+      changesOf.set(k, p);
+    }
+    return p;
+  };
   for (const c of wtCustomers) {
     const twice = on(c, 'send_wt_change_twice_daily');
     const m = twice ? dueAt({ cycle: 'TWICE_A_DAY', time1: '13:00', time2: '19:00' }, since, until) : morning;
     if (!m) continue;
     const range = twice ? { from: new Date(m.getTime() - (m.getUTCHours() < 10 ? 18 : 6) * 3_600_000), to: m, label: `${m.toISOString().slice(0, 10)} ${istTime(m).slice(-8)}` } : previousIstDay(m);
-    const logs = await prisma.auditLog.findMany({ where: { entity: 'shipment', action: 'update', createdAt: { gte: range.from, lte: range.to } }, select: { entityId: true, data: true } });
+    const changed = await weightChanges(range.from, range.to);
+    if (!changed.size) continue;
     const opts = customerSection(c.settings, 'options');
     const choice = twice ? opts.weightChangeTwiceDaily : opts.weightChangeDaily;
-    const changed = new Map<string, [number, number]>();
-    for (const l of logs) {
-      const d = (l.data ?? {}) as any;
-      const from = num(d._before?.chargeableWeight);
-      const to = num(d._after?.chargeableWeight);
-      if (from === null || to === null || from === to) continue;
-      const prev = changed.get(l.entityId);
-      changed.set(l.entityId, [prev ? prev[0] : from, to]);
-    }
     const rows = await prisma.shipment.findMany({ where: { customerId: c.id, id: { in: [...changed.keys()] } }, select: { ...pick, id: true } });
     const hits = rows.filter((r) => weightWanted(choice, changed.get(r.id)![0], changed.get(r.id)![1]));
     if (hits.length) out.push({ event: 'DAILY_WEIGHT_CHANGES', key: `DAILY_WEIGHT_CHANGES:${c.id}:${m.toISOString()}`, customer: c, vars: { date: range.label, count: hits.length, list: listOf(hits, (r) => `  (${changed.get(r.id)![0]} -> ${changed.get(r.id)![1]} kg)`), reportUrl: '', ...base(c) } });
   }
   // Inventory: AWBs received at the hub and not dispatched yet, on the customer's schedule (daily 10:00 by default).
-  for (const c of customers.filter((c) => on(c, 'customer_send_auto_inventory_email'))) {
-    const m = dueAt(customerSection(c.settings, 'schedules').inventoryEmail as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' });
-    if (!m) continue;
-    const rows = await prisma.shipment.findMany({ where: { customerId: c.id, status: { in: ['IN_SCANNED', 'BAGGED'] } }, select: pick, orderBy: { awbNo: 'asc' } });
+  const inventory = customers
+    .filter((c) => on(c, 'customer_send_auto_inventory_email'))
+    .map((c) => ({ c, m: dueAt(customerSection(c.settings, 'schedules').inventoryEmail as Schedule, since, until, { cycle: 'DAILY', time1: '10:00' }) }))
+    .filter((x): x is { c: (typeof customers)[number]; m: Date } => !!x.m);
+  const waitingBy = inventory.length
+    ? groupBy(await prisma.shipment.findMany({ where: { customerId: { in: inventory.map(({ c }) => c.id) }, status: { in: ['IN_SCANNED', 'BAGGED'] } }, select: { ...pick, customerId: true }, orderBy: { awbNo: 'asc' } }), (r) => r.customerId)
+    : new Map();
+  for (const { c, m } of inventory) {
+    const rows = waitingBy.get(c.id) ?? [];
     out.push({ event: 'INVENTORY', key: `INVENTORY:${c.id}:${m.toISOString()}`, customer: c, vars: { date: istDate(m), count: rows.length, list: rows.length ? listOf(rows) : 'No AWBs waiting at our hub.', reportUrl: '', ...base(c) } });
   }
   // Auto MIS: the customer's saved report on its schedule, as a CSV link; project-wise, void and hold variants.
